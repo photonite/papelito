@@ -11,7 +11,6 @@ import { intlTag } from "@/i18n/translate";
 import { directionOf } from "@/i18n/locales";
 import { postTrackedSave } from "@/lib/form-operations/client-request";
 import { catchUp } from "@/components/saving/live-refresh";
-import { createClient } from "@/lib/supabase/client";
 import { describeNotification, type Notification } from "@/lib/notifications/copy";
 import { Icon } from "@/components/ui/icon";
 import { Avatar } from "@/components/ui/avatar";
@@ -118,7 +117,7 @@ export function NotificationsBell({
     if (!open || unread === 0) return;
     let cancelled = false;
     let confirmed = false;
-    void createClient().auth.getSession().then(async ({ data }) => {
+    void import("@/lib/supabase/client").then(({ createClient }) => createClient().auth.getSession()).then(async ({ data }) => {
       const token = data.session?.access_token;
       if (cancelled) return;
       if (!token) {
@@ -157,37 +156,43 @@ export function NotificationsBell({
   }, [notifications]);
 
   useEffect(() => {
-    const supabase = createClient();
     let cancelled = false;
-    const channel = supabase.channel(`notifications-${crypto.randomUUID()}`).on(
-      "postgres_changes",
-      { event: "INSERT", schema: "public", table: "notifications", filter: `user_id=eq.${userId}` },
-      (payload) => {
-        const n = payload.new as Notification;
-        counts.current.set(n.id, n.comment_count);
-        setToast(n);
-        router.refresh();
-      },
-    ).on(
-      "postgres_changes",
-      { event: "UPDATE", schema: "public", table: "notifications", filter: `user_id=eq.${userId}` },
-      (payload) => {
-        const n = payload.new as Notification;
-        if (n.kind !== "commented") return;
-        if (!n.read_at && n.comment_count > (counts.current.get(n.id) ?? 0)) setToast(n);
-        counts.current.set(n.id, n.comment_count);
-        router.refresh();
-      },
-    );
-    void supabase.realtime.setAuth().then(() => {
+    let remove = () => {};
+    // Loaded here, not imported, so the Supabase client stays out of the page's first load.
+    void import("@/lib/supabase/client").then(({ createClient }) => {
       if (cancelled) return;
-      channel.subscribe((status) => {
-        if (status === "SUBSCRIBED") catchUp("bell", router);
+      const supabase = createClient();
+      const channel = supabase.channel(`notifications-${crypto.randomUUID()}`).on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "notifications", filter: `user_id=eq.${userId}` },
+        (payload) => {
+          const n = payload.new as Notification;
+          counts.current.set(n.id, n.comment_count);
+          setToast(n);
+          router.refresh();
+        },
+      ).on(
+        "postgres_changes",
+        { event: "UPDATE", schema: "public", table: "notifications", filter: `user_id=eq.${userId}` },
+        (payload) => {
+          const n = payload.new as Notification;
+          if (n.kind !== "commented") return;
+          if (!n.read_at && n.comment_count > (counts.current.get(n.id) ?? 0)) setToast(n);
+          counts.current.set(n.id, n.comment_count);
+          router.refresh();
+        },
+      );
+      remove = () => void supabase.removeChannel(channel);
+      void supabase.realtime.setAuth().then(() => {
+        if (cancelled) return;
+        channel.subscribe((status) => {
+          if (status === "SUBSCRIBED") catchUp("bell", router);
+        });
       });
     });
     return () => {
       cancelled = true;
-      void supabase.removeChannel(channel);
+      remove();
     };
   }, [router, userId]);
 
