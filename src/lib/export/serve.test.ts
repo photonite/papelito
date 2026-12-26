@@ -59,7 +59,7 @@ describe("export routes", () => {
     expect(res.headers.get("Cache-Control")).toBe("no-store");
     expect(res.headers.get("X-Content-Type-Options")).toBe("nosniff");
     expect(res.headers.get("Content-Disposition")).toMatch(/^attachment; filename="Trip to Rome-\d{4}-\d{2}-\d{2}\.json"; filename\*=UTF-8''/);
-    expect(JSON.parse(await res.text())).toMatchObject({ version: 1, scope: "card", cards: [{ id: TRIP, title: "Trip to Rome" }] });
+    expect(JSON.parse(await res.text())).toMatchObject({ version: 2, scope: "card", cards: [{ id: TRIP, title: "Trip to Rome" }] });
   });
 
   test("Markdown comes back as text, with the choices applied and the language of the person", async () => {

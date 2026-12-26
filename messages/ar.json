@@ -343,7 +343,9 @@
   },
   "due": {
     "due": "الموعد: ",
-    "overdue": "متأخرة · "
+    "overdue": "متأخرة · ",
+    "ended": "انتهى",
+    "repeats": "يتكرر: {rule}"
   },
   "people": {
     "invalid": "{email} ليس عنوان بريد إلكتروني صالحًا.",
@@ -388,6 +390,17 @@
     "empty": "(فارغ)",
     "created": "{self, select, yes {أنشأت هذه البطاقة} other {{who} أنشأ هذه البطاقة}}",
     "renamed": "{self, select, yes {غيّرت الاسم} other {{who} غيّر الاسم}}",
+    "timeSet": "{self, select, yes {حدّدت الوقت {time}} other {{who} حدّد الوقت {time}}}",
+    "timeChanged": "{self, select, yes {غيّرت الوقت إلى {time}} other {{who} غيّر الوقت إلى {time}}}",
+    "timeRemoved": "{self, select, yes {أزلت الوقت} other {{who} أزال الوقت}}",
+    "repeatSet": "{self, select, yes {جعلتها تتكرر} other {{who} جعلها تتكرر}}",
+    "repeatChanged": "{self, select, yes {غيّرت طريقة تكرارها} other {{who} غيّر طريقة تكرارها}}",
+    "repeatRemoved": "{self, select, yes {أوقفت تكرارها} other {{who} أوقف تكرارها}}",
+    "occurrenceDone": "{self, select, yes {حدّدت {date} كمنجز} other {{who} حدّد {date} كمنجز}}",
+    "occurrenceSkipped": "{self, select, yes {تخطّيت {date}} other {{who} تخطّى {date}}}",
+    "occurrenceUndone": "{self, select, yes {ألغيت إنجاز {date}} other {{who} ألغى إنجاز {date}}}",
+    "occurrenceUnskipped": "{self, select, yes {ألغيت تخطّي {date}} other {{who} ألغى تخطّي {date}}}",
+    "occurrenceWritten": "{self, select, yes {كتبت في {date}} other {{who} كتب في {date}}}",
     "dueRemoved": "{self, select, yes {أزلت الموعد النهائي} other {{who} أزال الموعد النهائي}}",
     "dueSet": "{self, select, yes {حدّدت الموعد النهائي في {date}} other {{who} حدّد الموعد النهائي في {date}}}",
     "dueChanged": "{self, select, yes {غيّرت الموعد النهائي إلى {date}} other {{who} غيّر الموعد النهائي إلى {date}}}",
@@ -599,7 +612,26 @@
     "today": "اليوم",
     "tomorrow": "غدًا",
     "nextWeek": "الأسبوع القادم",
-    "clear": "مسح"
+    "clear": "مسح التاريخ",
+    "time": "الوقت",
+    "addTime": "إضافة وقت",
+    "removeTime": "إزالة الوقت",
+    "zone": "المنطقة الزمنية",
+    "addRepeat": "اجعلها تتكرر",
+    "removeRepeat": "إيقاف التكرار",
+    "every": "كل",
+    "everyHowMany": "كم",
+    "unit": "أيام أو أسابيع أو أشهر أو سنوات",
+    "unitName": "{freq, select, day {{every, plural, one {يوم} two {يومين} few {أيام} other {يومًا}}} week {{every, plural, one {أسبوع} two {أسبوعين} few {أسابيع} other {أسبوعًا}}} month {{every, plural, one {شهر} two {شهرين} few {أشهر} other {شهرًا}}} other {{every, plural, one {سنة} two {سنتين} few {سنوات} other {سنة}}}}",
+    "onDays": "في هذه الأيام",
+    "ends": "ينتهي",
+    "endsNever": "لا ينتهي",
+    "endsOn": "ينتهي في",
+    "endsAfter": "ينتهي بعد",
+    "endDate": "آخر تاريخ",
+    "timesWord": "{count, plural, one {مرة} two {مرة} few {مرات} other {مرة}}",
+    "done": "تم",
+    "times": "كم مرة"
   },
   "attach": {
     "confirmRemove": "نعم، أزل",
@@ -771,7 +803,13 @@
     "boardNameTooLong": "يمكن أن يصل اسم اللوحة إلى {max} حرفًا.",
     "boardNameTaken": "لديك لوحة بهذا الاسم بالفعل.",
     "boardLimit": "يمكنك امتلاك ما يصل إلى 12 لوحة.",
-    "couldnTSaveTheBoardPleaseTry": "تعذّر حفظ اللوحة. حاول مرة أخرى."
+    "couldnTSaveTheBoardPleaseTry": "تعذّر حفظ اللوحة. حاول مرة أخرى.",
+    "repeat": "اختر تكرارًا صالحًا.",
+    "repeatNeedsDate": "حدّد تاريخًا قبل جعلها تتكرر.",
+    "repeatEndsBeforeStart": "لا يمكن أن ينتهي التكرار قبل تاريخه الأول.",
+    "dueTime": "أدخل وقتًا صالحًا.",
+    "timeNeedsDate": "حدّد تاريخًا قبل تحديد الوقت.",
+    "timeZone": "اختر منطقة زمنية."
   },
   "boards": {
     "label": "اللوحات",
@@ -958,7 +996,11 @@
     "fallbackBoard": "لوحة",
     "all": "تصدير كل شيء",
     "fallbackAll": "كل-شيء",
-    "unsorted": "غير مرتبة"
+    "unsorted": "غير مرتبة",
+    "dated": "التاريخ {date}",
+    "repeats": "يتكرر: {rule}",
+    "occurrencesDone": "اكتملت في {dates}",
+    "occurrencesSkipped": "تُخطّيت في {dates}"
   },
   "import": {
     "label": "استيراد",
@@ -1043,5 +1085,30 @@
     "failed": "تعذر نقل البطاقات.",
     "hidden": "{count, plural, one {بطاقة محددة واحدة مخفية بالبحث أو عوامل التصفية} two {بطاقتان محددتان مخفيتان بالبحث أو عوامل التصفية} few {# بطاقات محددة مخفية بالبحث أو عوامل التصفية} many {# بطاقة محددة مخفية بالبحث أو عوامل التصفية} other {# بطاقة محددة مخفية بالبحث أو عوامل التصفية}}",
     "includesHidden": "{count, plural, one {يشمل بطاقة واحدة يخفيها البحث أو عوامل التصفية} two {يشمل بطاقتين يخفيهما البحث أو عوامل التصفية} few {يشمل # بطاقات يخفيها البحث أو عوامل التصفية} many {يشمل # بطاقة يخفيها البحث أو عوامل التصفية} other {يشمل # بطاقة يخفيها البحث أو عوامل التصفية}}"
+  },
+  "repeat": {
+    "day": "{every, plural, one {كل يوم} two {كل يومين} few {كل # أيام} other {كل # يومًا}}",
+    "week": "{every, plural, one {كل أسبوع} two {كل أسبوعين} few {كل # أسابيع} other {كل # أسبوعًا}} يوم {days}",
+    "month": "{every, plural, one {كل شهر} two {كل شهرين} few {كل # أشهر} other {كل # شهرًا}}",
+    "year": "{every, plural, one {كل سنة} two {كل سنتين} few {كل # سنوات} other {كل # سنة}}",
+    "until": "{rule}، حتى {date}",
+    "times": "{rule}، {count, plural, one {مرة واحدة} two {مرتين} few {# مرات} other {# مرة}}"
+  },
+  "series": {
+    "occurrences": "تواريخ هذه السلسلة",
+    "prev": "التاريخ السابق",
+    "next": "التاريخ التالي",
+    "done": "مكتملة",
+    "skipped": "متخطاة",
+    "written": "مكتوب فيها",
+    "untouched": "لا شيء بعد",
+    "notOnRule": "لم تعد ضمن التكرار",
+    "markDone": "اجعل هذا التاريخ مكتملًا",
+    "undoDone": "اجعل هذا التاريخ غير مكتمل",
+    "skip": "تخطَّ هذا التاريخ",
+    "unskip": "لا تتخطَّ هذا التاريخ",
+    "write": "اكتب في هذا التاريخ",
+    "open": "افتح هذا التاريخ",
+    "kept": "محفوظة:"
   }
 }

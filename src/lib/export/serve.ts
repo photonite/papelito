@@ -1,5 +1,5 @@
 import { DEFAULT_LOCALE, fromAcceptLanguage, isLocale, LOCALE_COOKIE, type Locale } from "@/i18n/locales";
-import { translatorFor } from "@/i18n/translate";
+import { intlTag, translatorFor } from "@/i18n/translate";
 import { createClient } from "@/lib/supabase/server";
 import { isBoardId } from "@/lib/todos/boards";
 import { childrenOf, exportBoardFile, exportCard, exportEverything, idsIn } from "./build";
@@ -88,7 +88,7 @@ export async function serveExport(request: Request, scope: "card" | "board" | "a
     }
     const markdown = options.format === "markdown";
     const named = exportFile(title, fallback, now, markdown ? "md" : "json");
-    const body = markdown ? renderMarkdown(file, { t: text, activity: translatorFor(locale, "activity"), tag: "iso", viewerId: user.id }) : renderJson(file);
+    const body = markdown ? renderMarkdown(file, { t: text, activity: translatorFor(locale, "activity"), tag: "iso", viewerId: user.id, repeat: translatorFor(locale, "repeat"), words: intlTag(locale) }) : renderJson(file);
     return new Response(body, {
       headers: {
         "Content-Type": markdown ? "text/markdown; charset=utf-8" : "application/json; charset=utf-8",

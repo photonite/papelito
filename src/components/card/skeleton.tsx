@@ -12,8 +12,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { AttachmentMark } from "./attachments";
 import { Avatar } from "@/components/ui/avatar";
 import { DueDate } from "./due-date";
-import { DateField } from "./date-field";
-import { hasDue } from "@/lib/todos/kinds";
+import { DateField, EMPTY_WHEN } from "./date-field";
+import { hasDate } from "@/lib/todos/kinds";
 import { Icon } from "@/components/ui/icon";
 import { Rich } from "@/components/ui/rich";
 import { freshSeeds, type Seed } from "@/components/ui/seed";
@@ -185,7 +185,7 @@ export function TodoSkeleton({ id }: { id?: string } = {}) {
         <div aria-hidden className="skeleton-late flex flex-col gap-3"><Lines widths={["95%", "85%", "60%"]} /></div>
       )}
       <div className="-mt-4 flex items-center justify-between gap-3">
-        <div className="note-muted text-sm">{seen && hasDue(seen.kind) && <span aria-hidden inert className="pointer-events-none block"><DateField name="dueDate" initial={seen.due ?? ""} status={seen.status} /></span>}</div>
+        <div className="note-muted text-sm">{seen && hasDate(seen.kind) && <span aria-hidden inert className="pointer-events-none block"><DateField name="dueDate" kind={seen.kind} initial={{ ...EMPTY_WHEN, date: seen.due ?? "" }} status={seen.status} /></span>}</div>
         {seen && (
           <ul aria-hidden className="flex min-w-0 flex-wrap justify-end ps-4">
             {seen.people.map((p) => (
@@ -225,7 +225,7 @@ export function TodoSkeleton({ id }: { id?: string } = {}) {
                       <span dir="auto" className={`min-w-0 flex-1 basis-24 font-hand text-lg leading-6 break-words ${ticked ? "line-through decoration-2" : ""}`}><Rich text={t.title} /></span>
                       {t.status === "in_progress" && <span className="shrink-0 text-base"><Icon e="✍️" /></span>}
                       <Count subtasks={t.count} />
-                      {t.due && <span className="note-muted shrink-0 text-xs whitespace-nowrap"><DueDate date={t.due} status={t.status} compact /></span>}
+                      {t.due && <span className="note-muted shrink-0 text-xs whitespace-nowrap"><DueDate card={{ due_date: t.due, status: t.status, kind: t.kind }} compact /></span>}
                       <Assignees people={t.assignees} userId={seen.me} />
                     </span>
                     {t.kind !== "note" && <span className={`${smallIconButton} mt-1`}><Icon e="🎯" className={t.assignees.length ? "" : "opacity-50 grayscale"} /></span>}

@@ -184,3 +184,14 @@ The system SHALL, when a note is pinned or unpinned from the board, say so with 
 #### Scenario: A subtask leaves the board
 - **WHEN** a user unpins a pinned subtask from the board
 - **THEN** the message says it left the board, and Undo brings it back
+
+### Requirement: Sorting by date with series and times
+When a board is sorted by due date, a repeating card SHALL be placed by its current occurrence and an ended series as an undated card. On the same day, cards with a time SHALL come first, earliest moment first, and cards without a time after them.
+
+#### Scenario: A series by its current occurrence
+- **WHEN** a board sorted by due date has a todo due 10 March and a series first dated 1 January whose current occurrence is 7 March
+- **THEN** the series comes before the todo
+
+#### Scenario: Times on one day
+- **WHEN** three cards are on the same day, one at 15:00, one at 09:00 and one with no time
+- **THEN** the 09:00 card comes first, then the 15:00 card, then the one with no time

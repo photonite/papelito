@@ -6,6 +6,7 @@ import { IntlMessageFormat } from "intl-messageformat";
 import { useLocale, useTranslations } from "next-intl";
 import { dayTag } from "@/lib/todos/activity";
 import { intlTag } from "@/i18n/translate";
+import { describeRepeat } from "@/lib/todos/repeat";
 import { directionOf } from "@/i18n/locales";
 import type { Kind } from "@/lib/todos/kinds";
 import { postTrackedSave } from "@/lib/form-operations/client-request";
@@ -70,6 +71,7 @@ const eventIcons: Record<ActivityRow["kind"], IconName> = {
   assigned: "🎯", unassigned: "🎯",
   attached: "📎", detached: "📎",
   kind_changed: "📝",
+  due_time: "🕘", repeat: "🔁", occurrence_done: "✅", occurrence_skipped: "⏭️", occurrence_cleared: "🔄", occurrence_written: "✏️",
   pinned: "📌",
   unpinned: "📌",
 };
@@ -77,7 +79,8 @@ const eventIcons: Record<ActivityRow["kind"], IconName> = {
 export function Event({ row, userId, avatar, subjectAvatar, invitee }: { row: ActivityRow; userId: string; avatar: string | null; subjectAvatar: string | null; invitee?: ActivityInvitee }) {
   const t = useTranslations("activity");
   const locale = useLocale();
-  const text = changedText(row, t);
+  const repeatT = useTranslations("repeat");
+  const text = changedText(row, t, (json) => describeRepeat(JSON.parse(json), repeatT, intlTag(locale)));
   const message = activityMessage(row, userId, t, dayTag(locale), locale !== "en", invitee?.display_name);
   const person = (value: string | number, name: string | undefined, url: string | null, key: string) =>
     typeof value === "string" && name ? (

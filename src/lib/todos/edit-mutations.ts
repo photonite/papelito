@@ -28,7 +28,7 @@ export async function updateTodoMutation(id: string, form: FormData, { supabase 
   const only = asked === "title" || asked === "dueDate" || asked === "description" ? asked : "";
   const descriptionChanged = only ? only === "description" : normalize(values.description) !== normalize(String(form.get("baseDescription") ?? ""));
   const { description, ...rest } = result.value;
-  const columns = only === "title" ? { title: rest.title } : only === "dueDate" ? { due_date: rest.due_date } : only === "description" ? { description } : descriptionChanged ? { ...rest, description } : rest;
+  const columns = only === "title" ? { title: rest.title } : only === "dueDate" ? { due_date: rest.due_date, ...("due_time" in rest && { due_time: rest.due_time, time_zone: rest.time_zone }), ...("repeat" in rest && { repeat: rest.repeat }) } : only === "description" ? { description } : descriptionChanged ? { ...rest, description } : rest;
   let query = supabase.from("todos").update(columns).eq("id", id);
   if (descriptionChanged) query = query.eq("description_version", Number(form.get("baseVersion")));
   const { data, error, status } = await query.select("id");

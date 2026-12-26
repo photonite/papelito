@@ -79,7 +79,13 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
   // Still being saved: the seeded screen stays, and asks again, until the save lands or fails.
   if (!todo) return fresh ? <FreshWait id={id} /> : <NotAvailable />;
   const parent = todos.find((t) => t.id === todo.parentId);
-  const subtasks = todos.filter((t) => t.parentId === todo.id).sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
+  const children = todos.filter((t) => t.parentId === todo.id).sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
+  // A series' own sub-cards are its standing items; the cards of its occurrences are shown by date, not as sub-cards.
+  const subtasks = children.filter((t) => !t.occurrenceDate);
+  const kept = children.filter((t) => t.occurrenceDate).map((c) => ({
+    date: c.occurrenceDate!, id: c.id, description: c.description,
+    items: todos.filter((t) => t.parentId === c.id).map(({ id, title, kind, status }) => ({ id, title, kind, status })),
+  }));
   // Without generated types the client assumes an embed is a list; this one is to-one.
   const rows = activity.data as ActivityRow[];
   // The board it is on for this person: a subtask is on its parent's.
@@ -100,7 +106,7 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
     ...(viewed.shareOrder && { pinned: card.shared_pinned }),
     ...(viewed.shareStyling && { frame: (card.shared_frame as typeof todo.frame) ?? null, size: (card.shared_size as typeof todo.size) ?? null }),
   } : todo;
-  return <TodoScreen key={id} boards={boards} boardId={boardId} placeIds={placeIds} sharedIds={sharedIds} viewingBoard={viewingBoard} deletableIds={deletable.data ?? []} todo={shown} parent={parent ? { id: parent.id, title: parent.title } : null} subtasks={subtasks} below={countBelow(todos, todo.id)} activity={rows} activityInvitees={invitees.data ?? []} comments={comments.data as CommentRow[]} avatars={people} suggestions={contacts.data} user={{ id: user.id, email: user.email ?? "" }} />;
+  return <TodoScreen key={id} boards={boards} boardId={boardId} placeIds={placeIds} sharedIds={sharedIds} viewingBoard={viewingBoard} deletableIds={deletable.data ?? []} todo={shown} parent={parent ? { id: parent.id, title: parent.title } : null} subtasks={subtasks} kept={kept} below={countBelow(todos, todo.id)} activity={rows} activityInvitees={invitees.data ?? []} comments={comments.data as CommentRow[]} avatars={people} suggestions={contacts.data} user={{ id: user.id, email: user.email ?? "" }} />;
 }
 
 export default function TodoPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ board?: string; in?: string }> }) {

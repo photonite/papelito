@@ -1,4 +1,5 @@
 import { intlTag, type Translate } from "@/i18n/translate";
+import { city } from "./zone";
 
 export type ActivityKind =
   | "created" | "renamed" | "due_date" | "description"
@@ -10,7 +11,8 @@ export type ActivityKind =
   | "subtask_added" | "subtask_done" | "subtask_reopened" | "subtask_deleted"
   | "assigned" | "unassigned"
   | "attached" | "detached"
-  | "kind_changed" | "pinned" | "unpinned";
+  | "kind_changed" | "pinned" | "unpinned"
+  | "due_time" | "repeat" | "occurrence_done" | "occurrence_skipped" | "occurrence_cleared" | "occurrence_written";
 
 export type ActivityRow = {
   id: number;
@@ -62,6 +64,17 @@ export function activityMessage(row: ActivityRow, viewerId: string, t: Translate
     case "due_date":
       if (!row.next) return say("dueRemoved", { who });
       return say(row.previous ? "dueChanged" : "dueSet", { who, date: day(row.next, tag) });
+    case "due_time": {
+      // Written as "10:00 Europe/Madrid": said as "10:00 Madrid".
+      if (!row.next) return say("timeRemoved", { who });
+      const [hm, zone] = row.next.split(" ");
+      return say(row.previous ? "timeChanged" : "timeSet", { who, time: zone ? `${hm} ${city(zone)}` : hm });
+    }
+    case "repeat": return say(!row.next ? "repeatRemoved" : row.previous ? "repeatChanged" : "repeatSet", { who });
+    case "occurrence_done": return say("occurrenceDone", { who, date: day(row.next, tag) });
+    case "occurrence_skipped": return say("occurrenceSkipped", { who, date: day(row.next, tag) });
+    case "occurrence_written": return say("occurrenceWritten", { who, date: day(row.next, tag) });
+    case "occurrence_cleared": return say(row.previous === "skipped" ? "occurrenceUnskipped" : "occurrenceUndone", { who, date: day(row.next, tag) });
     case "removed": return say("removed", { who, target });
     case "invited": return say("invited", { who, email: name ?? t("someone") });
     case "withdrew": return name ? say("withdrewEmail", { who, email: name }) : say("withdrew", { who });
@@ -86,7 +99,9 @@ export function sentence(row: ActivityRow, viewerId: string, t: Translate, tag =
 }
 
 /** The before and after text, for the kinds that have one worth showing. */
-export function changedText(row: ActivityRow, t: Translate): { previous: string; next: string } | null {
+export function changedText(row: ActivityRow, t: Translate, /** A stored rule in words, for a rule change. */ rule?: (json: string) => string): { previous: string; next: string } | null {
+  // A rule changed from one to another shows both in words; set or removed, the sentence says it all.
+  if (row.kind === "repeat") return rule && row.previous && row.next ? { previous: rule(row.previous), next: rule(row.next) } : null;
   // A comment edit has no text once the comment has been deleted.
   if (row.kind === "comment_edited") return row.previous !== null && row.next !== null ? { previous: row.previous, next: row.next } : null;
   if (row.kind !== "renamed" && row.kind !== "description") return null;

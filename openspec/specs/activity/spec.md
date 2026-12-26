@@ -6,7 +6,7 @@ Keeps a record of what happened on a todo and who did it, so that everyone takin
 ## Requirements
 
 ### Requirement: Changes to a todo are recorded
-The system SHALL record an activity entry, with the person responsible and the time, when a todo is created or renamed, when its due date is set, changed or cleared, and when its description changes. Renames, due date changes and description edits SHALL keep both the previous and the new value.
+The system SHALL record an activity entry, with the person responsible and the time, when a todo is created or renamed, when its due date, its time or its time zone is set, changed or cleared, and when its description changes. Renames, due date changes, time changes and description edits SHALL keep both the previous and the new value.
 
 #### Scenario: Created
 - **WHEN** Lena creates a todo
@@ -19,6 +19,10 @@ The system SHALL record an activity entry, with the person responsible and the t
 #### Scenario: Due date
 - **WHEN** the owner sets, changes or clears the due date
 - **THEN** its activity shows which of the three happened, with the dates involved
+
+#### Scenario: Time
+- **WHEN** the owner changes the time of a todo from 10:00 to 11:00 Madrid
+- **THEN** its activity shows the change, with both times and their zones
 
 #### Scenario: Description edited
 - **WHEN** a member changes the description
@@ -265,3 +269,22 @@ The system SHALL identify people in activity by a display name rather than a ful
 #### Scenario: Address used as a display name
 - **WHEN** an actor's available display name is a full email address
 - **THEN** the activity uses a generic name instead of exposing the address
+
+### Requirement: Changes to a series are recorded
+The system SHALL record an activity entry on the series, with the person responsible and the time, when its repeat rule is set, changed or removed, keeping the previous and the new rule in words, when one of its occurrences is marked done, skipped, or has either undone, and when something is written in one of its occurrences (its card is made, or its description changes), naming the occurrence's date.
+
+#### Scenario: Rule changed
+- **WHEN** Lena changes "1:1 with Sam" from every week on Monday to every 2 weeks on Monday
+- **THEN** its activity shows that Lena changed the rule, with both rules in words
+
+#### Scenario: Occurrence done
+- **WHEN** Sam ticks the 4 March occurrence of "water plants"
+- **THEN** its activity shows that Sam completed 4 March
+
+#### Scenario: Occurrence skipped and unskipped
+- **WHEN** Lena skips 29 December and then undoes it
+- **THEN** its activity shows both, with the date
+
+#### Scenario: Occurrence written in
+- **WHEN** Sam writes "budget review" in the 12 January occurrence of "Standing agenda"
+- **THEN** the series' activity shows that Sam wrote in 12 January

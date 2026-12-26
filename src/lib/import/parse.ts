@@ -1,9 +1,10 @@
 import { EXPORT_VERSION } from "@/lib/export/shape";
 import { BOARD_NAME_MAX, isSurface, isTint, nameLength, type Surface, type Tint } from "@/lib/todos/boards";
-import { hasDue, hasStatus, isKind, type Kind } from "@/lib/todos/kinds";
+import { hasDate, hasStatus, isKind, type Kind } from "@/lib/todos/kinds";
 import { isColor, isFrame, isPaper, isSize, type Color, type Frame, type Paper, type Size } from "@/lib/todos/notes";
 import { isSort, type Sort } from "@/lib/todos/order";
-import { validateTodo } from "@/lib/todos/validation";
+import { fallsOn, type OccurrenceState, type Repeat } from "@/lib/todos/repeat";
+import { isCalendarDate, validateTodo } from "@/lib/todos/validation";
 
 /** The most cards one import makes. Each is several writes one after another, and all must finish within the request's time. */
 export const MAX_CARDS = 500;
@@ -23,6 +24,14 @@ export type ImportCard = {
   title: string;
   description: string | null;
   dueDate: string | null;
+  /** HH:MM in `timeZone`, or null. */
+  time: string | null;
+  timeZone: string | null;
+  repeat: Repeat | null;
+  /** Done and skipped occurrences, only on dates the rule falls on. */
+  occurrences: { date: string; state: OccurrenceState }[];
+  /** Set when this card holds one occurrence of the series it is in, on a date the series falls on. */
+  occurrenceDate: string | null;
   /** What a card is at: only a todo is anything but open. "accepted" is a state of someone a todo is shared with, so it comes in open. */
   status: "open" | "in_progress" | "done";
   attachments: { name: string; url: string }[];
@@ -54,7 +63,19 @@ const isObject = (value: unknown): value is Raw => typeof value === "object" && 
 const present = (value: unknown) => Array.isArray(value) ? value.length > 0 : value !== undefined && value !== null;
 
 /** The messages validateTodo gives are its own keys here, so a failure names the field. */
-const FIELD: Record<string, string> = { titleRequired: "title", titleMax: "title", descriptionMax: "description", dueDate: "dueDate", pickColor: "color", pickPaper: "paper" };
+const FIELD: Record<string, string> = {
+  titleRequired: "title", titleMax: "title", descriptionMax: "description", dueDate: "dueDate", pickColor: "color", pickPaper: "paper",
+  dueTime: "time", timeNeedsDate: "time", timeZone: "timeZone", repeat: "repeat", repeatNeedsDate: "repeat", repeatEndsBeforeStart: "repeat",
+};
+
+function occurrencesOf(raw: unknown, title: string, kind: Kind): { date: string; state: OccurrenceState }[] {
+  if (raw === undefined) return [];
+  if (!Array.isArray(raw) || raw.length > 5000) return refuse("invalid", title, "occurrences");
+  return raw.map((o) => {
+    if (!isObject(o) || typeof o.date !== "string" || !isCalendarDate(o.date) || !(o.state === "skipped" || (o.state === "done" && hasStatus(kind)))) return refuse("invalid", title, "occurrences");
+    return { date: o.date, state: o.state };
+  });
+}
 
 function attachmentsOf(raw: unknown, title: string): { name: string; url: string }[] {
   if (raw === undefined) return [];
@@ -91,7 +112,14 @@ function cardOf(raw: unknown, depth: number, top: boolean, seen: { cards: number
   if (raw.description !== undefined && raw.description !== null && typeof raw.description !== "string") return refuse("invalid", title, "description");
   if (raw.dueDate !== undefined && typeof raw.dueDate !== "string") return refuse("invalid", title, "dueDate");
   if (raw.status !== undefined && typeof raw.status !== "string") return refuse("invalid", title, "status");
-  const checked = validateTodo({ title, description: (raw.description as string | null | undefined) ?? "", dueDate: hasDue(kind) ? (raw.dueDate as string | undefined) ?? "" : "" }, (key) => key);
+  if (raw.time !== undefined && typeof raw.time !== "string") return refuse("invalid", title, "time");
+  if (raw.timeZone !== undefined && typeof raw.timeZone !== "string") return refuse("invalid", title, "timeZone");
+  if (raw.repeat !== undefined && !isObject(raw.repeat)) return refuse("invalid", title, "repeat");
+  if (raw.occurrenceDate !== undefined && !(typeof raw.occurrenceDate === "string" && isCalendarDate(raw.occurrenceDate))) return refuse("invalid", title, "occurrenceDate");
+  const checked = validateTodo({
+    title, description: (raw.description as string | null | undefined) ?? "", dueDate: hasDate(kind) ? (raw.dueDate as string | undefined) ?? "" : "",
+    dueTime: (raw.time as string | undefined) ?? "", timeZone: (raw.timeZone as string | undefined) ?? "", repeat: raw.repeat === undefined ? "" : JSON.stringify(raw.repeat),
+  }, (key) => key);
   if (!checked.ok) return refuse("invalid", title, FIELD[checked.error] ?? "title");
   if (raw.cards !== undefined && !Array.isArray(raw.cards)) return refuse("invalid", title, "cards");
 
@@ -102,13 +130,32 @@ function cardOf(raw: unknown, depth: number, top: boolean, seen: { cards: number
 
   const status = raw.status;
   if (status !== undefined && !["open", "accepted", "in_progress", "done"].includes(status as string)) return refuse("invalid", title, "status");
-  const cards = ((raw.cards as unknown[] | undefined) ?? []).map((c) => cardOf(c, depth + 1, false, seen));
+  const repeat = checked.value.repeat ?? null;
+  const start = checked.value.due_date;
+  // A kept occurrence the rule no longer falls on, after the rule was changed, comes back as an ordinary card, and a bare mark on it is dropped:
+  // the database only keeps occurrences on dates the rule falls on.
+  const taken = new Set<string>();
+  const cards = ((raw.cards as unknown[] | undefined) ?? []).map((c) => {
+    const child = cardOf(c, depth + 1, false, seen);
+    const date = child.occurrenceDate;
+    if (date && (!repeat || !start || child.kind !== kind || !fallsOn(repeat, start, date) || taken.has(date))) return { ...child, occurrenceDate: null };
+    if (date) taken.add(date);
+    return child;
+  });
+  const marks = occurrencesOf(raw.occurrences, title, kind);
+  const occurrences = repeat && start ? marks.filter((o) => fallsOn(repeat, start, o.date)) : [];
   // The database starts a top-level todo only on a shared board, so an imported one, which is no one else's, comes in open.
   const own = !hasStatus(kind) ? "open" : status === "done" ? "done" : status === "in_progress" && !top ? "in_progress" : "open";
   // The database will not finish a todo before the todos inside it; a file that says so is not one the app made.
-  if (own === "done" && cards.some((c) => c.kind === "todo" && c.status !== "done")) return refuse("unfinishedParts", title);
+  // A card written in for one date of a series has no status of its own, so it is not one of them.
+  if (own === "done" && cards.some((c) => c.kind === "todo" && !c.occurrenceDate && c.status !== "done")) return refuse("unfinishedParts", title);
   return {
-    kind, title: checked.value.title, description: checked.value.description, dueDate: checked.value.due_date, status: own,
+    kind, title: checked.value.title, description: checked.value.description,
+    // An occurrence's card has no date, time or rule of its own: it is on its date in the series.
+    ...(typeof raw.occurrenceDate === "string"
+      ? { dueDate: null, time: null, timeZone: null, repeat: null, occurrenceDate: raw.occurrenceDate }
+      : { dueDate: start, time: checked.value.due_time ?? null, timeZone: checked.value.time_zone ?? null, repeat, occurrenceDate: null }),
+    occurrences, status: own,
     attachments: attachmentsOf(raw.attachments, title),
     look: top ? lookOf(raw.arrangement, title) : { frame: null, size: null },
     cards,

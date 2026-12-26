@@ -142,7 +142,7 @@
     "ownerTip": "{name} (propietario)",
     "inParent": "en",
     "more": "+{count} más",
-    "select": "Elegir «{title}»"
+    "select": "Seleccionar «{title}»"
   },
   "board": {
     "arranging": "Ordenando papelitos",
@@ -343,7 +343,9 @@
   },
   "due": {
     "due": "Para el ",
-    "overdue": "Vencida · "
+    "overdue": "Vencida · ",
+    "ended": "Terminó",
+    "repeats": "Se repite: {rule}"
   },
   "people": {
     "invalid": "{email} no es una dirección de mail válida.",
@@ -388,6 +390,17 @@
     "empty": "(vacío)",
     "created": "{self, select, yes {Creaste este papelito} other {{who} creó este papelito}}",
     "renamed": "{self, select, yes {Cambiaste el nombre} other {{who} cambió el nombre}}",
+    "timeSet": "{self, select, yes {Pusiste la hora a las {time}} other {{who} puso la hora a las {time}}}",
+    "timeChanged": "{self, select, yes {Cambiaste la hora a las {time}} other {{who} cambió la hora a las {time}}}",
+    "timeRemoved": "{self, select, yes {Quitaste la hora} other {{who} quitó la hora}}",
+    "repeatSet": "{self, select, yes {La hiciste repetir} other {{who} la hizo repetir}}",
+    "repeatChanged": "{self, select, yes {Cambiaste cómo se repite} other {{who} cambió cómo se repite}}",
+    "repeatRemoved": "{self, select, yes {Hiciste que no se repita más} other {{who} hizo que no se repita más}}",
+    "occurrenceDone": "{self, select, yes {Marcaste el {date} como hecho} other {{who} marcó el {date} como hecho}}",
+    "occurrenceSkipped": "{self, select, yes {Salteaste el {date}} other {{who} salteó el {date}}}",
+    "occurrenceUndone": "{self, select, yes {Desmarcaste el {date}} other {{who} desmarcó el {date}}}",
+    "occurrenceUnskipped": "{self, select, yes {Ya no salteás el {date}} other {{who} ya no saltea el {date}}}",
+    "occurrenceWritten": "{self, select, yes {Escribiste en el {date}} other {{who} escribió en el {date}}}",
     "dueRemoved": "{self, select, yes {Quitaste la fecha límite} other {{who} quitó la fecha límite}}",
     "dueSet": "{self, select, yes {Pusiste la fecha límite el {date}} other {{who} puso la fecha límite el {date}}}",
     "dueChanged": "{self, select, yes {Cambiaste la fecha límite al {date}} other {{who} cambió la fecha límite al {date}}}",
@@ -599,7 +612,26 @@
     "today": "Hoy",
     "tomorrow": "Mañana",
     "nextWeek": "La semana que viene",
-    "clear": "Quitar"
+    "clear": "Quitar la fecha",
+    "time": "Hora",
+    "addTime": "Agregar una hora",
+    "removeTime": "Sacar la hora",
+    "zone": "Zona horaria",
+    "addRepeat": "Hacer que se repita",
+    "removeRepeat": "Dejar de repetir",
+    "every": "Cada",
+    "everyHowMany": "Cuántos",
+    "unit": "Días, semanas, meses o años",
+    "unitName": "{freq, select, day {{every, plural, one {día} other {días}}} week {{every, plural, one {semana} other {semanas}}} month {{every, plural, one {mes} other {meses}}} other {{every, plural, one {año} other {años}}}}",
+    "onDays": "Estos días",
+    "ends": "Termina",
+    "endsNever": "No termina",
+    "endsOn": "Termina el",
+    "endsAfter": "Termina tras",
+    "endDate": "Última fecha",
+    "timesWord": "{count, plural, one {vez} other {veces}}",
+    "done": "Listo",
+    "times": "Cuántas veces"
   },
   "attach": {
     "confirmRemove": "Sí, quitar",
@@ -771,7 +803,13 @@
     "boardNameTooLong": "El nombre de un tablero puede tener hasta {max} caracteres.",
     "boardNameTaken": "Ya tenés un tablero con ese nombre.",
     "boardLimit": "Podés tener hasta 12 tableros.",
-    "couldnTSaveTheBoardPleaseTry": "No se pudo guardar el tablero. Intentalo de nuevo."
+    "couldnTSaveTheBoardPleaseTry": "No se pudo guardar el tablero. Intentalo de nuevo.",
+    "repeat": "Elegí una repetición válida.",
+    "repeatNeedsDate": "Ponele una fecha antes de hacer que se repita.",
+    "repeatEndsBeforeStart": "La repetición no puede terminar antes de su primera fecha.",
+    "dueTime": "Ingresá una hora válida.",
+    "timeNeedsDate": "Ponele una fecha antes de ponerle una hora.",
+    "timeZone": "Elegí una zona horaria."
   },
   "boards": {
     "label": "Tableros",
@@ -958,7 +996,11 @@
     "fallbackBoard": "tablero",
     "all": "Exportar todo",
     "fallbackAll": "todo",
-    "unsorted": "Sin ordenar"
+    "unsorted": "Sin ordenar",
+    "dated": "Fecha {date}",
+    "repeats": "Se repite: {rule}",
+    "occurrencesDone": "Hecha el {dates}",
+    "occurrencesSkipped": "Salteada el {dates}"
   },
   "import": {
     "label": "Importar",
@@ -993,11 +1035,11 @@
     "network": "No se pudo conectar con el servidor. Probá de nuevo."
   },
   "selection": {
-    "start": "Elegir papelitos",
-    "stop": "Dejar de elegir",
-    "bar": "Papelitos elegidos",
-    "count": "{count, plural, one {# elegido} other {# elegidos}}",
-    "all": "Elegir todos los que se ven",
+    "start": "Seleccionar papelitos",
+    "stop": "Dejar de seleccionar",
+    "bar": "Papelitos seleccionados",
+    "count": "{count, plural, one {# seleccionado} other {# seleccionados}}",
+    "all": "Seleccionar todos los que se ven",
     "clear": "Quitar la selección",
     "act": {
       "move": "Mover a un tablero",
@@ -1041,7 +1083,32 @@
     "skipped": "{count, plural, one {# salteado} other {# salteados}}",
     "deleted": "{count, plural, one {Se eliminó # papelito} other {Se eliminaron # papelitos}}",
     "failed": "No se pudieron mover los papelitos.",
-    "hidden": "{count, plural, one {# papelito elegido está oculto por la búsqueda o los filtros} other {# papelitos elegidos están ocultos por la búsqueda o los filtros}}",
+    "hidden": "{count, plural, one {# papelito seleccionado está oculto por la búsqueda o los filtros} other {# papelitos seleccionados están ocultos por la búsqueda o los filtros}}",
     "includesHidden": "{count, plural, one {Incluye # papelito que la búsqueda o los filtros ocultan} other {Incluye # papelitos que la búsqueda o los filtros ocultan}}"
+  },
+  "repeat": {
+    "day": "{every, plural, one {Todos los días} other {Cada # días}}",
+    "week": "{every, plural, one {Todas las semanas} other {Cada # semanas}}: {days}",
+    "month": "{every, plural, one {Todos los meses} other {Cada # meses}}",
+    "year": "{every, plural, one {Todos los años} other {Cada # años}}",
+    "until": "{rule}, hasta el {date}",
+    "times": "{rule}, {count, plural, one {una vez} other {# veces}}"
+  },
+  "series": {
+    "occurrences": "Fechas de esta serie",
+    "prev": "Fecha anterior",
+    "next": "Fecha siguiente",
+    "done": "Hecha",
+    "skipped": "Salteada",
+    "written": "Con algo escrito",
+    "untouched": "Nada todavía",
+    "notOnRule": "ya no está en la repetición",
+    "markDone": "Marcar esta fecha como hecha",
+    "undoDone": "Marcar esta fecha como no hecha",
+    "skip": "Saltear esta fecha",
+    "unskip": "No saltear esta fecha",
+    "write": "Escribir en esta fecha",
+    "open": "Abrir esta fecha",
+    "kept": "Guardadas:"
   }
 }

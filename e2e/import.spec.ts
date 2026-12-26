@@ -108,7 +108,7 @@ test("a bad file creates nothing, and someone signed out is refused", async ({ b
     const send = (data: string) => sam.page.request.post("/api/import", { data: Buffer.from(data), headers: { "Content-Type": "application/json" } });
 
     // The second card is the one at fault: the first is not made either, and neither is the board.
-    for (const [body, key] of [[file([good, bad]), "invalid"], ["not json", "notJson"], [file([good], { version: 2 }), "newerVersion"], [JSON.stringify({ hello: 1 }), "notExport"]] as const) {
+    for (const [body, key] of [[file([good, bad]), "invalid"], ["not json", "notJson"], [file([good], { version: 3 }), "newerVersion"], [JSON.stringify({ hello: 1 }), "notExport"]] as const) {
       const response = await send(body);
       expect(response.status()).toBe(400);
       expect(await response.json()).toMatchObject({ key });

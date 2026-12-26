@@ -1,5 +1,5 @@
 import { BOARD_NAME_MAX, MAX_BOARDS, nameLength, nextColor, normalizeName } from "@/lib/todos/boards";
-import { hasDue } from "@/lib/todos/kinds";
+import { hasDate } from "@/lib/todos/kinds";
 import { randomColor, type Color } from "@/lib/todos/notes";
 import type { ImportBoard, ImportCard, ImportPlan } from "./parse";
 
@@ -10,7 +10,11 @@ export type Place = "unsorted" | "focus" | { board: string; shared: boolean };
 export type Existing = { names: string[]; colors: Color[]; positions: number[] };
 
 type PayloadPlace = { kind: "unsorted" } | { kind: "focus" } | { kind: "board"; board: string; shared: boolean };
-type PayloadInner = { title: string; kind: ImportCard["kind"]; description: string | null; due_date: string | null; status: ImportCard["status"]; attachments: ImportCard["attachments"]; cards: PayloadInner[] };
+type PayloadInner = {
+  title: string; kind: ImportCard["kind"]; description: string | null; due_date: string | null; due_time: string | null; time_zone: string | null;
+  repeat: ImportCard["repeat"]; occurrences: ImportCard["occurrences"]; occurrence_date: string | null;
+  status: ImportCard["status"]; attachments: ImportCard["attachments"]; cards: PayloadInner[];
+};
 type PayloadCard = PayloadInner & { color: Color; paper: string; frame: string | null; size: string | null };
 type PayloadBoard = { name: string; color: Color; surface: ImportBoard["surface"]; tint: ImportBoard["tint"]; sort: ImportBoard["sort"]; position: number };
 /** What the database function `import_plan` makes, in one transaction: each group's board if it has one, and its cards. */
@@ -28,7 +32,10 @@ export function uniqueName(name: string, taken: readonly string[]): string {
 }
 
 const inner = (card: ImportCard): PayloadInner => ({
-  title: card.title, kind: card.kind, description: card.description, due_date: hasDue(card.kind) ? card.dueDate : null, status: card.status,
+  title: card.title, kind: card.kind, description: card.description, due_date: hasDate(card.kind) ? card.dueDate : null,
+  due_time: card.time, time_zone: card.timeZone, repeat: card.repeat, occurrences: card.occurrences, occurrence_date: card.occurrenceDate,
+  // An occurrence's card has no status of its own: whether it is done is the series' to say.
+  status: card.occurrenceDate ? "open" : card.status,
   attachments: card.attachments, cards: card.cards.map(inner),
 });
 // A card with no colour of its own gets one, as a card made by hand does.

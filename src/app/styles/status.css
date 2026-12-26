@@ -142,36 +142,8 @@
   from { opacity: 0.15; transform: scale(0.55) rotate(-12deg); }
   to { opacity: 1; transform: scale(1.15) rotate(12deg); }
 }
-/* Compact paper-tinted syncing pill tucked in the bottom-end corner inside the card, without expanding the card. */
-.sync-cue {
-  position: absolute;
-  bottom: 0.25rem;
-  inset-inline-end: 0.3rem;
-  z-index: 9;
-  display: inline-grid;
-  place-items: center;
-  padding: 0.15rem 0.35rem;
-  border-radius: 999px;
-  background: color-mix(in oklab, var(--note) 75%, currentColor 12%);
-  box-shadow: inset 0 0 0 1px color-mix(in oklab, currentColor 16%, transparent);
-  color: currentColor;
-  pointer-events: none;
-}
-.sync-cue-glass {
-  width: 1.05rem;
-  height: 1.05rem;
-  animation: sync-turn 1.5s ease-in-out infinite;
-}
-.sync-cue-sand {
-  animation: save-pulse 0.75s ease-in-out infinite;
-}
-@keyframes sync-turn {
-  0%, 20% { transform: rotate(0deg); }
-  50%, 70% { transform: rotate(180deg); }
-  100% { transform: rotate(360deg); }
-}
 @media (prefers-reduced-motion: reduce) {
-  .sync-glitter::before, .sync-star, .sync-cue-glass, .sync-cue-sand { animation: none; }
+  .sync-glitter::before, .sync-star { animation: none; }
 }
 
 /* The look on the new-note button is tiny, so a sticker frame shows only its sticker, small and on top of the note: no border, no extras. */

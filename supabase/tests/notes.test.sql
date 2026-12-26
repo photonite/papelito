@@ -41,14 +41,13 @@ select is(pg_temp.status('fresh'), 'open', '...and a new todo starts open');
 insert into public.todos (owner_id, title, kind) values (pg_temp.uid('e1'), 'plan', 'note');
 select is(pg_temp.kind('plan'), 'note', 'a note can be made');
 select is(pg_temp.status('plan'), 'none', '...and has no status');
-select throws_ok($$insert into public.todos (owner_id, title, kind, due_date) values (pg_temp.uid('e1'), 'dated', 'note', current_date)$$,
-  '23514', null, 'a note cannot have a due date');
+select lives_ok($$insert into public.todos (owner_id, title, kind, due_date) values (pg_temp.uid('e1'), 'dated', 'note', current_date)$$,
+  'a note can have a date');
 select throws_ok($$insert into public.todos (owner_id, title, kind) values (pg_temp.uid('e1'), 'odd', 'memo')$$,
   '23514', null, 'only the known kinds are accepted');
 select throws_ok($$update public.todos set status = 'done' where title = 'plan'$$,
   '23514', null, 'a note cannot be completed');
-select throws_ok($$update public.todos set due_date = current_date where title = 'plan'$$,
-  '23514', null, 'a note cannot be given a due date');
+select lives_ok($$update public.todos set due_date = null where title = 'plan'$$, 'a note can be given or cleared a date');
 select throws_ok($$update public.todos set kind = 'todo' where title = 'plan'$$,
   '42501', null, 'the kind is not changed by updating the row');
 
@@ -92,7 +91,7 @@ update public.todos set due_date = current_date where title = 'plan';
 select public.assign_todo(pg_temp.id('plan'), pg_temp.uid('e1'));
 select public.set_card_kind(pg_temp.id('plan'), 'note');
 select is(pg_temp.kind('plan') || ':' || pg_temp.status('plan'), 'note:none', 'a todo becomes a note without a status');
-select is((select due_date from public.todos where title = 'plan'), null, '...without its due date');
+select is((select due_date from public.todos where title = 'plan'), current_date, '...and keeps its date as the note''s date');
 select is((select count(*)::int from public.todo_assignees where todo_id = pg_temp.id('plan')), 0, '...and without assignees');
 select is((select count(*)::int from public.todo_activity where todo_id = pg_temp.id('plan') and kind = 'kind_changed'), 2, 'both changes are in its activity');
 select is((select count(*)::int from public.todo_activity where todo_id = pg_temp.id('plan') and kind in ('reopened', 'done', 'undone')), 0, '...and are not logged as a completion or a reopening');

@@ -16,7 +16,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { useCompletion } from "./completion";
 import { useBoardDeletion } from "@/components/board/board-deletion";
 import { useBoardSelection } from "@/components/board/board-selection";
-import { SyncCue, SyncGlitter, usePendingNotes } from "./pending-notes";
+import { SyncGlitter, usePendingNotes } from "./pending-notes";
 import { DueDate } from "./due-date";
 import { FrameMark } from "./frame";
 import { Rich } from "@/components/ui/rich";
@@ -76,10 +76,13 @@ export function TodoNote({ todo: rawTodo, subtasks, comments, parentTitle, userI
   }, [todo.created_at]);
 
   const label = sharingLabel(todo, userId, sharing);
-  // On a shared board every member must see the same card, so the faces don't depend on who is looking: the owner and everyone else are always shown.
+  // On a shared board every member must see the same card, so the faces don't depend on who is looking: the owner is always shown.
+  // The board's members are in its header, so a card there shows only the people it is shared with itself.
   const onShared = sharedBoard !== null;
-  const others = todo.people.slice(1).filter((p) => onShared || p.id !== userId);
+  const others = todo.people.slice(1).filter((p) => (onShared ? !todo.boardPeople.includes(p.id) : p.id !== userId));
   const theirOwner = onShared || todo.owner.id !== userId;
+  // At most three faces on the card, the owner's included.
+  const faces = theirOwner ? 2 : 3;
   const statusIcon = todo.status === "accepted" || todo.status === "in_progress" ? statusIcons[todo.status] : undefined;
   const labelIcon = label === sharing("waiting") ? ("⏳" as const) : label === sharing("declined") ? ("🚫" as const) : undefined;
   // A small note is its title and nothing else.
@@ -166,7 +169,8 @@ export function TodoNote({ todo: rawTodo, subtasks, comments, parentTitle, userI
         ) : null)}
         {/* Under the select switch nothing can be reached by keyboard either. */}
         <div inert={selecting} className="flex items-start">
-          {hasStatus(todo.kind) && (
+          {/* A date of a series has no status of its own: it is ticked on its series. */}
+          {hasStatus(todo.kind) && !todo.occurrenceDate && (
             <label data-testid="complete" className="mt-1 flex size-11 shrink-0 cursor-pointer items-center justify-center">
               <Checkbox
                 aria-label={struck ? t("reopen", { title: todo.title }) : t("markDone", { title: todo.title })}
@@ -175,7 +179,7 @@ export function TodoNote({ todo: rawTodo, subtasks, comments, parentTitle, userI
               />
             </label>
           )}
-          <Link href={href} scroll={false} data-testid="note-link" onClick={(e) => { if (e.shiftKey || e.metaKey || e.ctrlKey) { e.preventDefault(); selection.start(todo.id); } }} className={`flex min-h-13 min-w-0 flex-1 flex-col justify-center gap-1 pb-2 pe-3 break-words ${hasStatus(todo.kind) ? "" : "ps-4"} ${todo.pinned && parentTitle ? "pt-4" : "pt-2"}`}><LinkPending />
+          <Link href={href} scroll={false} data-testid="note-link" onClick={(e) => { if (e.shiftKey || e.metaKey || e.ctrlKey) { e.preventDefault(); selection.start(todo.id); } }} className={`flex min-h-13 min-w-0 flex-1 flex-col justify-center gap-1 pb-2 pe-3 break-words ${hasStatus(todo.kind) && !todo.occurrenceDate ? "" : "ps-4"} ${todo.pinned && parentTitle ? "pt-4" : "pt-2"}`}><LinkPending />
             {parentTitle && <span dir="auto" data-testid="note-parent" className="note-muted truncate text-xs">{t("inParent")} <Rich text={parentTitle} /></span>}
             <Fit text={todo.title} dir="auto" data-testid="note-title" className={`min-w-0 font-hand ${large ? "text-2xl leading-8" : small ? "text-lg leading-6" : "text-xl leading-7"} break-words ${struck ? "line-through decoration-2" : ""}`}><Rich text={todo.title} /></Fit>
             <SearchLine noteId={todo.id} listed={small ? [] : subtasks.slice(0, 4).map((s) => s.id)} />
@@ -225,31 +229,50 @@ export function TodoNote({ todo: rawTodo, subtasks, comments, parentTitle, userI
         {label && !labelIcon && <span className="sr-only">{label}</span>}
         {/* The bin sits in the footer row, after the due date, so it lines up with the faces and icons. Without a footer it sits at the corner. */}
         {!isDragging && !isCrossing && !asking && !selecting && !hasFooter && departureButton(false)}
-        {hasFooter && (
-          <div inert={selecting} data-testid="note-footer" className="flex min-h-9 flex-wrap items-center gap-1 pe-3 pb-2 ps-3">
-            {theirOwner && (
-              <span data-testid="note-owner" className="flex shrink-0" data-tooltip={t("ownerTip", { name: todo.owner.name })}>
-                <Avatar name={todo.owner.name} url={todo.owner.avatar} size={26} />
+        {/* A small card has no footer, so a date or a repeat and its comments are only icons in the corner the bin is not in (the left, in either direction); the rest is in their tooltips. */}
+        {small && (todo.due_date || comments > 0) && (
+          <span className="absolute bottom-1.5 left-2.5 flex items-center gap-1.5 text-xs leading-none">
+            {todo.due_date && <span data-testid="note-due"><DueDate card={todo} compact iconOnly /></span>}
+            {comments > 0 && (
+              <span data-testid="note-comments" data-tooltip={t("comments", { count: comments })}>
+                <Icon e="💬" />
+                <span className="sr-only">{t("comments", { count: comments })}</span>
               </span>
             )}
-            {others.length > 0 && (
-              <span className="flex items-center -space-x-1.5">
-                {others.slice(0, 3).map((p) => <Avatar key={p.id} name={p.name} url={p.avatar} size={26} />)}
-                {others.length > 3 && <span className="ps-2.5 text-xs">+{others.length - 3}</span>}
+          </span>
+        )}
+        {hasFooter && (
+          <div inert={selecting} data-testid="note-footer" className="flex min-h-9 flex-wrap items-center gap-1 pe-3 pb-2 ps-3">
+            {/* The owner and the people it's shared with overlap in one stack, each ringed in the paper's colour so the edges show. */}
+            {(theirOwner || others.length > 0) && (
+              <span className="flex shrink-0 items-center -space-x-3 rtl:space-x-reverse">
+                {theirOwner && (
+                  <span data-testid="note-owner" className="flex rounded-full ring-2 ring-(--note)" data-tooltip={t("ownerTip", { name: todo.owner.name })}>
+                    <Avatar name={todo.owner.name} url={todo.owner.avatar} size={26} />
+                  </span>
+                )}
+                {others.slice(0, faces).map((p) => (
+                  <span key={p.id} className="flex rounded-full ring-2 ring-(--note)">
+                    <Avatar name={p.name} url={p.avatar} size={26} />
+                  </span>
+                ))}
+                {others.length > faces && <span className="flex size-6.5 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--note),black_12%)] text-[11px] font-medium ring-2 ring-(--note)">+{others.length - faces}</span>}
               </span>
             )}
             {statusIcon && todo.status && <Mark icon={statusIcon} label={status(todo.status)} />}
             {label && labelIcon && <Mark icon={labelIcon} label={label} />}
-            {todo.due_date && (
-              <span data-testid="note-due" className="note-muted ms-auto shrink-0 ps-1 text-xs leading-none whitespace-nowrap">
-                <DueDate date={todo.due_date} status={todo.status} compact />
-              </span>
-            )}
-            {/* In select mode the bin stays in the row, unseen, so the footer keeps its height. */}
-            {!isDragging && !isCrossing && !asking && departureButton(true)}
+            {/* The date and the bin stay together at the end: they take what room is left on the line (no width of their own to wrap on), and a long date is cut short rather than pushing anything onto a row of its own. */}
+            <span className={todo.due_date ? "flex min-w-0 flex-1 basis-0 items-center justify-end gap-1" : "contents"}>
+              {todo.due_date && (
+                <span data-testid="note-due" className="note-muted min-w-0 truncate ps-1 text-[11px] leading-tight tracking-tight whitespace-nowrap">
+                  <DueDate card={todo} compact />
+                </span>
+              )}
+              {/* In select mode the bin stays in the row, unseen, so the footer keeps its height. */}
+              {!isDragging && !isCrossing && !asking && departureButton(true)}
+            </span>
           </div>
         )}
-        {patch && <SyncCue />}
       </div>
     </li>
   );

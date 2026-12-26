@@ -41,7 +41,8 @@ test("creates and changes notes, and filters notes", async ({ browser, baseURL }
   await withLocalUser(browser, baseURL, async (page) => {
     await page.getByTestId("pad").click();
     await page.getByTestId("kind-note").click();
-    await expect(page.locator('input[name="dueDate"]')).toHaveCount(0);
+    // A note can carry a date too: it is never overdue.
+    await expect(page.locator('input[name="dueDate"]')).toHaveCount(1);
 
     await page.getByRole("textbox", { name: "Title" }).fill("Browser note");
     await page.getByRole("textbox", { name: "Description" }).fill("Browser note description");

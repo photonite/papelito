@@ -269,6 +269,23 @@ describe("create and edit", () => {
     expect(eq).toHaveBeenCalledWith("description_version", 2);
   });
 
+  test("a date saved with its time, zone and rule writes all four, and a bad rule writes nothing", async () => {
+    const rule = '{"freq":"week","every":1,"weekdays":[1]}';
+    await updateTodo("1", {}, form({ title: "x", dueDate: "2027-01-04", dueTime: "10:00", timeZone: "Europe/Madrid", repeat: rule, only: "dueDate" }));
+    expect(update).toHaveBeenCalledWith({ due_date: "2027-01-04", due_time: "10:00", time_zone: "Europe/Madrid", repeat: { freq: "week", every: 1, weekdays: [1] } });
+    update.mockClear();
+    expect((await updateTodo("1", {}, form({ title: "x", dueDate: "2027-01-04", repeat: '{"freq":"day","every":0}', only: "dueDate" }))).error).toBeTruthy();
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  test("a new card is made with its time, zone and rule in one call", async () => {
+    rpc.mockResolvedValue({ data: "id-1", error: null });
+    await createTodo({}, form({ title: "gym", dueDate: "2027-01-05", dueTime: "07:30", timeZone: "America/Argentina/Buenos_Aires", repeat: '{"freq":"day","every":2}' }));
+    expect(rpc).toHaveBeenCalledWith("create_personal_card", expect.objectContaining({
+      p_due_date: "2027-01-05", p_due_time: "07:30", p_time_zone: "America/Argentina/Buenos_Aires", p_repeat: { freq: "day", every: 2 },
+    }));
+  });
+
   test("an update that matches no row reports an error", async () => {
     select.mockResolvedValue({ data: [], error: null });
     expect((await updateTodo("1", {}, form({ title: "x" }))).error).toBeTruthy();

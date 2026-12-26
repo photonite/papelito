@@ -5,6 +5,10 @@ export type TodoEdit = {
   title: string;
   description: string;
   dueDate: string;
+  /** Sent with the date when the date field saves; left out, the card's time, zone and rule stay as they are. */
+  dueTime?: string;
+  timeZone?: string;
+  repeat?: string;
   /** The description and version the edit started from, so that someone else's newer one is not overwritten. */
   baseVersion: number;
   baseDescription: string;
@@ -22,6 +26,7 @@ export async function saveTodoEdit(
   body.set("title", edit.title);
   body.set("description", edit.description);
   body.set("dueDate", edit.dueDate);
+  for (const key of ["dueTime", "timeZone", "repeat"] as const) if (edit[key] !== undefined) body.set(key, edit[key]);
   body.set("baseVersion", String(edit.baseVersion));
   body.set("baseDescription", edit.baseDescription);
   if (edit.only) body.set("only", edit.only);
