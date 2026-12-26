@@ -126,18 +126,3 @@
   display: inline-flex;
   align-items: center;
 }
-.board-people-list {
-  scrollbar-width: none;
-}
-.board-people-list::-webkit-scrollbar {
-  display: none;
-}
-.board-title-wrap .title-edit {
-  position: relative;
-  top: auto;
-  inset-inline-end: auto;
-  margin-inline-start: 0.15rem;
-  background: none;
-  box-shadow: none;
-  color: var(--foreground);
-}
