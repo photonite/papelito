@@ -542,7 +542,7 @@ Choosing a color, paper, size or frame on an open note SHALL show on the note at
 - **THEN** a small mark on the look button shows that it is saving, and the look panel stays usable
 
 ### Requirement: Delete from the board
-The owner SHALL be able to delete a todo from its tile on the board after confirming in place, and SHALL be able to undo it for a few seconds. The deletion MUST only be carried out when the undo window ends or the person leaves, and a todo that is not theirs MUST offer Leave instead of Delete.
+The owner SHALL be able to delete a todo from its tile on the board after confirming in place, and SHALL be able to undo it for a few seconds. The deletion MUST only be carried out when the undo window ends or the person leaves, a todo that is not the person's own MUST offer Leave instead of Delete when it was shared with them directly, and neither when they see it only through a shared board.
 
 #### Scenario: Confirmed
 - **WHEN** Lena presses delete on "old receipts" and confirms on the tile
@@ -567,6 +567,10 @@ The owner SHALL be able to delete a todo from its tile on the board after confir
 #### Scenario: Not the owner
 - **WHEN** Sam is a member of a note owned by Ana
 - **THEN** the tile offers Leave instead of Delete
+
+#### Scenario: Seen through a shared board
+- **WHEN** Sam, a member of the shared board "Trip", looks at Ana's note on it that was not shared with him
+- **THEN** the tile offers neither Delete nor Leave, and the note is the same height as Ana sees it
 
 #### Scenario: Other people
 - **WHEN** Lena deletes a shared note
