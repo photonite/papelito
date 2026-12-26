@@ -8,12 +8,12 @@ import { arrangeOrder, sendArrangement } from "@/lib/form-operations/board-arran
 import { useBackgroundSave } from "@/components/saving/use-background-save";
 import { sendPin, pinScope } from "@/lib/form-operations/todo-pin-client";
 import { moveNote } from "@/lib/todos/order";
-import { quiet, smallIconButton } from "@/components/ui/buttons";
 import { useNarrowed } from "./filters";
 import { useLocale, useTranslations } from "next-intl";
 import { directionOf } from "@/i18n/locales";
 import { Icon } from "@/components/ui/icon";
 import { Rich } from "@/components/ui/rich";
+import { Toast } from "@/components/ui/toast";
 import { PendingNoteTiles, usePendingNotes } from "@/components/card/pending-notes";
 import { useOperationOwner } from "@/components/saving/operation-provider";
 import { useBoardSelection } from "./board-selection";
@@ -81,11 +81,6 @@ export function Bricks({ items, active, custom, pinned, leaves, board, guest = f
     if (!across.current) return null;
     return { id, kind: !pinnedIds.has(id) ? "pin" : leaves.includes(id) ? "leave" : "unpin" };
   };
-  useEffect(() => {
-    if (!toast) return;
-    const timer = setTimeout(() => setToast(null), 8000);
-    return () => clearTimeout(timer);
-  }, [toast]);
   // Without an id of its own dnd-kit numbers its accessibility text with a counter that differs between server and browser.
   const dndId = useId();
   const sensors = useSensors(
@@ -354,13 +349,9 @@ export function Bricks({ items, active, custom, pinned, leaves, board, guest = f
           </div>
         </>
       )}
-      {toast && (
-        <div role="status" dir={directionOf(locale)} data-testid="drop-toast" className="fixed inset-x-3 bottom-5 z-50 mx-auto flex min-h-12 w-fit max-w-md items-center gap-2 rounded-xl bg-foreground py-1 pe-1 ps-4 text-sm text-background shadow-lg">
-          <span className="min-w-0 truncate"><Rich text={toast.text} /></span>
-          <button type="button" onClick={toast.undo} className={`${quiet} !min-h-11 underline`}>{t("undo")}</button>
-          <button type="button" onClick={() => setToast(null)} aria-label={t("dismiss")} data-tooltip={t("dismiss")} className={smallIconButton}>✕</button>
-        </div>
-      )}
+      <Toast message={toast} icon="📌" testid="drop-toast" className="inset-x-3 bottom-5 z-50 mx-auto w-fit max-w-md" undo={toast?.undo} onClose={() => setToast(null)}>
+        {toast && <Rich text={toast.text} />}
+      </Toast>
     </Arranging.Provider>
   );
 }

@@ -1,22 +1,19 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { departureScope, sendDeparture, type Departure } from "@/lib/form-operations/todo-departure-client";
-import { quiet } from "@/components/ui/buttons";
 import { useTrackedRouter } from "@/components/saving/fetch-activity";
 import { useOperationOwner } from "@/components/saving/operation-provider";
 import { Rich } from "@/components/ui/rich";
-
-/** How long a deleted note can still be taken back. */
-export const UNDO_MS = 6000;
+import { Toast } from "@/components/ui/toast";
 
 /** `batch` ties together the notes deleted in one go from the selection bar, so they share one toast and one Undo. */
 type Item = { id: string; title: string; batch?: string };
 type Deletion = {
   /** Notes taken off the board, whether still to be deleted or already on their way. */
   hidden: ReadonlySet<string>;
-  /** A delete waits for the undo window; leaving a note that is someone else's has nothing to undo and goes at once. */
+  /** A delete waits for its toast to end; leaving a note that is someone else's has nothing to undo and goes at once. */
   remove: (todo: Item, kind: Departure) => void;
   /** Deletes or leaves many notes at once, with one toast and one Undo for the deletes. */
   removeMany: (todos: (Item & { kind: Departure })[]) => void;
@@ -27,7 +24,7 @@ export const useBoardDeletion = () => useContext(Context);
 
 /**
  * Deleting from the board lives above it, because the note is gone from the board while its Undo is still on offer.
- * The server only hears about it when the window ends, or when the page is put away, so Undo needs nothing from it.
+ * The server only hears about it when its toast ends, is closed or is replaced, or when the page is put away, so Undo needs nothing from it.
  */
 export function BoardDeletionProvider({ children }: { children: React.ReactNode }) {
   const t = useTranslations();
@@ -36,7 +33,6 @@ export function BoardDeletionProvider({ children }: { children: React.ReactNode 
   const router = useTrackedRouter();
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
   const [waiting, setWaiting] = useState<Item[]>([]);
-  const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
   const items = useRef(new Map<string, Item>());
 
   const show = useCallback((id: string) => setHidden((current) => new Set([...current].filter((x) => x !== id))), []);
@@ -60,8 +56,6 @@ export function BoardDeletionProvider({ children }: { children: React.ReactNode 
   const commit = useCallback((id: string, keepalive = false) => {
     const item = items.current.get(id);
     if (!item) return;
-    clearTimeout(timers.current.get(id));
-    timers.current.delete(id);
     items.current.delete(id);
     setWaiting((current) => current.filter((entry) => entry.id !== id));
     send(item, "delete", keepalive);
@@ -70,9 +64,10 @@ export function BoardDeletionProvider({ children }: { children: React.ReactNode 
   const remove = useCallback((todo: Item, kind: Departure) => {
     setHidden((current) => new Set(current).add(todo.id));
     if (kind === "leave") return send(todo, "leave");
+    // A new toast replaces the one showing, so what that one offered to undo is deleted for good.
+    for (const [id, item] of [...items.current]) if (!todo.batch || item.batch !== todo.batch) commit(id);
     items.current.set(todo.id, todo);
     setWaiting((current) => [...current.filter((entry) => entry.id !== todo.id), todo]);
-    timers.current.set(todo.id, setTimeout(() => commit(todo.id), UNDO_MS));
   }, [commit, send]);
 
   const removeMany = useCallback((todos: (Item & { kind: Departure })[]) => {
@@ -82,8 +77,6 @@ export function BoardDeletionProvider({ children }: { children: React.ReactNode 
 
   function undo(ids: string[]) {
     for (const id of ids) {
-      clearTimeout(timers.current.get(id));
-      timers.current.delete(id);
       items.current.delete(id);
       show(id);
     }
@@ -98,6 +91,9 @@ export function BoardDeletionProvider({ children }: { children: React.ReactNode 
     document.addEventListener("visibilitychange", onVisibility);
     return () => { window.removeEventListener("pagehide", flush); document.removeEventListener("visibilitychange", onVisibility); };
   }, [commit]);
+  // So does the app frame going away, which takes the toast and its countdown with it.
+  const flushAll = useEffectEvent(() => [...items.current.keys()].forEach((id) => commit(id, true)));
+  useEffect(() => () => flushAll(), []);
 
   const value = useMemo(() => ({ hidden, remove, removeMany }), [hidden, remove, removeMany]);
   const last = waiting[waiting.length - 1];
@@ -105,12 +101,17 @@ export function BoardDeletionProvider({ children }: { children: React.ReactNode 
   return (
     <Context.Provider value={value}>
       {children}
-      {last && (
-        <div role="status" data-testid="delete-toast" className="fixed bottom-5 start-4 z-40 flex min-h-12 max-w-[calc(100vw-6.5rem)] items-center gap-2 rounded-xl bg-foreground py-1 pe-1 ps-4 text-sm text-background shadow-lg">
-          <span className="min-w-0 truncate"><Rich text={together.length > 1 ? t("selection.deleted", { count: together.length }) : t("note.deleted", { title: last.title })} /></span>
-          <button type="button" data-testid="delete-undo" onClick={() => undo(together.map((entry) => entry.id))} className={`${quiet} !min-h-11 underline`}>{t("common.undo")}</button>
-        </div>
-      )}
+      <Toast
+        message={last?.batch ?? last}
+        icon="🗑️"
+        testid="delete-toast"
+        undoTestid="delete-undo"
+        className="bottom-5 start-4 z-40 max-w-[calc(100vw-6.5rem)]"
+        undo={() => undo(together.map((entry) => entry.id))}
+        onClose={(reason) => { if (reason !== "undo") together.forEach((entry) => commit(entry.id)); }}
+      >
+        {last && <Rich text={together.length > 1 ? t("selection.deleted", { count: together.length }) : t("note.deleted", { title: last.title })} />}
+      </Toast>
     </Context.Provider>
   );
 }

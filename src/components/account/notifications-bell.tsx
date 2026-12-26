@@ -1,7 +1,7 @@
 "use client";
 
 import { LinkPending } from "@/components/saving/fetch-activity";
-import { iconButton, secondary, smallIconButton } from "@/components/ui/buttons";
+import { iconButton, secondary } from "@/components/ui/buttons";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -15,6 +15,7 @@ import { describeNotification, type Notification } from "@/lib/notifications/cop
 import { Icon } from "@/components/ui/icon";
 import { Avatar } from "@/components/ui/avatar";
 import { Rich } from "@/components/ui/rich";
+import { Toast } from "@/components/ui/toast";
 import { ago, groupByDay } from "@/lib/notifications/group";
 import { useTrackedAction } from "@/components/saving/use-tracked-action";
 import * as HeaderArt from "@/components/art/header";
@@ -196,12 +197,6 @@ export function NotificationsBell({
     };
   }, [router, userId]);
 
-  useEffect(() => {
-    if (!toast) return;
-    const timer = setTimeout(() => setToast(null), 6000);
-    return () => clearTimeout(timer);
-  }, [toast]);
-
   const menu = useRef<HTMLDivElement>(null);
   function onToggle(e: React.ToggleEvent<HTMLDivElement>) {
     const opening = e.newState === "open";
@@ -295,12 +290,9 @@ export function NotificationsBell({
         )}
       </div>
 
-      {toast && (
-        <div role="status" data-testid="toast" className="fixed end-4 bottom-24 z-40 flex max-w-xs items-start gap-3 rounded-xl bg-foreground px-4 py-3 text-sm text-background shadow-lg">
-          <span className="break-words"><Rich text={describeNotification(toast, t)} /></span>
-          <button type="button" onClick={() => setToast(null)} aria-label={t("dismiss")} data-tooltip={t("dismiss")} className={`${smallIconButton} -m-2`}>✕</button>
-        </div>
-      )}
+      <Toast message={toast} icon="💬" testid="toast" wrap className="end-4 bottom-24 z-40 max-w-xs" onClose={() => setToast(null)}>
+        {toast && <Rich text={describeNotification(toast, t)} />}
+      </Toast>
     </>
   );
 }

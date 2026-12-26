@@ -7,8 +7,8 @@ import { useOperationOwner } from "@/components/saving/operation-provider";
 import { occurrenceScope, sendOccurrence, sendStatus, sendUndoComplete, statusScope } from "@/lib/form-operations/todo-status-client";
 import { currentDate } from "@/lib/todos/order";
 import { intlTag } from "@/i18n/translate";
-import { quiet } from "@/components/ui/buttons";
 import { Rich } from "@/components/ui/rich";
+import { Toast as ToastCard } from "@/components/ui/toast";
 
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition } from "react";
 import { reopenTarget, type Status, type Todo } from "@/lib/todos/view";
@@ -115,12 +115,6 @@ export function CompletionProvider({ children }: { children: React.ReactNode }) 
     }
     return { crossing: cross, reopening: reopen };
   }, [saving, landed]);
-
-  useEffect(() => {
-    if (!toast) return;
-    const timer = setTimeout(() => setToast(null), 6000);
-    return () => clearTimeout(timer);
-  }, [toast]);
 
   // Ticking, reopening and Undo go as tracked saves, ordered per todo so rapid clicks never block or race.
   const errors = useMemo(() => ({ authentication: operationsText("authenticationError"), rejected: operationsText("saveError") }), [operationsText]);
@@ -295,23 +289,20 @@ export function CompletionProvider({ children }: { children: React.ReactNode }) 
   return (
     <Context.Provider value={value}>
       {children}
-      {toast && (
-        <div role="status" data-testid="undo-toast" className="fixed bottom-5 start-4 z-40 flex min-h-12 max-w-[calc(100vw-6.5rem)] items-center gap-2 rounded-xl bg-foreground py-1 pe-1 ps-4 text-sm text-background shadow-lg">
-          {toast.kind === "occurrence" ? (
-            <>
-              <span className="min-w-0 truncate"><Rich text={t("completion.finished", { title: `${toast.title} · ${new Intl.DateTimeFormat(intlTag(locale), { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${toast.date}T00:00:00Z`))}` })} /></span>
-              <button type="button" onClick={() => { setToast(null); tickOccurrence({ id: toast.id, title: toast.title } as Todo, toast.date, null); }} className={`${quiet} !min-h-11 underline`}>{t("common.undo")}</button>
-            </>
-          ) : toast.kind === "undo" ? (
-            <>
-              <span className="min-w-0 truncate"><Rich text={t("completion.finished", { title: toast.title })} /></span>
-              <button type="button" onClick={() => undo(toast.id, toast.title)} className={`${quiet} !min-h-11 underline`}>{t("common.undo")}</button>
-            </>
-          ) : (
-            <span className="py-2 pe-3">{t(toast.key, { count: toast.count ?? 0 })}</span>
-          )}
-        </div>
-      )}
+      <ToastCard
+        message={toast}
+        icon={toast?.kind === "message" ? "⚠️" : "✅"}
+        testid="undo-toast"
+        wrap={toast?.kind === "message"}
+        className="bottom-5 start-4 z-40 max-w-[calc(100vw-6.5rem)]"
+        undo={toast?.kind === "occurrence" ? () => { setToast(null); tickOccurrence({ id: toast.id, title: toast.title } as Todo, toast.date, null); }
+          : toast?.kind === "undo" ? () => undo(toast.id, toast.title) : undefined}
+        onClose={() => setToast(null)}
+      >
+        {toast?.kind === "occurrence" ? <Rich text={t("completion.finished", { title: `${toast.title} · ${new Intl.DateTimeFormat(intlTag(locale), { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${toast.date}T00:00:00Z`))}` })} />
+          : toast?.kind === "undo" ? <Rich text={t("completion.finished", { title: toast.title })} />
+          : toast && t(toast.key, { count: toast.count ?? 0 })}
+      </ToastCard>
     </Context.Provider>
   );
 }

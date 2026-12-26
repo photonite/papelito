@@ -30,7 +30,7 @@ test("deleting from the board asks first, can be undone, and is final once the t
   try {
     const cookies = await localSessionCookies(url, publicKey, userId, email);
     await context.addCookies(cookies.map(({ name, value }) => ({ name, value, url: baseURL })));
-    const titles = ["Keep me", "Undo me", "Cancel me", "Time me", "Close me", "Retry me"];
+    const titles = ["Keep me", "Undo me", "Cancel me", "Time me", "Close me", "Retry me", "Hold me", "Shut me", "Escape me", "First me", "Second me", "Swipe me"];
     for (const title of titles) {
       const made = await admin.from("todos").insert({ owner_id: userId, title, kind: "todo", color: "yellow" }).select("id").single();
       if (made.error) throw new Error("Could not create a test note.");
@@ -69,6 +69,71 @@ test("deleting from the board asks first, can be undone, and is final once the t
     await expect(note("Time me")).toHaveCount(0);
     expect(await exists("Time me")).toBe(true);
     await expect.poll(() => exists("Time me"), { timeout: 20_000 }).toBe(false);
+
+    // Paused while the pointer is on it: past its 6 seconds Undo still brings the note back.
+    const toast = page.getByTestId("delete-toast");
+    await press("Hold me", /yes, delete/i);
+    await toast.hover();
+    await page.waitForTimeout(9_000);
+    await expect(toast).toBeVisible();
+    await page.getByTestId("delete-undo").click();
+    await expect(toast).toHaveCount(0);
+    await expect(note("Hold me")).toBeVisible();
+    expect(await exists("Hold me")).toBe(true);
+
+    // Closed by its button or by Escape: deleted for good at once, without waiting out the toast.
+    await press("Shut me", /yes, delete/i);
+    await toast.getByRole("button", { name: "Dismiss" }).click();
+    await expect(toast).toHaveCount(0);
+    await expect.poll(() => exists("Shut me"), { timeout: 4_000 }).toBe(false);
+    await press("Escape me", /yes, delete/i);
+    await page.getByTestId("delete-undo").focus();
+    await page.keyboard.press("Escape");
+    await expect(toast).toHaveCount(0);
+    await expect.poll(() => exists("Escape me"), { timeout: 4_000 }).toBe(false);
+
+    // A second delete replaces the toast: the first note is deleted for good, and Undo is for the second.
+    await press("First me", /yes, delete/i);
+    await press("Second me", /yes, delete/i);
+    await expect(toast).toContainText("Second me");
+    await expect.poll(() => exists("First me"), { timeout: 4_000 }).toBe(false);
+    await page.getByTestId("delete-undo").click();
+    await expect(note("Second me")).toBeVisible();
+    expect(await exists("Second me")).toBe(true);
+
+    // Swiped away on a touch screen: deleted for good. A short swipe springs back and keeps it.
+    const touch = await browser.newContext({ hasTouch: true });
+    await touch.addCookies(cookies.map(({ name, value }) => ({ name, value, url: baseURL })));
+    const phone = await touch.newPage();
+    await phone.goto("/");
+    const phoneNote = phone.getByRole("listitem").filter({ hasText: "Swipe me" }).first();
+    await expect(phoneNote).toBeVisible({ timeout: 30_000 });
+    await phone.waitForLoadState("networkidle");
+    await phoneNote.hover();
+    await phoneNote.getByTestId("delete").click();
+    await phone.getByRole("button", { name: /yes, delete/i }).click();
+    const phoneToast = phone.getByTestId("delete-toast");
+    await expect(phoneToast).toBeVisible();
+    const cdp = await touch.newCDPSession(phone);
+    const swipe = async (distance: number) => {
+      const box = (await phoneToast.boundingBox())!;
+      const y = box.y + box.height / 2;
+      const x = box.x + 20;
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+      for (let step = 1; step <= 8; step++) {
+        await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: x + (distance * step) / 8, y }] });
+        await phone.waitForTimeout(40);
+      }
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    };
+    await swipe(30);
+    await phone.waitForTimeout(300);
+    await expect(phoneToast).toBeVisible();
+    expect(await exists("Swipe me")).toBe(true);
+    await swipe(Math.max(200, ((await phoneToast.boundingBox())!.width * 2) / 3));
+    await expect(phoneToast).toHaveCount(0);
+    await expect.poll(() => exists("Swipe me"), { timeout: 4_000 }).toBe(false);
+    await touch.close();
 
     // Leaving the page: the delete is sent without waiting for the toast.
     await press("Close me", /yes, delete/i);

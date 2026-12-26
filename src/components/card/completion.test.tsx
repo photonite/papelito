@@ -65,7 +65,7 @@ vi.mock("@/components/saving/use-background-save", () => ({
 import { CompletionProvider } from "./completion";
 
 type ProviderValue = { crossing: ReadonlySet<string>; reopening: ReadonlySet<string>; toggle: (todo: Todo, delay?: number) => void };
-type Element = ReactElement<{ value?: ProviderValue; children?: ReactNode; onClick?: () => void }>;
+type Element = ReactElement<{ value?: ProviderValue; children?: ReactNode; onClick?: () => void; undo?: () => void }>;
 
 
 // Renders like React does: a render that sets state while rendering is thrown away and redone, and only then do effects run, once their dependencies have changed.
@@ -97,7 +97,7 @@ function findUndo(node: ReactNode): (() => void) | undefined {
   if (Array.isArray(node)) return node.map(findUndo).find(Boolean);
   if (!isValidElement(node)) return undefined;
   const el = node as Element;
-  if (el.type === "button" && el.props.onClick) return el.props.onClick;
+  if (el.props.undo) return el.props.undo;
   return findUndo(el.props.children);
 }
 

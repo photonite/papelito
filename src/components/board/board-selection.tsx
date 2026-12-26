@@ -7,7 +7,9 @@ import { boardForCards, type MadeBoard } from "@/lib/form-operations/card-choice
 import { placeCardsOrder, sendPlaceCards } from "@/lib/form-operations/place-cards-client";
 import type { CardOutcome } from "@/lib/todos/boards";
 import { expectedSkips, selectionReducer, undoSteps, type BatchAction, type Here, type SelectedCard, type SkipReason } from "@/lib/todos/selection";
-import { UNDO_MS, useBoardDeletion } from "./board-deletion";
+import { useBoardDeletion } from "./board-deletion";
+import { TOAST_MS } from "@/components/ui/toast-clock";
+import { Toast } from "@/components/ui/toast";
 import { BoardChoice } from "./board-choice";
 import { BarGlyph } from "@/components/glyph/bar";
 import { iconButton, quiet, smallIconButton } from "@/components/ui/buttons";
@@ -18,7 +20,7 @@ import { useBackgroundSave } from "@/components/saving/use-background-save";
 import { menuHeading } from "@/components/ui/class-names";
 import { useHiddenNotes } from "./filters";
 
-type Toast = { text: string; undo?: () => void };
+type Said = { text: string; undo?: () => void };
 type Value = {
   selecting: boolean;
   selected: ReadonlySet<string>;
@@ -30,7 +32,7 @@ type Value = {
   hidden: ReadonlySet<string>;
   hide: (ids: readonly string[]) => void;
   show: (ids: readonly string[]) => void;
-  say: (toast: Toast) => void;
+  say: (toast: Said) => void;
 };
 
 const Context = createContext<Value>({
@@ -41,19 +43,11 @@ export const useBoardSelection = () => useContext(Context);
 
 /** Select mode for the board in view. Switching to another board ends it, so a selection never carries over. */
 export function BoardSelectionProvider({ board, children }: { board: string | null; children: React.ReactNode }) {
-  const t = useTranslations("board");
-  const locale = useLocale();
   const [state, dispatch] = useReducer(selectionReducer, { board, selecting: false, selected: [] });
   const [hidden, setHidden] = useState<{ board: string | null; ids: ReadonlySet<string> }>({ board, ids: new Set() });
-  const [toast, setToast] = useState<Toast | null>(null);
+  const [toast, setToast] = useState<Said | null>(null);
   if (state.board !== board) dispatch({ type: "board", board });
   if (hidden.board !== board) setHidden({ board, ids: new Set() });
-
-  useEffect(() => {
-    if (!toast) return;
-    const timer = setTimeout(() => setToast(null), UNDO_MS);
-    return () => clearTimeout(timer);
-  }, [toast]);
 
   const start = useCallback((id?: string) => dispatch({ type: "start", id }), []);
   const stop = useCallback(() => dispatch({ type: "stop" }), []);
@@ -67,13 +61,9 @@ export function BoardSelectionProvider({ board, children }: { board: string | nu
   return (
     <Context.Provider value={value}>
       {children}
-      {toast && (
-        <div role="status" dir={directionOf(locale)} data-testid="selection-toast" className="fixed inset-x-3 bottom-5 z-50 mx-auto flex min-h-12 w-fit max-w-md items-center gap-2 rounded-xl bg-foreground py-1 pe-1 ps-4 text-sm text-background shadow-lg">
-          <span className="min-w-0">{toast.text}</span>
-          {toast.undo && <button type="button" data-testid="selection-undo" onClick={() => { setToast(null); toast.undo!(); }} className={`${quiet} !min-h-11 underline`}>{t("undo")}</button>}
-          <button type="button" onClick={() => setToast(null)} aria-label={t("dismiss")} data-tooltip={t("dismiss")} className={smallIconButton}>✕</button>
-        </div>
-      )}
+      <Toast message={toast} icon="☑️" testid="selection-toast" undoTestid="selection-undo" wrap className="inset-x-3 bottom-5 z-50 mx-auto w-fit max-w-md" undo={toast?.undo} onClose={() => setToast(null)}>
+        {toast?.text}
+      </Toast>
     </Context.Provider>
   );
 }
@@ -172,7 +162,7 @@ export function SelectionBar({ here, cards, targets, canCreate }: { here: Here; 
         if (result.status !== "succeeded") { if (leaving) selection.show(ids); return; }
         if (leaving) selection.show(results.filter((r) => (from !== null ? !r.tookOff : r.outcome === "skipped")).map((r) => r.id));
         // Once the board has refreshed without them, the moved cards need no hiding, so one put back here later shows again.
-        if (leaving) setTimeout(() => selection.show(ids), UNDO_MS);
+        if (leaving) setTimeout(() => selection.show(ids), TOAST_MS);
         const steps = undoSteps(results, from, placedOn);
         selection.say({
           text: toastFor(action, results),
