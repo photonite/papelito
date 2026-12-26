@@ -4,7 +4,9 @@ import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useBackgroundSave } from "@/components/saving/use-background-save";
 import { useOperationOwner } from "@/components/saving/operation-provider";
-import { sendStatus, sendUndoComplete, statusScope } from "@/lib/form-operations/todo-status-client";
+import { occurrenceScope, sendOccurrence, sendStatus, sendUndoComplete, statusScope } from "@/lib/form-operations/todo-status-client";
+import { currentDate } from "@/lib/todos/order";
+import { intlTag } from "@/i18n/translate";
 import { quiet } from "@/components/ui/buttons";
 import { Rich } from "@/components/ui/rich";
 
@@ -12,7 +14,7 @@ import { createContext, useCallback, useContext, useEffect, useLayoutEffect, use
 import { reopenTarget, type Status, type Todo } from "@/lib/todos/view";
 
 type Direction = "done" | "reopen";
-type Toast = { kind: "undo"; id: string; title: string } | { kind: "message"; key: string; count?: number };
+type Toast = { kind: "undo"; id: string; title: string } | { kind: "occurrence"; id: string; date: string; title: string } | { kind: "message"; key: string; count?: number };
 type Completion = {
   /** Ids shown crossed out, on their way to Done. */
   crossing: ReadonlySet<string>;
@@ -26,6 +28,7 @@ const Context = createContext<Completion>({ crossing: empty, reopening: empty, t
 export const useCompletion = () => useContext(Context);
 
 const failure: Toast = { kind: "message", key: "common.tryAgain" };
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 /** Short wait before sending a status toggle, so quick check/uncheck or uncheck/check sends nothing and adds no activity. */
 const DEBOUNCE_MS = 400;
 const withEntry = (map: ReadonlyMap<string, Direction>, id: string, dir: Direction) => new Map(map).set(id, dir);
@@ -156,8 +159,29 @@ export function CompletionProvider({ children }: { children: React.ReactNode }) 
     });
   }, [save, errors, locale, router]);
 
+  // A repeating todo is done one occurrence at a time: ticking marks its current occurrence done and the card stays open.
+  const tickOccurrence = useCallback((todo: Todo, date: string, state: "done" | null) => {
+    if (state) setToast({ kind: "occurrence", id: todo.id, date, title: todo.title });
+    save({
+      scope: occurrenceScope(todo.id),
+      label: todo.title,
+      authenticationError: errors.authentication,
+      order: occurrenceScope(todo.id),
+      repeatable: true,
+      refresh: false,
+      send: (token) => sendOccurrence(todo.id, date, state, token, locale, errors),
+      after: (result) => {
+        if (result.status === "succeeded") startRefresh(() => router.refresh());
+        else if (result.status !== "account-changed") setToast(failure);
+      },
+    });
+  }, [save, errors, locale, router]);
+
   const toggle = useCallback((todo: Todo, delay = 0) => {
     const { id } = todo;
+    // An unfinished series ticks its current date; a series that is done, or has no dates left, is ticked like any todo.
+    const date = todo.repeat && todo.status !== null && todo.status !== "done" ? currentDate(todo, today()) : null;
+    if (date) return tickOccurrence(todo, date, "done");
     const activeDir = latestDir.current.get(id);
     const currentlyDone = activeDir ? activeDir === "done" : todo.status === "done";
     const nextDir: Direction = currentlyDone ? "reopen" : "done";
@@ -240,7 +264,7 @@ export function CompletionProvider({ children }: { children: React.ReactNode }) 
       if (owner.getAccountId() !== account) return;
       send("done", "done");
     }, wait));
-  }, [save, errors, locale, owner, router, undoComplete]);
+  }, [save, errors, locale, owner, router, undoComplete, tickOccurrence]);
 
   function undo(id: string, title: string) {
     setToast(null);
@@ -273,7 +297,12 @@ export function CompletionProvider({ children }: { children: React.ReactNode }) 
       {children}
       {toast && (
         <div role="status" data-testid="undo-toast" className="fixed bottom-5 start-4 z-40 flex min-h-12 max-w-[calc(100vw-6.5rem)] items-center gap-2 rounded-xl bg-foreground py-1 pe-1 ps-4 text-sm text-background shadow-lg">
-          {toast.kind === "undo" ? (
+          {toast.kind === "occurrence" ? (
+            <>
+              <span className="min-w-0 truncate"><Rich text={t("completion.finished", { title: `${toast.title} · ${new Intl.DateTimeFormat(intlTag(locale), { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${toast.date}T00:00:00Z`))}` })} /></span>
+              <button type="button" onClick={() => { setToast(null); tickOccurrence({ id: toast.id, title: toast.title } as Todo, toast.date, null); }} className={`${quiet} !min-h-11 underline`}>{t("common.undo")}</button>
+            </>
+          ) : toast.kind === "undo" ? (
             <>
               <span className="min-w-0 truncate"><Rich text={t("completion.finished", { title: toast.title })} /></span>
               <button type="button" onClick={() => undo(toast.id, toast.title)} className={`${quiet} !min-h-11 underline`}>{t("common.undo")}</button>

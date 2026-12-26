@@ -28,9 +28,9 @@ describe("reading an export file", () => {
     expect(summary).toMatchObject({ cards: 3, subcards: 0, boards: 1 });
   });
 
-  test("a sub-card keeps no look of its own, and a note has no status or due date", () => {
+  test("a sub-card keeps no look of its own, and a note has no status but keeps its date", () => {
     const { plan } = good(file([card("t", { cards: [card("n", { kind: "note", status: "done", dueDate: "2026-01-01", arrangement: { color: "pink", paper: "kraft", pinned: false, frame: "tape", size: "large" } })] })]));
-    expect(plan.cards[0].cards[0]).toMatchObject({ status: "open", dueDate: null, look: { frame: null, size: null } });
+    expect(plan.cards[0].cards[0]).toMatchObject({ status: "open", dueDate: "2026-01-01", look: { frame: null, size: null } });
     expect(plan.cards[0].cards[0].look.color).toBeUndefined();
   });
 
@@ -67,7 +67,7 @@ describe("refusing a file", () => {
   });
 
   test("a newer version", () => {
-    expect(bad(file([card("a")], { version: 2 })).key).toBe("newerVersion");
+    expect(bad(file([card("a")], { version: 3 })).key).toBe("newerVersion");
   });
 
   test("too large, too many, too deep", () => {
@@ -128,5 +128,43 @@ describe("refusing a file", () => {
     expect(bad(JSON.stringify({ ...base, boards: [{ board: { name: "" }, cards: [] }] })).key).toBe("invalid");
     expect(bad(JSON.stringify({ ...base, boards: [{ board: { name: "A" } }] })).key).toBe("notExport");
     expect(bad(JSON.stringify({ ...base, boards: Array.from({ length: 13 }, () => ({ board: { name: "A" }, cards: [] })) })).key).toBe("tooMany");
+  });
+});
+
+describe("a series", () => {
+  const weekly = { freq: "week", every: 1, weekdays: [1] };
+  const v2 = (cards: unknown[]) => file(cards, { version: 2 });
+  test("comes back with its date, time, rule, marks and written occurrences", () => {
+    const { plan } = good(v2([card("1:1", {
+      dueDate: "2027-01-04", time: "10:00", timeZone: "Europe/Madrid", repeat: weekly, occurrences: [{ date: "2027-01-11", state: "done" }],
+      cards: [card("1:1 · 2027-01-18", { status: undefined, occurrenceDate: "2027-01-18", description: "agenda" })],
+    })]));
+    expect(plan.cards[0]).toMatchObject({ dueDate: "2027-01-04", time: "10:00", timeZone: "Europe/Madrid", repeat: weekly, occurrences: [{ date: "2027-01-11", state: "done" }] });
+    expect(plan.cards[0].cards[0]).toMatchObject({ occurrenceDate: "2027-01-18", dueDate: null, repeat: null, description: "agenda" });
+  });
+  test("a done series with a written-in date is not refused as having unfinished parts", () => {
+    const { plan } = good(v2([card("1:1", {
+      status: "done", dueDate: "2027-01-04", repeat: weekly,
+      cards: [card("1:1 · 2027-01-18", { status: undefined, occurrenceDate: "2027-01-18", description: "agenda" })],
+    })]));
+    expect(plan.cards[0]).toMatchObject({ status: "done" });
+  });
+  test("an occurrence the rule no longer falls on comes back as an ordinary card, and a bare mark on such a date is dropped", () => {
+    const { plan } = good(v2([card("1:1", {
+      dueDate: "2027-01-04", repeat: { freq: "week", every: 1, weekdays: [2] }, occurrences: [{ date: "2027-01-11", state: "skipped" }],
+      cards: [card("1:1 · 2027-01-11", { occurrenceDate: "2027-01-11", description: "agenda" })],
+    })]));
+    expect(plan.cards[0].occurrences).toEqual([]);
+    expect(plan.cards[0].cards[0]).toMatchObject({ title: "1:1 · 2027-01-11", occurrenceDate: null, description: "agenda" });
+  });
+  test("an older file comes back with nothing repeating", () => {
+    const { plan } = good(file([card("trip", { dueDate: "2027-01-04" })]));
+    expect(plan.cards[0]).toMatchObject({ dueDate: "2027-01-04", repeat: null, time: null, occurrences: [] });
+  });
+  test("a rule the app refuses refuses the file, naming the card", () => {
+    expect(bad(v2([card("water", { dueDate: "2027-01-04", repeat: { freq: "day", every: 0 } })]))).toEqual({ key: "invalid", card: "water", field: "repeat" });
+  });
+  test("a done mark on a note refuses the file", () => {
+    expect(bad(v2([card("n", { kind: "note", status: undefined, dueDate: "2027-01-04", repeat: weekly, occurrences: [{ date: "2027-01-11", state: "done" }] })])).field).toBe("occurrences");
   });
 });

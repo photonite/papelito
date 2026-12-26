@@ -57,3 +57,30 @@ describe("look", () => {
     expect(check(over).ok).toBe(false);
   });
 });
+
+describe("time, zone and repeat", () => {
+  const dated = { dueDate: "2027-01-12" };
+  test("a time in a zone is kept", () => {
+    expect(check({ ...dated, dueTime: "10:00", timeZone: "Europe/Madrid" })).toMatchObject({ ok: true, value: { due_time: "10:00", time_zone: "Europe/Madrid" } });
+  });
+  test("an empty time clears the time and the zone", () => {
+    expect(check({ ...dated, dueTime: "", timeZone: "Europe/Madrid" })).toMatchObject({ ok: true, value: { due_time: null, time_zone: null } });
+  });
+  test("a form without them leaves them alone", () => {
+    const result = check(dated);
+    expect(result.ok && ("due_time" in result.value || "repeat" in result.value)).toBe(false);
+  });
+  test.each([
+    ["a bad time", { ...dated, dueTime: "25:00", timeZone: "Europe/Madrid" }, "Enter a valid time."],
+    ["a time without a date", { dueTime: "10:00", timeZone: "Europe/Madrid" }, "Give it a date before giving it a time."],
+    ["an unknown zone", { ...dated, dueTime: "10:00", timeZone: "Mars/Olympus" }, "Choose a time zone."],
+    ["a rule without a date", { repeat: '{"freq":"day","every":1}' }, "Give it a date before making it repeat."],
+    ["a bad rule", { ...dated, repeat: '{"freq":"day","every":0}' }, "Choose a valid repeat rule."],
+    ["a rule that is not JSON", { ...dated, repeat: "daily" }, "Choose a valid repeat rule."],
+    ["an end before the start", { ...dated, repeat: '{"freq":"day","every":1,"until":"2027-01-01"}' }, "The repeat can't end before its first date."],
+  ])("refuses %s", (_, over, error) => expect(check(over)).toEqual({ ok: false, error }));
+  test("a rule is kept, and an empty one clears it", () => {
+    expect(check({ ...dated, repeat: '{"freq":"week","every":1,"weekdays":[2]}' })).toMatchObject({ ok: true, value: { repeat: { freq: "week", every: 1, weekdays: [2] } } });
+    expect(check({ ...dated, repeat: "" })).toMatchObject({ ok: true, value: { repeat: null } });
+  });
+});

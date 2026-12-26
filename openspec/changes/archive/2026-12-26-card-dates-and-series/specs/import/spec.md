@@ -29,6 +29,10 @@ An import SHALL restore, for every card in the file, its title, kind, descriptio
 - **WHEN** Sam imports a file holding a weekly series with a done occurrence and a written occurrence
 - **THEN** the new series repeats weekly from the same date, the done occurrence is done and the written one holds what was written
 
+#### Scenario: An occurrence the rule no longer falls on
+- **WHEN** Sam imports a series whose rule was changed after its 12 January occurrence was written in and another was skipped, and the rule no longer falls on either date
+- **THEN** what was written on 12 January comes back as an ordinary card inside the series, titled with its date, and the skip is not kept
+
 #### Scenario: An older file
 - **WHEN** Sam imports a file exported before repeat rules existed
 - **THEN** it imports as it did before, with no card repeating

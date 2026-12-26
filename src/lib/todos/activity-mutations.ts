@@ -5,7 +5,8 @@ import type { requireUser } from "@/lib/auth";
 import { isUncertainMutationStatus } from "@/lib/form-operations/mutation-outcome";
 import { isKind } from "./kinds";
 import { COMMENT_MAX, isBlank } from "./timeline";
-import { validateTodo } from "./validation";
+import type { OccurrenceState } from "./repeat";
+import { isCalendarDate, validateTodo } from "./validation";
 import type { Status } from "./view";
 
 type Actor = Awaited<ReturnType<typeof requireUser>>;
@@ -49,6 +50,25 @@ export async function undoCompleteMutation(id: string, { supabase }: Actor) {
   if (error) throw new Error("Couldn't undo that.");
   revalidatePath("/", "layout");
   return data === true;
+}
+
+export const isOccurrenceState = (value: unknown): value is OccurrenceState | null => value === null || value === "done" || value === "skipped";
+
+/** Marks one occurrence of a series done or skipped, or clears it (null). The database checks the date falls on the rule. */
+export async function setOccurrenceMutation(id: string, date: string, state: OccurrenceState | null, { supabase }: Actor) {
+  if (!isCalendarDate(date) || !isOccurrenceState(state)) throw new Error("Couldn't update the occurrence.");
+  const { error } = await supabase.rpc("set_occurrence", { p_series_id: id, p_on: date, p_state: state });
+  if (error) throw new Error("Couldn't update the occurrence.");
+  revalidatePath("/", "layout");
+}
+
+/** The card that holds what is written in one occurrence, made the first time. */
+export async function occurrenceCardMutation(id: string, date: string, { supabase }: Actor): Promise<string> {
+  if (!isCalendarDate(date)) throw new Error("Couldn't open the occurrence.");
+  const { data, error } = await supabase.rpc("occurrence_card", { p_series_id: id, p_on: date });
+  if (error || typeof data !== "string") throw new Error("Couldn't open the occurrence.");
+  revalidatePath("/", "layout");
+  return data;
 }
 
 function commentProblem(body: string, t: Translate): CommentResult | null {

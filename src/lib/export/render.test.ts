@@ -15,7 +15,7 @@ describe("renderJson", () => {
 
   test("is the file itself, with its version", () => {
     const parsed = JSON.parse(renderJson(board));
-    expect(parsed.version).toBe(1);
+    expect(parsed.version).toBe(2);
     expect(parsed.cards.map((c: ExportCard) => c.id)).toEqual(["todo", "note"]);
   });
 
@@ -179,5 +179,18 @@ describe("renderMarkdown of everything", () => {
     expect(out).toContain("- Loose");
     expect(renderMarkdown(everything, text("es"))).toContain("# Sin ordenar");
     expect(renderMarkdown({ ...everything, cards: [] }, text())).not.toContain("Unsorted");
+  });
+});
+
+describe("a series in Markdown", () => {
+  test("reads its time, its rule in words and its marks", () => {
+    const md = renderMarkdown(file([card({
+      title: "1:1", status: "open", dueDate: "2027-01-04", time: "10:00", timeZone: "Europe/Madrid",
+      repeat: { freq: "week", every: 1, weekdays: [1] }, occurrences: [{ date: "2027-01-11", state: "done" }, { date: "2027-01-18", state: "skipped" }],
+    })]), { ...text(), repeat: translatorFor("en", "repeat"), words: "en-US" });
+    expect(md).toContain("Due 2027-01-04 · 10:00 (Europe/Madrid)");
+    expect(md).toContain("Repeats: Every week on Monday");
+    expect(md).toContain("Done on 2027-01-11");
+    expect(md).toContain("Skipped on 2027-01-18");
   });
 });

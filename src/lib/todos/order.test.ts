@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { formatDueDate, isOverdue, isSort, moveNote, orderTodos, splitDone } from "./order";
+import { currentDate, formatDueDate, isOverdue, isSort, momentOn, moveNote, orderTodos, splitDone } from "./order";
 
 const todo = (id: string, day: number, pinned = false) => ({
   id,
@@ -101,5 +101,39 @@ describe("moving a note", () => {
   });
   test("a pinned note dropped below an unpinned one stays among the pinned", () => {
     expect(moveNote(order, pinned, "p1", null)).toEqual(["p2", "p1", "a", "b", "c"]);
+  });
+});
+
+describe("dates with series and times", () => {
+  const weekly = { freq: "week" as const, every: 1, weekdays: [1] };
+  test("a series sorts by its current occurrence", () => {
+    const list = [
+      note("todo", 1, { due_date: "2027-03-10" }),
+      { ...note("series", 2, { due_date: "2027-01-04" }), repeat: weekly },
+    ];
+    expect(ids(orderTodos(list, "due", new Map(), "2027-03-02"))).toEqual(["series", "todo"]);
+    expect(currentDate(list[1], "2027-03-02")).toBe("2027-03-01");
+  });
+  test("an ended series sorts as undated", () => {
+    const ended = { ...note("ended", 2, { due_date: "2027-01-04" }), repeat: { ...weekly, count: 1 }, occurrences: [{ date: "2027-01-04", state: "done" as const }] };
+    expect(ids(orderTodos([ended, note("dated", 1, { due_date: "2027-09-01" })], "due", new Map(), "2027-03-02"))).toEqual(["dated", "ended"]);
+  });
+  test("on one day, timed cards first, earliest moment first, then untimed", () => {
+    const at = (id: string, time: string | null) => ({ ...note(id, 1, { due_date: "2027-01-12" }), due_time: time, time_zone: time ? "Europe/Madrid" : null });
+    expect(ids(orderTodos([at("none", null), at("three", "15:00"), at("nine", "09:00")], "due"))).toEqual(["nine", "three", "none"]);
+  });
+  test("a dated note sorts among dated todos", () => {
+    const list = [note("tomorrow", 1, { due_date: "2027-01-13" }), { ...note("note today", 2, { due_date: "2027-01-12" }), kind: "note" }, note("undated", 3)];
+    expect(ids(orderTodos(list, "due"))).toEqual(["note today", "tomorrow", "undated"]);
+  });
+  test("a timed todo is overdue once its moment has passed", () => {
+    const at = Date.parse("2027-01-12T09:00:00Z");
+    expect(isOverdue("2027-01-12", "2027-01-12", "open", at, at + 5 * 60_000)).toBe(true);
+    expect(isOverdue("2027-01-12", "2027-01-12", "open", at, at - 60_000)).toBe(false);
+    expect(isOverdue("2027-01-12", "2027-01-12", "open")).toBe(false);
+  });
+  test("momentOn", () => {
+    expect(momentOn({ due_time: "10:00", time_zone: "Europe/Madrid" }, "2027-01-11")).toBe(Date.parse("2027-01-11T09:00:00Z"));
+    expect(momentOn({}, "2027-01-11")).toBeNull();
   });
 });

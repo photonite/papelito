@@ -613,6 +613,7 @@ localTest("recovers every new-note field after leaving a failed save", async ({ 
     await form.getByRole("textbox", { name: "Description" }).fill("Keep this description");
     await form.getByRole("button", { name: "Due date" }).click();
     await form.getByTestId("calendar").getByRole("button", { name: "Tomorrow" }).click();
+    await page.keyboard.press("Escape");
     const due = await form.locator('input[name="dueDate"]').inputValue();
     await form.getByTestId("look-toggle").click();
     const look = form.getByTestId("look-panel");

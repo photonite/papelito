@@ -51,7 +51,7 @@ Weekdays use ISO numbering, 1 = Monday. `until` and `count` are mutually exclusi
 
 A zone is validated by a trigger against `pg_timezone_names`, because a check constraint cannot query a table. The default zone is the setter's `Intl.DateTimeFormat().resolvedOptions().timeZone`, sent with the form.
 
-Converting a zone's local time to an instant uses a small helper on `Intl.DateTimeFormat` with `timeZone`: guess, compare offsets, and adjust once. A time that doesn't exist or happens twice on a daylight-saving change resolves to the later offset. Before writing that helper, check browser support for `Temporal`. If every supported browser has it, use it and skip the helper.
+Converting a zone's local time to an instant uses a small helper on `Intl.DateTimeFormat` with `timeZone`: guess, compare offsets, and adjust once. It follows Temporal's "compatible" choice: a time that doesn't exist moves forward by the gap, and a time that happens twice is the first of the two. `Temporal` was not used because Safari only shipped it in 27.3 (December 2026), and not on Intel Macs.
 
 *Alternative:* `timestamptz`. Rejected because a stored instant drifts by an hour for a repeating local time, as the proposal explains.
 
@@ -76,7 +76,9 @@ Content goes in a child card: `todos.occurrence_date date`, with `parent_id` set
 - `set_occurrence(series_id, on_date, state | null)` is `security definer`. It checks that the caller can edit the series, that the series repeats, and that `private.falls_on(repeat, due_date, on_date)` holds. Then it upserts or deletes the state, writes activity, and creates notifications for `done`.
 - `occurrence_card(series_id, on_date)` returns the occurrence card, creating it if missing, under the same checks plus the depth limit. The client calls it on the first write to that occurrence, then edits the card through the existing paths.
 
-`falls_on` is pure arithmetic per frequency: day difference mod N; week difference mod N together with the weekday, or the start itself; month difference mod N with the day clamped to the month's length; and the year likewise. It also respects `until`. For `count`, it computes the occurrence's index from the start. For days, months and years that's arithmetic. For weeks it is weeks × weekdays plus the position within the week.
+`falls_on` is pure arithmetic per frequency: day difference mod N; week difference mod N together with the weekday, or the start itself; month difference mod N with the day clamped to the month's length; and the year likewise. It also respects `until`.
+
+An occurrence card is titled `<series title> · YYYY-MM-DD`, so it reads sensibly in search, notifications and emails, where only the title is shown. A done occurrence's notification carries the same title. For `count`, it computes the occurrence's index from the start. For days, months and years that's arithmetic. For weeks it is weeks × weekdays plus the position within the week.
 
 ### 6. One TypeScript module computes occurrences, and the board and the calendar both use it
 `src/lib/todos/repeat.ts` exports:
@@ -95,7 +97,7 @@ Changing `repeat` or `due_date` leaves `card_occurrences` and occurrence cards a
 `set_card_kind()` carries `due_date`, `due_time`, `time_zone` and `repeat` both ways. It also changes the kind of every occurrence card. When going to a note, it deletes the `card_occurrences` rows with state `done` and keeps the `skipped` ones, since skipping still makes sense for a note.
 
 ### 9. Export and import
-The export shape version goes up by one. Each card gains `time`, `timeZone`, `repeat` and `occurrences: [{date, state}]`, and occurrence cards carry `occurrenceDate`. Import accepts both the previous version and the new one. It validates the rule with the TS parser before writing anything, as the atomic-import change requires, then writes states through the same insert path.
+The export shape version goes up by one. Each card gains `time`, `timeZone`, `repeat` and `occurrences: [{date, state}]`, and occurrence cards carry `occurrenceDate`. Import accepts both the previous version and the new one. It validates the rule with the TS parser before writing anything, as the atomic-import change requires, then writes states through the same functions as the app (`set_occurrence`, `occurrence_card`), so the usual checks apply. Because those functions only keep occurrences on dates the rule falls on, import turns a kept occurrence card on a date the rule no longer falls on into an ordinary sub-card, which keeps its title and content, and drops a bare done or skipped mark on such a date.
 
 ## Risks / Trade-offs
 
@@ -103,8 +105,8 @@ The export shape version goes up by one. Each card gains `time`, `timeZone`, `re
 - **[A rule edit leaves stored dates the rule no longer falls on]** → This is intended (spec: Changing or removing a rule). They're shown as kept. Nothing is deleted without a person asking.
 - **[A viewer's "today" differs between people]** → Already the case for overdue today. The current occurrence follows the viewer, which matches the spec.
 - **[A weekly `count` index is the hardest arithmetic]** → Cover it with fixture cases at week boundaries and for a start that isn't one of the weekdays.
-- **[A time that doesn't exist or happens twice in a zone]** → Resolve it in one fixed way (the later offset) and test it.
-- **[Realtime]** → `card_occurrences` must be in the realtime publication, so that a tick on one device shows on others the way status does.
+- **[A time that doesn't exist or happens twice in a zone]** → Resolved like Temporal's "compatible" choice, and tested.
+- **[Realtime]** → `card_occurrences` is not in the Realtime publication: a DELETE event would go to every subscriber with its key. Each change writes an activity entry on the series, which is published, and other screens refresh from that, as assignments do.
 
 ## Migration Plan
 
@@ -116,5 +118,4 @@ Rollback: drop the new functions, table and columns, and restore `todos_kind_due
 
 ## Open Questions
 
-- Does every supported browser have `Temporal`? This only decides whether to write the ~20-line conversion helper (Decision 3).
 - Which icon to use for repeat, and what the occurrence stepper looks like. These follow the existing glyph conventions and can be settled during implementation.

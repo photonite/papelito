@@ -1,5 +1,5 @@
 import { activityName, type ActivityRow } from "@/lib/todos/activity";
-import { hasDue, hasStatus } from "@/lib/todos/kinds";
+import { hasDate, hasStatus } from "@/lib/todos/kinds";
 import type { CommentRow } from "@/lib/todos/timeline";
 import type { Person, Todo } from "@/lib/todos/view";
 import type { ExportOptions } from "./options";
@@ -57,7 +57,11 @@ export function buildCard(todo: Todo, options: ExportOptions, children: (id: str
     cards: options.subcards && depth < DEPTH ? children(todo.id).map((c) => buildCard(c, options, children, details, positions, depth + 1)) : [],
   };
   if (hasStatus(todo.kind) && todo.status) card.status = todo.status;
-  if (hasDue(todo.kind) && todo.due_date) card.dueDate = todo.due_date;
+  if (hasDate(todo.kind) && todo.due_date) card.dueDate = todo.due_date;
+  if (todo.due_date && todo.due_time && todo.time_zone) { card.time = todo.due_time; card.timeZone = todo.time_zone; }
+  if (todo.due_date && todo.repeat) card.repeat = todo.repeat;
+  if (todo.occurrences.length) card.occurrences = todo.occurrences;
+  if (todo.occurrenceDate) card.occurrenceDate = todo.occurrenceDate;
   if (options.people) {
     const direct = new Set([todo.owner.id, ...todo.members.map((m) => m.id)]);
     // The same address can be invited on a card and on one above it, so invitations are told apart by their own id.

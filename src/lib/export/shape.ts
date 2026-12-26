@@ -1,7 +1,9 @@
 import type { Kind } from "@/lib/todos/kinds";
+import type { OccurrenceState, Repeat } from "@/lib/todos/repeat";
 
 /** The shape of a JSON export changes only with this number. */
-export const EXPORT_VERSION = 1;
+/** 2 added a card's time and zone, its repeat rule, its done and skipped occurrences, and the date of an occurrence's card. */
+export const EXPORT_VERSION = 2;
 
 export type Who = { id: string; name: string };
 
@@ -16,6 +18,14 @@ export type ExportCard = {
   description: string | null;
   status?: string;
   dueDate?: string;
+  /** HH:MM, a local time in `timeZone`. */
+  time?: string;
+  timeZone?: string;
+  repeat?: Repeat;
+  /** The occurrences of a series that are done or skipped. */
+  occurrences?: { date: string; state: OccurrenceState }[];
+  /** On the card that holds one occurrence of the series it is in. */
+  occurrenceDate?: string;
   createdAt: string;
   /** Members are on this card; inherited are on it through the card above or a shared board. Invites to a card above are inherited too. */
   people?: { owner: Who; members: Who[]; inherited: (Who & { via: "board" | "above" })[]; assignees: Who[]; invites: { email: string; declined: boolean; assigned: boolean; inherited?: true }[] };

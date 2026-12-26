@@ -343,7 +343,9 @@
   },
   "due": {
     "due": "Due ",
-    "overdue": "Overdue · "
+    "overdue": "Overdue · ",
+    "ended": "Ended",
+    "repeats": "Repeats: {rule}"
   },
   "people": {
     "invalid": "{email} isn't a valid email address.",
@@ -388,6 +390,17 @@
     "empty": "(empty)",
     "created": "{who} created this",
     "renamed": "{who} renamed this",
+    "timeSet": "{who} set the time to {time}",
+    "timeChanged": "{who} changed the time to {time}",
+    "timeRemoved": "{who} removed the time",
+    "repeatSet": "{who} made this repeat",
+    "repeatChanged": "{who} changed how this repeats",
+    "repeatRemoved": "{who} stopped this repeating",
+    "occurrenceDone": "{who} marked {date} done",
+    "occurrenceSkipped": "{who} skipped {date}",
+    "occurrenceUndone": "{who} marked {date} not done",
+    "occurrenceUnskipped": "{who} stopped skipping {date}",
+    "occurrenceWritten": "{who} wrote in {date}",
     "dueRemoved": "{who} removed the due date",
     "dueSet": "{who} set the due date to {date}",
     "dueChanged": "{who} changed the due date to {date}",
@@ -599,7 +612,26 @@
     "today": "Today",
     "tomorrow": "Tomorrow",
     "nextWeek": "Next week",
-    "clear": "Clear"
+    "clear": "Clear the date",
+    "time": "Time",
+    "addTime": "Add a time",
+    "removeTime": "Remove the time",
+    "zone": "Time zone",
+    "addRepeat": "Make it repeat",
+    "removeRepeat": "Stop repeating",
+    "every": "Every",
+    "everyHowMany": "How many",
+    "unit": "Days, weeks, months or years",
+    "unitName": "{freq, select, day {{every, plural, one {day} other {days}}} week {{every, plural, one {week} other {weeks}}} month {{every, plural, one {month} other {months}}} other {{every, plural, one {year} other {years}}}}",
+    "onDays": "On these days",
+    "ends": "Ends",
+    "endsNever": "Never ends",
+    "endsOn": "Ends on",
+    "endsAfter": "Ends after",
+    "endDate": "Last date",
+    "timesWord": "{count, plural, one {time} other {times}}",
+    "done": "Done",
+    "times": "How many times"
   },
   "attach": {
     "confirmRemove": "Yes, remove",
@@ -771,7 +803,13 @@
     "boardNameTooLong": "A board name can have up to {max} characters.",
     "boardNameTaken": "You already have a board with that name.",
     "boardLimit": "You can have up to 12 boards.",
-    "couldnTSaveTheBoardPleaseTry": "Couldn’t save the board. Please try again."
+    "couldnTSaveTheBoardPleaseTry": "Couldn’t save the board. Please try again.",
+    "repeat": "Choose a valid repeat rule.",
+    "repeatNeedsDate": "Give it a date before making it repeat.",
+    "repeatEndsBeforeStart": "The repeat can't end before its first date.",
+    "dueTime": "Enter a valid time.",
+    "timeNeedsDate": "Give it a date before giving it a time.",
+    "timeZone": "Choose a time zone."
   },
   "boards": {
     "label": "Boards",
@@ -958,7 +996,11 @@
     "fallbackBoard": "board",
     "all": "Export everything",
     "fallbackAll": "everything",
-    "unsorted": "Unsorted"
+    "unsorted": "Unsorted",
+    "dated": "Date {date}",
+    "repeats": "Repeats: {rule}",
+    "occurrencesDone": "Done on {dates}",
+    "occurrencesSkipped": "Skipped on {dates}"
   },
   "import": {
     "label": "Import",
@@ -1043,5 +1085,30 @@
     "failed": "Couldn't move the cards.",
     "hidden": "{count, plural, one {# selected card is hidden by the search or filters} other {# selected cards are hidden by the search or filters}}",
     "includesHidden": "{count, plural, one {Includes # card the search or filters hide} other {Includes # cards the search or filters hide}}"
+  },
+  "repeat": {
+    "day": "{every, plural, one {Every day} other {Every # days}}",
+    "week": "{every, plural, one {Every week} other {Every # weeks}} on {days}",
+    "month": "{every, plural, one {Every month} other {Every # months}}",
+    "year": "{every, plural, one {Every year} other {Every # years}}",
+    "until": "{rule}, until {date}",
+    "times": "{rule}, {count, plural, one {once} other {# times}}"
+  },
+  "series": {
+    "occurrences": "Dates of this series",
+    "prev": "Previous date",
+    "next": "Next date",
+    "done": "Done",
+    "skipped": "Skipped",
+    "written": "Written in",
+    "untouched": "Nothing yet",
+    "notOnRule": "no longer on the rule",
+    "markDone": "Mark this date done",
+    "undoDone": "Mark this date not done",
+    "skip": "Skip this date",
+    "unskip": "Don't skip this date",
+    "write": "Write in this date",
+    "open": "Open this date",
+    "kept": "Kept:"
   }
 }

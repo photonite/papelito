@@ -36,7 +36,7 @@ The system SHALL record an activity entry, with the person responsible and the t
 ## ADDED Requirements
 
 ### Requirement: Changes to a series are recorded
-The system SHALL record an activity entry on the series, with the person responsible and the time, when its repeat rule is set, changed or removed, keeping the previous and the new rule in words, and when one of its occurrences is marked done, skipped, or has either undone, naming the occurrence's date.
+The system SHALL record an activity entry on the series, with the person responsible and the time, when its repeat rule is set, changed or removed, keeping the previous and the new rule in words, when one of its occurrences is marked done, skipped, or has either undone, and when something is written in one of its occurrences (its card is made, or its description changes), naming the occurrence's date.
 
 #### Scenario: Rule changed
 - **WHEN** Lena changes "1:1 with Sam" from every week on Monday to every 2 weeks on Monday
@@ -49,3 +49,7 @@ The system SHALL record an activity entry on the series, with the person respons
 #### Scenario: Occurrence skipped and unskipped
 - **WHEN** Lena skips 29 December and then undoes it
 - **THEN** its activity shows both, with the date
+
+#### Scenario: Occurrence written in
+- **WHEN** Sam writes "budget review" in the 12 January occurrence of "Standing agenda"
+- **THEN** the series' activity shows that Sam wrote in 12 January

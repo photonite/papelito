@@ -122,6 +122,29 @@ describe("kind changes", () => {
   });
 });
 
+describe("dates of a series", () => {
+  test("a rule change shows both rules in words, and a rule set or removed shows none", () => {
+    const words = (json: string) => (JSON.parse(json) as { freq: string }).freq;
+    expect(changed(row("repeat", { previous: '{"freq":"week"}', next: '{"freq":"day"}' }), T, words)).toEqual({ previous: "week", next: "day" });
+    expect(changed(row("repeat", { next: '{"freq":"day"}' }), T, words)).toBeNull();
+  });
+  test.each<[ActivityKind, Partial<ActivityRow>, string]>([
+    ["due_time", { next: "10:00 Europe/Madrid" }, "Lena set the time to 10:00 Madrid"],
+    ["due_time", { previous: "10:00 Europe/Madrid", next: "11:30 America/Argentina/Buenos_Aires" }, "Lena changed the time to 11:30 Buenos Aires"],
+    ["due_time", { previous: "10:00 Europe/Madrid" }, "Lena removed the time"],
+    ["repeat", { next: '{"freq":"week"}' }, "Lena made this repeat"],
+    ["repeat", { previous: '{"freq":"week"}', next: '{"freq":"day"}' }, "Lena changed how this repeats"],
+    ["repeat", { previous: '{"freq":"week"}' }, "Lena stopped this repeating"],
+    ["occurrence_done", { next: "2027-01-12" }, "Lena marked 12 Jan 2027 done"],
+    ["occurrence_skipped", { next: "2027-01-12" }, "Lena skipped 12 Jan 2027"],
+    ["occurrence_cleared", { previous: "done", next: "2027-01-12" }, "Lena marked 12 Jan 2027 not done"],
+    ["occurrence_cleared", { previous: "skipped", next: "2027-01-12" }, "Lena stopped skipping 12 Jan 2027"],
+    ["occurrence_written", { next: "2027-01-12" }, "Lena wrote in 12 Jan 2027"],
+  ])("%s %j", (kind, over, text) => {
+    expect(sentence(row(kind, over), "sam")).toBe(text);
+  });
+});
+
 describe("attachments", () => {
   test.each<[ActivityKind, string | null, string, string]>([
     ["attached", "Budget", "sam", "Lena attached “Budget”"],

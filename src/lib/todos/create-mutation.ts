@@ -5,7 +5,7 @@ import type { Translate } from "@/i18n/translate";
 import { isUncertainMutationStatus } from "@/lib/form-operations/mutation-outcome";
 import { isBoardId, UNSORTED } from "./boards";
 import { readTodoForm } from "./form-values";
-import { hasDue, isKind, type Kind } from "./kinds";
+import { hasDate, isKind, type Kind } from "./kinds";
 import { isFrame, isSize, randomColor } from "./notes";
 import { validateTodo } from "./validation";
 
@@ -32,14 +32,15 @@ export async function createTodoMutation(
     return { error: t("couldnTSaveTheTodoPleaseTry"), values };
   }
   const kind: Kind = isKind(asked) ? asked : "todo";
+  const when = { p_due_time: result.value.due_time ?? undefined, p_time_zone: result.value.time_zone ?? undefined, p_repeat: result.value.repeat ?? undefined };
   if (sharedBoard === "true") {
     if (!isBoardId(board)) return { error: t("couldnTSaveTheTodoPleaseTry"), values };
     const { data, error, status } = await supabase.rpc("create_board_card", {
       p_board_id: board, p_title: result.value.title, p_description: result.value.description,
-      p_due_date: hasDue(kind) ? result.value.due_date : null,
+      p_due_date: hasDate(kind) ? result.value.due_date : null,
       p_color: result.value.color ?? randomColor(), p_paper: result.value.paper ?? "plain",
       p_kind: kind, p_frame: isFrame(frame) ? frame : null, p_size: isSize(size) ? size : undefined,
-      p_id: named || undefined,
+      p_id: named || undefined, ...when,
     });
     if (error) return { error: t("couldnTSaveTheTodoPleaseTry"), values, ...(isUncertainMutationStatus(status) && { uncertain: true }) };
     revalidatePath("/", "layout");
@@ -47,10 +48,10 @@ export async function createTodoMutation(
   }
   const { data, error, status } = await supabase.rpc("create_personal_card", {
     p_title: result.value.title, p_description: result.value.description,
-    p_due_date: hasDue(kind) ? result.value.due_date : null,
+    p_due_date: hasDate(kind) ? result.value.due_date : null,
     p_color: result.value.color ?? randomColor(), p_paper: result.value.paper ?? "plain",
     p_kind: kind, p_frame: isFrame(frame) ? frame : null, p_size: isSize(size) ? size : null,
-    p_board_id: isBoardId(board) ? board : null, p_id: named || undefined,
+    p_board_id: isBoardId(board) ? board : null, p_id: named || undefined, ...when,
   });
   if (error || !data) return { error: t("couldnTSaveTheTodoPleaseTry"), values, ...((!error || isUncertainMutationStatus(status)) && { uncertain: true }) };
 

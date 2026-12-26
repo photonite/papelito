@@ -165,7 +165,9 @@ test("a new note and an edit are sent in the background while the board stays us
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(page.getByTestId("note-saving")).toContainText("Book the venue");
     await expect(page.getByTestId("note-saving").locator(".saving-tile")).toHaveCSS("opacity", "1");
-    await expect(page.getByTestId("note-saving").getByTestId("sync-cue")).toBeVisible();
+    await expect(page.getByTestId("note-saving").locator(".sync-glitter")).toBeVisible();
+    // The screen's corner says it is saving; the card itself shows no hourglass.
+    await expect(page.getByTestId("note-saving").getByTestId("sync-cue")).toHaveCount(0);
     expect(await count("Book the venue")).toBe(0);
     await page.getByTestId("pad").click();
     await expect(page.getByRole("textbox", { name: "Title" })).toBeVisible();
@@ -205,7 +207,7 @@ test("a new note and an edit are sent in the background while the board stays us
     const updatedCard = page.getByTestId("todo").filter({ hasText: "New plan" }).getByTestId("note");
     await expect(updatedCard).toBeVisible();
     await expect(updatedCard).toHaveAttribute("data-dirty", "true");
-    await expect(updatedCard.getByTestId("sync-cue")).toBeVisible();
+    await expect(updatedCard.locator(".sync-glitter")).toBeVisible();
     await expect(updatedCard).toHaveCSS("opacity", "1");
     await expect(page.locator(".bricks")).toHaveCSS("opacity", "1");
     // Reopening a dirty card before its save lands still shows the pending values.

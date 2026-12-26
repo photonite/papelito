@@ -102,7 +102,8 @@ export async function BoardList({ board }: { board: string | null }) {
   const commentCounts = new Map<string, number>();
   for (const c of comments.data ?? []) commentCounts.set(c.todo_id, (commentCounts.get(c.todo_id) ?? 0) + 1);
   const oldestFirst = [...todos].sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
-  const under = (id: string) => oldestFirst.filter((t) => t.parentId === id);
+  // An occurrence of a series is shown in the series' own screen, not as one of its subtasks.
+  const under = (id: string) => oldestFirst.filter((t) => t.parentId === id && !t.occurrenceDate);
   // Unsorted keeps its own sort in the person's preferences, and no custom order: there is nothing to drag cards into.
   const sort = (current!.unsorted ? preference.data?.unsorted_sort : current!.sort) as NonNullable<typeof current>["sort"] ?? "newest";
   const sortBoard = board;

@@ -4,7 +4,8 @@ import type { ImportCard, ImportPlan } from "./parse";
 import { importPayload, uniqueName, type Existing } from "./write";
 
 const card = (title: string, over: Partial<ImportCard> = {}): ImportCard => ({
-  kind: "todo", title, description: null, dueDate: null, status: "open", attachments: [], look: { frame: null, size: null }, cards: [], ...over,
+  kind: "todo", title, description: null, dueDate: null, time: null, timeZone: null, repeat: null, occurrences: [], occurrenceDate: null,
+  status: "open", attachments: [], look: { frame: null, size: null }, cards: [], ...over,
 });
 const board = { name: "Home", color: "blue" as const, sort: "newest" as const, surface: "dots" as const, tint: "natural" as const };
 /** `count` boards of the person's own, at positions 1024, 2048…, and the default board, called Focus. */
@@ -26,8 +27,8 @@ describe("what is sent for a card file", () => {
     expect(group.place).toEqual({ kind: "unsorted" });
     expect(group.cards[0]).toMatchObject({ title: "trip", status: "done", attachments: [{ name: "Map", url: "https://example.com/" }] });
     expect(group.cards[0].cards).toEqual([
-      { title: "flights", kind: "todo", description: "d", due_date: null, status: "done", attachments: [], cards: [] },
-      { title: "ideas", kind: "note", description: null, due_date: null, status: "open", attachments: [], cards: [] },
+      { title: "flights", kind: "todo", description: "d", due_date: null, due_time: null, time_zone: null, repeat: null, occurrences: [], occurrence_date: null, status: "done", attachments: [], cards: [] },
+      { title: "ideas", kind: "note", description: null, due_date: null, due_time: null, time_zone: null, repeat: null, occurrences: [], occurrence_date: null, status: "open", attachments: [], cards: [] },
     ]);
   });
 
@@ -38,12 +39,12 @@ describe("what is sent for a card file", () => {
     expect(payload(plan).groups[0].place).toEqual({ kind: "unsorted" });
   });
 
-  test("a card at the top keeps its look, or gets a colour and plain paper; a due date goes only with a kind that has one", () => {
+  test("a card at the top keeps its look, or gets a colour and plain paper; a note keeps its date", () => {
     const [kept, plain] = payload({ scope: "card", cards: [card("t", { look: { color: "pink", paper: "kraft", frame: "tape", size: "large" } })] }).groups[0].cards
       .concat(payload({ scope: "card", cards: [card("n", { kind: "note", dueDate: "2027-01-01" })] }).groups[0].cards);
     expect(kept).toMatchObject({ color: "pink", paper: "kraft", frame: "tape", size: "large" });
     expect(COLORS).toContain(plain.color);
-    expect(plain).toMatchObject({ paper: "plain", frame: null, size: null, due_date: null });
+    expect(plain).toMatchObject({ paper: "plain", frame: null, size: null, due_date: "2027-01-01" });
   });
 });
 

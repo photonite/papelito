@@ -111,7 +111,7 @@ function Line({ todo, userId, lookup, parent, viewingBoard, canDelete }: { todo:
         <Count subtasks={todo.subtasks} />
         {todo.due_date && (
           <span className="note-muted shrink-0 text-xs whitespace-nowrap">
-            <DueDate date={todo.due_date} status={todo.status} compact />
+            <DueDate card={todo} compact />
           </span>
         )}
         <Assignees people={todo.assignees} userId={userId} />

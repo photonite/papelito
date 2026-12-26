@@ -10,8 +10,9 @@ import { boardHref, todoHref, type Board } from "@/lib/todos/boards";
 import { PeopleList } from "./assign";
 import { Attachments } from "./attachments";
 import { Subtasks } from "./subtasks";
+import { SeriesStepper, type KeptOccurrence } from "./series-stepper";
 import { hasUnsaved } from "@/components/saving/unsaved";
-import { hasDue, hasStatus } from "@/lib/todos/kinds";
+import { hasDate, hasStatus } from "@/lib/todos/kinds";
 import { hasEarlierText, sharingWarning, type ActivityRow } from "@/lib/todos/activity";
 import { useLocale, useTranslations } from "next-intl";
 
@@ -32,6 +33,7 @@ import { useSheet } from "@/components/ui/sheet";
 import { InlineText } from "./inline-field";
 import { freshSeeds } from "@/components/ui/seed";
 import { DateField } from "./date-field";
+import { whenOf } from "@/lib/todos/when";
 import { usePendingNotes } from "./pending-notes";
 import { Fit } from "@/components/board/fit-title";
 import { Icon } from "@/components/ui/icon";
@@ -81,6 +83,7 @@ function OpenTodo({
   todo: baseTodo,
   parent,
   subtasks,
+  kept = [],
   below,
   activity,
   activityInvitees,
@@ -106,6 +109,8 @@ function OpenTodo({
   /** The todo this is a part of, if the viewer can see it. */
   parent: { id: string; title: string } | null;
   subtasks: Todo[];
+  /** For a series: its occurrences that have a card. */
+  kept?: KeptOccurrence[];
   /** How many todos are under this one, at every level. */
   below: number;
   activity: ActivityRow[];
@@ -129,7 +134,7 @@ function OpenTodo({
   const card = useOptimisticCard({ baseTodo, placeIds, sharedIds, dirty });
   const { todo, shownPlaceIds, shownSharedIds, optimistic, setOptimistic } = card;
   const { shown, styleSaving, chooseLook } = useNoteLook({ todo, viewingBoard, pendingNotes, setError });
-  const { fieldError, descriptionSaving, editingDescription, typingIn, commitField } = useFieldEditing({ todo, baseTodo, dirty, pendingNotes, card });
+  const { fieldError, descriptionSaving, editingDescription, typingIn, commitField, commitWhen } = useFieldEditing({ todo, baseTodo, dirty, pendingNotes, card });
   const { departing, togglePin, startTodo, changeKind, placeOn, changeBoardCard, departTodo } = useCardActions({ todo, viewingBoard, boardId, pendingNotes, card, setError, setMode, mounted });
   const statusT = useTranslations("status");
   const activityT = useTranslations("activity");
@@ -236,7 +241,7 @@ function OpenTodo({
             <PaperArt.BackChevron className="size-6" />
           </Link>
         )}
-        {hasStatus(todo.kind) && (
+        {hasStatus(todo.kind) && !todo.occurrenceDate && (
           <label className="flex size-11 shrink-0 cursor-pointer items-center justify-center">
             <Checkbox
               size={30}
@@ -266,9 +271,11 @@ function OpenTodo({
             <Icon e="✍️" />
           </button>
         )}
-        <button type="button" className={`${iconButton} ${todo.pinned ? "before:bg-foreground/10" : ""}`} aria-label={todo.pinned ? t("unpin") : t("pin")} data-tooltip={todo.pinned ? t("unpin") : t("pin")} onClick={togglePin}>
+        {/* On a wide screen the pin sits in the middle of the card's top edge, as on the board, clear of a sticker in the corner. A phone's card has no top edge, so it stays in the row. */}
+        {/* A date of a series is reached from its series, so it is not pinned to the board on its own. */}
+        {!todo.occurrenceDate && <button type="button" className={`${iconButton} lg:!absolute lg:top-0 lg:left-1/2 lg:z-10 lg:-translate-x-1/2 lg:-translate-y-1/2 ${todo.pinned ? "before:bg-foreground/10" : ""}`} aria-label={todo.pinned ? t("unpin") : t("pin")} data-tooltip={todo.pinned ? t("unpin") : t("pin")} onClick={togglePin}>
           <Icon e="📌" className={`text-xl motion-safe:transition ${todo.pinned ? "-rotate-45 drop-shadow" : "opacity-40 grayscale"}`} />
-        </button>
+        </button>}
       </div>
 
       {asking && mode === "view" && (
@@ -318,7 +325,7 @@ function OpenTodo({
       </div>
           <div dir={dir} className="-mt-4 flex items-center justify-between gap-3">
             <div className="note-muted text-sm">
-              {hasDue(todo.kind) && <DateField status={todo.status} key={`${todo.due_date ?? ""}:${fieldError?.field === "dueDate" ? fieldError.n : 0}`} name="dueDate" initial={todo.due_date ?? ""} onChange={(date) => commitField("dueDate", date)} />}
+              {hasDate(todo.kind) && !todo.occurrenceDate && <DateField kind={todo.kind} status={todo.status} key={`${JSON.stringify(whenOf(todo))}:${fieldError?.field === "dueDate" ? fieldError.n : 0}`} name="dueDate" initial={whenOf(todo)} onChange={commitWhen} />}
               {fieldError?.field === "dueDate" && <p role="alert" className="text-danger">{fieldError.message}</p>}
             </div>
             <div className="flex min-w-0 items-center gap-1">
@@ -364,6 +371,7 @@ function OpenTodo({
           <div className="contents">
           <Attachments todo={todo} userId={user.id} />
 
+          {todo.repeat && todo.due_date && <SeriesStepper todo={todo} kept={kept} />}
           <Subtasks subtasks={subtasks} parent={{ id: todo.id, title: todo.title }} userId={user.id} lookup={{ suggestions, user: user.email }} viewingBoard={viewingBoard} deletableIds={deletableIds} />
 
           <Timeline todoId={todo.id} activity={activity} invitees={activityInvitees} comments={comments} userId={user.id} owner={manages} avatars={avatars}>
@@ -378,7 +386,7 @@ function OpenTodo({
                 {movable && (
                   <BoardMenu todoId={todo.id} personalBoards={personalBoards} sharedBoards={sharedBoards} shownPlaceIds={shownPlaceIds} shownSharedIds={shownSharedIds} owner={owner} placeOn={placeOn} changeBoardCard={changeBoardCard} />
                 )}
-                {manages && (
+                {manages && !todo.occurrenceDate && (
                   <button type="button" className={`${iconButton} ${movable ? "" : "ms-auto"}`} aria-label={hasStatus(todo.kind) ? t("makeNote") : t("makeTodo")} data-tooltip={hasStatus(todo.kind) ? t("makeNote") : t("makeTodo")} data-testid="kind-button" onClick={() => (hasStatus(todo.kind) ? setMode("kind") : changeKind("todo"))}>
                     <Icon e={hasStatus(todo.kind) ? "📝" : "☑️"} />
                   </button>

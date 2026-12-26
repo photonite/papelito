@@ -1,10 +1,11 @@
 import { changedText, sentence, type ActivityRow } from "@/lib/todos/activity";
 import type { Translate } from "@/i18n/translate";
 import { textDirection } from "@/lib/text-direction";
+import { describeRepeat } from "@/lib/todos/repeat";
 import type { ExportCard, ExportFile } from "./shape";
 
 /** Everything the app itself writes into a Markdown file, in the person's language. */
-export type MarkdownText = { t: Translate; activity: Translate; tag: string; viewerId: string };
+export type MarkdownText = { t: Translate; activity: Translate; tag: string; viewerId: string; /** The "repeat" messages and the Intl tag of the language, for a rule in words. */ repeat?: Translate; words?: string };
 
 // Text people wrote reads the way it was written: an isolate keeps right-to-left text from being pulled around by what is beside it.
 const isolate = (text: string) => (textDirection(text, "ltr") === "rtl" ? `\u2067${text}\u2069` : text);
@@ -21,7 +22,11 @@ function card(c: ExportCard, depth: number, x: MarkdownText): string[] {
   const out = [`${pad}- ${mark}${isolate(title(c.title))}`];
   // Each part is its own paragraph inside the item; the parts of a card are listed with * so they do not read as the cards inside it.
   const part = (...body: string[]) => out.push("", ...body.map((l) => `${pad}  ${l}`));
-  if (c.dueDate) part(x.t("due", { date: c.dueDate }));
+  if (c.dueDate) part(x.t(c.kind === "note" ? "dated" : "due", { date: c.dueDate }) + (c.time ? ` · ${c.time} (${c.timeZone})` : ""));
+  if (c.repeat && x.repeat) part(x.t("repeats", { rule: describeRepeat(c.repeat, x.repeat, x.words ?? "en-US") }));
+  const marked = (state: string) => (c.occurrences ?? []).filter((o) => o.state === state).map((o) => o.date).join(", ");
+  if (marked("done")) part(x.t("occurrencesDone", { dates: marked("done") }));
+  if (marked("skipped")) part(x.t("occurrencesSkipped", { dates: marked("skipped") }));
   if (c.description) part(lines(c.description).join("  \n" + `${pad}  `));
   if (c.people) {
     const names = (list: { name: string }[]) => list.map((p) => isolate(escape(p.name))).join(", ");
@@ -46,7 +51,7 @@ function card(c: ExportCard, depth: number, x: MarkdownText): string[] {
     part(`**${x.t("activity")}**`, "", ...c.activity.map((a) => {
       const row: ActivityRow = { id: 0, kind: a.kind as ActivityRow["kind"], actor_id: a.actorId, actor_name: a.actor, subject_id: a.subjectId, subject_name: a.subject, previous: a.previous, next: a.next, created_at: a.at, invite_id: null };
       // What was there before and after, where the screen shows it, in the same words and with deleted comments left out as there.
-      const text = changedText(row, x.activity);
+      const text = changedText(row, x.activity, x.repeat && ((json) => describeRepeat(JSON.parse(json), x.repeat!, x.words ?? "en-US")));
       const change = (label: string, value: string) => lines(value).map((l, i) => (i ? "  " : `  ${label}: `) + l);
       return [`* ${day(a.at)}: ${sentence(row, x.viewerId, x.activity, x.tag, true, a.invitee ?? undefined)}`, ...(text ? [...change(x.t("was"), text.previous), ...change(x.t("now"), text.next)] : [])].join("  \n" + `${pad}  `);
     }));

@@ -5,7 +5,7 @@ import { useId, useLayoutEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { iconButton, primary, quiet, secondary } from "@/components/ui/buttons";
-import { DateField } from "./date-field";
+import { DateField, EMPTY_WHEN } from "./date-field";
 import { EmojiPicker } from "./emoji-picker";
 import { FrameMark, LookNote } from "./frame";
 import { LookPanel } from "./look-panel";
@@ -13,7 +13,7 @@ import { AnotherGlyph, BrushGlyph, OpenGlyph, StickGlyph } from "@/components/ui
 import { Icon } from "@/components/ui/icon";
 import { Rich } from "@/components/ui/rich";
 import { useUnsaved } from "@/components/saving/unsaved";
-import { hasDue, type Kind } from "@/lib/todos/kinds";
+import { hasDate, type Kind } from "@/lib/todos/kinds";
 import { randomColor, type Color, type Frame, type Paper, type Size } from "@/lib/todos/notes";
 import { inlineField } from "@/components/ui/form-field-styles";
 import { Picker } from "@/components/ui/picker";
@@ -137,10 +137,13 @@ export function TodoForm({
       title: String(data.get("title") ?? ""),
       description: String(data.get("description") ?? ""),
       dueDate: String(data.get("dueDate") ?? ""),
+      // The date field sends the time, its zone and the rule with the date. An edit form starts from the date alone, so
+      // there it leaves the card's time and rule as they are unless one was set or the date was cleared.
+      ...(data.has("dueTime") && (tracked.type === "create" || !data.get("dueDate") || data.get("dueTime") || data.get("repeat")) && { dueTime: String(data.get("dueTime")), timeZone: String(data.get("timeZone") ?? ""), repeat: String(data.get("repeat") ?? "") }),
       color, paper, frame: frame ?? "", size: size ?? "", kind: chosen,
     };
     // A form that cannot be saved as it is stays open to be fixed; only one that can be saved is sent and closed.
-    const check = validateTodo({ title: descriptionOnly ? "x" : values.title, description: values.description, dueDate: values.dueDate }, errorsText);
+    const check = validateTodo({ ...values, title: descriptionOnly ? "x" : values.title }, errorsText);
     if (!check.ok) {
       setTrackedError(check.error);
       return;
@@ -284,9 +287,9 @@ export function TodoForm({
               <textarea ref={description} name="description" dir="auto" aria-label={t("description")} placeholder={t("descriptionPlaceholder")} rows={3} defaultValue={values.description} className={`${inlineField} min-w-0 text-xl leading-8`} />
               <EmojiPicker input={description} />
             </div>
-            {hasDue(chosen) && (
+            {hasDate(chosen) && (
               <div className={pickers ? "ps-3" : ""}>
-                <DateField name="dueDate" initial={values.dueDate} />
+                <DateField name="dueDate" kind={chosen} initial={{ ...EMPTY_WHEN, date: values.dueDate }} />
               </div>
             )}
           </div>

@@ -1,10 +1,9 @@
-# Spec Delta
+# card-series Specification
 
 ## Purpose
-
 Lets a todo or a note repeat on a schedule as one card, a series. Each date it falls on is worked out from its rule, and is kept only once it is done, skipped or written in, so recurring work and recurring agendas can be tracked without retyping cards.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: A dated card can repeat
 A person who can edit a card with a date SHALL be able to give it a repeat rule: every N days, every N weeks on one or more weekdays, every N months on the day of the month of its date, or every N years. N SHALL be a whole number from 1 to 99. A card without a date SHALL NOT repeat. Both todos and notes SHALL be able to repeat.
@@ -74,7 +73,7 @@ The dates a series falls on SHALL be worked out from its rule. Nothing SHALL be 
 - **THEN** that occurrence is kept with what Lena wrote, and the other dates are still unstored
 
 ### Requirement: The current occurrence
-Every series SHALL have one current occurrence: the latest occurrence on or before the viewer's today that is neither done nor skipped, or, when there is none, the next occurrence after today. A series whose occurrences are all past and done or skipped SHALL have no current occurrence and SHALL show that it has ended.
+Every series SHALL have one current occurrence: the latest occurrence on or before the viewer's today when it is neither done nor skipped, otherwise the next occurrence after today. Older occurrences SHALL NOT become current again. A series whose occurrences are all past and done or skipped SHALL have no current occurrence and SHALL show that it has ended.
 
 #### Scenario: Today
 - **WHEN** a weekly Monday series is viewed on Monday 12 January
@@ -119,7 +118,7 @@ A person who can edit a series SHALL be able to skip one occurrence, of a todo o
 - **THEN** 29 December is an ordinary occurrence again
 
 ### Requirement: Writing in an occurrence
-A person who can edit a series SHALL be able to write in one occurrence: give it a description and add sub-cards, comments and attachments to it. The first such write SHALL keep that occurrence as a card held by the series, of the series' kind, titled by its date. It SHALL be shared, discussed, edited and searched like any card, and SHALL count toward the nesting limit. A held occurrence of a repeating todo SHALL have its own status, which is the occurrence's done state.
+A person who can edit a series SHALL be able to write in one occurrence: give it a description and add sub-cards, comments and attachments to it. The first such write SHALL keep that occurrence as a card held by the series, of the series' kind, titled by the series' title and its date. It SHALL be shared, discussed, edited and searched like any card, and SHALL count toward the nesting limit. A held occurrence of a repeating todo SHALL have its own status, which is the occurrence's done state.
 
 #### Scenario: The agenda for one day
 - **WHEN** Lena opens the 12 January occurrence of "1:1 with Sam" and adds the sub-task "send deck"

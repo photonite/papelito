@@ -176,6 +176,10 @@
   filter: drop-shadow(0 0 1px light-dark(transparent, rgb(255 255 255 / 0.85)));
   pointer-events: none;
 }
+/* Paper is always light, so a drawing on it needs no edge; and a filter is drawn flat first, which a tilted card then blurs. */
+.note .ink::before {
+  filter: none;
+}
 
 /* A comment: a small slip of the same paper as its todo, a shade lighter so it sits on top. */
 .slip {

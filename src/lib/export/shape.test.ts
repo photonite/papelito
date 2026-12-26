@@ -18,6 +18,6 @@ describe("the export shape", () => {
 
   test("a file states the version of its shape", () => {
     expectTypeOf<ExportFile["version"]>().toEqualTypeOf<typeof EXPORT_VERSION>();
-    expect(EXPORT_VERSION).toBe(1);
+    expect(EXPORT_VERSION).toBe(2);
   });
 });

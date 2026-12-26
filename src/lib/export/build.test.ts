@@ -35,7 +35,7 @@ describe("a card export", () => {
   test("holds the card and everything inside it, at every level", () => {
     const file = exportCard(todos, "trip", opts(), NO_DETAILS, NOW)!;
     const [trip] = file.cards;
-    expect(file).toMatchObject({ version: 1, scope: "card", exportedAt: "2026-12-22T10:00:00.000Z" });
+    expect(file).toMatchObject({ version: 2, scope: "card", exportedAt: "2026-12-22T10:00:00.000Z" });
     expect(trip.cards.map((c) => c.id)).toEqual(["hotels", "flights"]);
     expect(trip.cards[1].cards.map((c) => c.id)).toEqual(["seat"]);
   });
@@ -147,5 +147,32 @@ describe("leaving out the cards of other people", () => {
     );
     expect(idsIn([chain[0]], childrenOf(chain, true), true)).toEqual(["top", "bottom"]);
     expect(exportBoardFile(board, [chain[0]], chain, opts("shared=0"), NO_DETAILS, new Map(), NOW).cards[0].cards.map((c) => c.id)).toEqual(["bottom"]);
+  });
+});
+
+describe("a series", () => {
+  const weekly = { freq: "week" as const, every: 1, weekdays: [1] };
+  const series = toTodos(
+    [
+      row("1:1", { due_date: "2027-01-04", due_time: "10:00:00", time_zone: "Europe/Madrid", repeat: weekly,
+        card_occurrences: [{ on_date: "2027-01-11", state: "done" }, { on_date: "2027-01-04", state: "skipped" }] }),
+      row("1:1 · 2027-01-11", { status: null, occurrence_date: "2027-01-11", description: "send deck", created_at: "2027-01-11T00:00:00Z" }),
+    ],
+    [link("1:1", null), link("1:1 · 2027-01-11", "1:1")],
+    "sam", profiles,
+  );
+  test("carries its date, time, zone, rule and marks, and its occurrence cards their date", () => {
+    const card = exportCard(series, "1:1", opts(), NO_DETAILS, NOW)!.cards[0];
+    expect(card).toMatchObject({
+      dueDate: "2027-01-04", time: "10:00", timeZone: "Europe/Madrid", repeat: weekly,
+      occurrences: [{ date: "2027-01-04", state: "skipped" }, { date: "2027-01-11", state: "done" }],
+    });
+    expect(card.cards[0]).toMatchObject({ occurrenceDate: "2027-01-11", description: "send deck" });
+  });
+  test("with sub-cards off, still carries its rule and marks", () => {
+    const card = exportCard(series, "1:1", opts("subcards=0"), NO_DETAILS, NOW)!.cards[0];
+    expect(card.cards).toEqual([]);
+    expect(card.occurrences).toHaveLength(2);
+    expect(card.repeat).toEqual(weekly);
   });
 });

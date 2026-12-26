@@ -1,6 +1,7 @@
 import type { Color, Frame, Paper, Size } from "./notes";
 import type { Translate } from "@/i18n/translate";
 import { hasStatus, type Kind } from "./kinds";
+import type { OccurrenceState, Repeat } from "./repeat";
 
 export type Person = { id: string; name: string; avatar: string | null };
 export type Profiles = Map<string, { name: string; avatar: string | null }>;
@@ -21,9 +22,16 @@ export type TodoRow = {
   description: string | null;
   description_version: number;
   due_date: string | null;
+  /** HH:MM:SS, in `time_zone`. */
+  due_time?: string | null;
+  time_zone?: string | null;
+  repeat?: Repeat | null;
+  /** Set on a card that holds what was written in one occurrence of its parent series. */
+  occurrence_date?: string | null;
   /** Null for a note. */
   status: Status | null;
   created_at: string;
+  card_occurrences?: { on_date: string; state: OccurrenceState }[];
   todo_pins: { user_id: string }[];
   /** RLS returns the caller's own only. */
   todo_frames?: { frame: Frame }[];
@@ -59,6 +67,14 @@ export type Todo = {
   description: string | null;
   descriptionVersion: number;
   due_date: string | null;
+  /** HH:MM, a local time in `time_zone`; null when the card has no time. */
+  due_time: string | null;
+  time_zone: string | null;
+  repeat: Repeat | null;
+  /** The occurrences of a series that are done or skipped. */
+  occurrences: { date: string; state: OccurrenceState }[];
+  /** Set on the card that holds one occurrence of its parent series; such a card is shown in the series, not as a subtask. */
+  occurrenceDate: string | null;
   /** Null for a note. */
   status: Status | null;
   created_at: string;
@@ -94,8 +110,8 @@ export function toTodos(rows: TodoRow[], overview: OverviewRow[], userId: string
   const counts = new Map<string, { done: number; total: number }>();
   for (const row of rows) {
     const parent = byId.get(row.id)?.parent_id;
-    // Only todos are counted: a note under a card is not done or not done.
-    if (!parent || !hasStatus(row.kind)) continue;
+    // Only todos are counted: a note under a card is not done or not done. An occurrence of a series is not a subtask.
+    if (!parent || !hasStatus(row.kind) || row.occurrence_date) continue;
     const count = counts.get(parent) ?? { done: 0, total: 0 };
     counts.set(parent, { done: count.done + Number(row.status === "done"), total: count.total + 1 });
   }
@@ -146,6 +162,11 @@ export function toTodo(row: TodoRow, userId: string, profiles: Profiles, overvie
     descriptionVersion: row.description_version,
     kind: row.kind,
     due_date: row.due_date,
+    due_time: row.due_time?.slice(0, 5) ?? null,
+    time_zone: row.time_zone ?? null,
+    repeat: row.repeat ?? null,
+    occurrences: (row.card_occurrences ?? []).map((o) => ({ date: o.on_date, state: o.state })).sort((a, b) => a.date.localeCompare(b.date)),
+    occurrenceDate: row.occurrence_date ?? null,
     status: row.status,
     created_at: row.created_at,
     pinned: row.todo_pins.length > 0,

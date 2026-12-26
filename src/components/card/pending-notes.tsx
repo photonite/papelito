@@ -194,15 +194,6 @@ export function SyncGlitter() {
   );
 }
 
-/** In-flow bottom-center syncing pill with the app's turning hourglass, inside the card and clear of text, stickers, and pins. */
-export function SyncCue() {
-  return (
-    <span aria-hidden data-testid="sync-cue" className="sync-cue">
-      <PaperArt.SyncGlass className="sync-cue-glass" />
-    </span>
-  );
-}
-
 /** Shows pending note tiles on an otherwise empty board, replacing the empty-state note while a new card is saving. */
 export function EmptyBoard({ board, children }: { board: string | null; children: React.ReactNode }) {
   const { notes } = usePendingNotes();
@@ -214,7 +205,7 @@ export function EmptyBoard({ board, children }: { board: string | null; children
   );
 }
 
-/** The tiles for the notes of this board that are still being saved, drawn crisp with a syncing cue. */
+/** The tiles for the notes of this board that are still being saved, drawn crisp with the syncing glitter. */
 export function PendingNoteTiles({ board }: { board: string | null }) {
   const { notes } = usePendingNotes();
   return notes.filter((note) => note.board === board).map((note) => (
@@ -223,7 +214,6 @@ export function PendingNoteTiles({ board }: { board: string | null }) {
         <FrameMark frame={note.frame} />
         <SyncGlitter />
         <span dir="auto" className="min-w-0 font-hand text-xl leading-7 break-words"><Rich text={note.title} /></span>
-        <SyncCue />
       </div>
     </li>
   ));

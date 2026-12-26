@@ -42,7 +42,7 @@ test("a card and a board are exported from their controls, in both formats, and 
     const json = await save();
     expect(json.name).toBe(`Trip ${run}-${new Date().toISOString().slice(0, 10)}.json`);
     const file = JSON.parse(json.text);
-    expect(file).toMatchObject({ version: 1, scope: "card", cards: [{ title: `Trip ${run}`, dueDate: "2026-12-24", cards: [{ title: `Flights ${run}`, cards: [{ title: `Window seat ${run}`, kind: "note" }] }] }] });
+    expect(file).toMatchObject({ version: 2, scope: "card", cards: [{ title: `Trip ${run}`, dueDate: "2026-12-24", cards: [{ title: `Flights ${run}`, cards: [{ title: `Window seat ${run}`, kind: "note" }] }] }] });
     expect(json.text).toContain(`Bring the passports ${run}`);
 
     // The choices are the person's: with comments and sub-cards off, neither is in the file, and as Markdown there is no arrangement to choose.
