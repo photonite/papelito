@@ -52,17 +52,17 @@ describe("live refresh subscriptions", () => {
   test("concurrent mounts and remounts do not reuse subscribed or closing channels", async () => {
     LiveRefresh();
     const cleanupFirst = mocks.effects[0]();
-    await Promise.resolve();
+    await vi.dynamicImportSettled();
 
     LiveRefresh();
     const cleanupSecond = mocks.effects[1]();
-    await Promise.resolve();
+    await vi.dynamicImportSettled();
     expect(mocks.channels.size).toBe(2);
 
     if (typeof cleanupFirst === "function") cleanupFirst();
     LiveRefresh();
     const cleanupThird = mocks.effects[2]();
-    await Promise.resolve();
+    await vi.dynamicImportSettled();
     expect(mocks.channels.size).toBe(3);
 
     vi.clearAllTimers();
@@ -72,5 +72,13 @@ describe("live refresh subscriptions", () => {
     expect(mocks.refresh).toHaveBeenCalledOnce();
     if (typeof cleanupSecond === "function") cleanupSecond();
     if (typeof cleanupThird === "function") cleanupThird();
+  });
+
+  test("unmounting before the client has loaded opens no channel", async () => {
+    LiveRefresh();
+    const cleanup = mocks.effects[0]();
+    if (typeof cleanup === "function") cleanup();
+    await vi.dynamicImportSettled();
+    expect(mocks.channels.size).toBe(0);
   });
 });

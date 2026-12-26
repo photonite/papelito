@@ -36,6 +36,7 @@ test("keeps the owner across token refreshes and clears it when the session chan
   const element = OperationProvider({ children: null });
   const owner = element.props.value;
   const cleanup = mocks.effect?.();
+  await vi.dynamicImportSettled();
   const alice = { user: { id: "alice" }, access_token: "first", expires_at: Math.floor(Date.now() / 1000) + 60 };
   mocks.onChange?.("INITIAL_SESSION", alice);
 

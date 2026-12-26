@@ -10,7 +10,6 @@ import { describeRepeat } from "@/lib/todos/repeat";
 import { directionOf } from "@/i18n/locales";
 import type { Kind } from "@/lib/todos/kinds";
 import { postTrackedSave } from "@/lib/form-operations/client-request";
-import { createClient } from "@/lib/supabase/client";
 import { EmojiPicker } from "./emoji-picker";
 import { AttachBox } from "./attachments";
 import { useUnsaved } from "@/components/saving/unsaved";
@@ -335,7 +334,7 @@ function useMarkRead(todoId: string, latestComment: number) {
     let cancelled = false;
     const read = () => {
       if (document.visibilityState !== "visible") return;
-      void createClient().auth.getSession().then(({ data }) => {
+      void import("@/lib/supabase/client").then(({ createClient }) => createClient().auth.getSession()).then(({ data }) => {
         const token = data.session?.access_token;
         if (!cancelled && token) void postTrackedSave(`/api/form-saves/todos/${todoId}/comments/read`, token, locale, new FormData()).catch(() => {});
       });

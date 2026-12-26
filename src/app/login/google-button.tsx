@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { RETURN_COOKIE } from "@/lib/sharing/return-path";
-import { createClient } from "@/lib/supabase/client";
 
 function rememberReturnPath(path: string) {
   document.cookie = `${RETURN_COOKIE}=${path}; Max-Age=600; Path=/; SameSite=Lax`;
@@ -16,6 +15,8 @@ export function GoogleButton({ returnTo }: { returnTo?: string }) {
   async function signIn() {
     setFailed(false);
     if (returnTo) rememberReturnPath(returnTo);
+    // Loaded on click, not imported, so the Supabase client stays out of the login page's first load.
+    const { createClient } = await import("@/lib/supabase/client");
     const { error } = await createClient().auth.signInWithOAuth({
       provider: "google",
       options: {
