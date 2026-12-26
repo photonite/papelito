@@ -2,8 +2,8 @@ import type { CardOutcome } from "./boards";
 
 /** What the bar can do to the selected cards. */
 export type BatchAction = "move" | "add" | "takeOff" | "delete";
-/** What the bar knows of a selected card: whether it is the person's own and whether it is a subtask. */
-export type SelectedCard = { id: string; title: string; owned: boolean; subtask: boolean };
+/** What the bar knows of a selected card: whether it is the person's own, whether they are on it directly, and whether it is a subtask. */
+export type SelectedCard = { id: string; title: string; owned: boolean; member: boolean; subtask: boolean };
 /** The board in view: its place ("focus", a board id, or null for Unsorted), whether it is shared and whether the person manages it. */
 export type Here = { place: string | null; shared: boolean; manages: boolean };
 
@@ -12,11 +12,15 @@ export type SkipReason = "notYours" | "subtask";
 
 /**
  * The cards an action will leave alone, and why. A subtask follows its parent's boards. A card is taken off a shared board only
- * by its owner or by someone who manages the board. Delete has no skips: what is not the person's own is left instead.
+ * by its owner or by someone who manages the board. Delete leaves what is not the person's own, and skips a card they see only
+ * through a shared board, which has nothing to leave.
  */
 export function expectedSkips(cards: readonly SelectedCard[], action: BatchAction, here: Here): Map<string, SkipReason> {
   const skips = new Map<string, SkipReason>();
-  if (action === "delete") return skips;
+  if (action === "delete") {
+    for (const card of cards) if (!card.owned && !card.member) skips.set(card.id, "notYours");
+    return skips;
+  }
   for (const card of cards) {
     if (card.subtask) skips.set(card.id, "subtask");
     else if (action !== "add" && here.shared && !here.manages && !card.owned) skips.set(card.id, "notYours");

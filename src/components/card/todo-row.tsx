@@ -91,8 +91,10 @@ export function TodoNote({ todo: rawTodo, subtasks, comments, parentTitle, userI
   const large = todo.size === "large";
   const href = todoHref(todo.id, sharedBoard, !!todo.parentId, origin);
   // The owner deletes; anyone else on the note leaves it.
-  const departure = todo.role === "owner" ? "delete" : "leave";
-  const departureButton = (inFooter: boolean) => (
+  // A card seen only through a shared board has nothing to leave: that ends with leaving the board.
+  const departure = todo.role === "owner" ? "delete" : todo.members.some((m) => m.id === userId) ? "leave" : null;
+  // Without a button the footer keeps its room, so the card is the same height for everyone on a shared board.
+  const departureButton = (inFooter: boolean) => !departure ? (inFooter && <span aria-hidden className="size-8 shrink-0" />) : (
     <button type="button" data-testid="delete" aria-label={t(departure === "delete" ? "delete" : "leave", { title: todo.title })} data-tooltip={t(departure === "delete" ? "deleteTip" : "leaveTip")} onClick={() => setAsking(true)} {...stopDrag} className={`${inFooter ? `relative -mx-1 shrink-0 ${todo.due_date ? "" : "ms-auto"} ${selecting ? "invisible" : ""}` : "absolute bottom-0 right-0 z-10"} grid size-8 place-items-center rounded-full opacity-0 motion-safe:transition hover:scale-110 focus-visible:opacity-100 group-hover/note:opacity-80 [@media(hover:none)]:opacity-70`}><Icon e={departure === "delete" ? "🗑️" : "👋"} className="text-base drop-shadow-sm" /></button>
   );
   // A note taken off the board (waiting for its Undo, or on its way out) is not drawn.
@@ -163,7 +165,7 @@ export function TodoNote({ todo: rawTodo, subtasks, comments, parentTitle, userI
         {/* Delete (or Leave) sits low on the right: pressing it asks once, in place, and never opens the note or starts a drag. */}
         {!isDragging && !isCrossing && !selecting && (asking ? (
           <span role="group" aria-label={t(departure === "delete" ? "deleteAsk" : "leaveAsk", { title: todo.title })} data-testid="delete-confirm" {...stopDrag} onKeyDown={(e) => { e.stopPropagation(); if (e.key === "Escape") setAsking(false); }} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setAsking(false); }} className="absolute inset-0 z-20 flex items-center justify-center gap-2 rounded-[inherit] bg-black/25 text-[#2b2b2b] backdrop-blur-[1px]">
-            <button type="button" autoFocus data-testid="delete-yes" aria-label={t(departure === "delete" ? "deleteYes" : "leaveYes")} data-tooltip={t(departure === "delete" ? "deleteYes" : "leaveYes")} onClick={() => { setAsking(false); deletion.remove({ id: todo.id, title: todo.title }, departure); }} className="grid size-11 place-items-center rounded-full bg-[#f6a6a1] shadow-md ring-2 ring-white/80 motion-safe:transition hover:scale-110 hover:bg-[#f2918b] active:scale-95"><Icon e={departure === "delete" ? "🗑️" : "👋"} className="text-2xl" /></button>
+            <button type="button" autoFocus data-testid="delete-yes" aria-label={t(departure === "delete" ? "deleteYes" : "leaveYes")} data-tooltip={t(departure === "delete" ? "deleteYes" : "leaveYes")} onClick={() => { setAsking(false); if (departure) deletion.remove({ id: todo.id, title: todo.title }, departure); }} className="grid size-11 place-items-center rounded-full bg-[#f6a6a1] shadow-md ring-2 ring-white/80 motion-safe:transition hover:scale-110 hover:bg-[#f2918b] active:scale-95"><Icon e={departure === "delete" ? "🗑️" : "👋"} className="text-2xl" /></button>
             <button type="button" data-testid="delete-no" aria-label={t("deleteNo")} data-tooltip={t("deleteNo")} onClick={() => setAsking(false)} className="grid size-11 place-items-center rounded-full bg-white shadow-md ring-2 ring-white/80 motion-safe:transition hover:scale-110 active:scale-95"><PaperArt.Undo className="size-6" /></button>
           </span>
         ) : null)}

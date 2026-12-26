@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
-import { localSessionCookies } from "./local-session";
+import { appBase, localAccessToken, localSessionCookies } from "./local-session";
 
 // Runs against a local Supabase with throwaway users, never a hosted one. The app must be pointed at the same project.
 test.skip(process.env.RUN_LOCAL_BOARD_E2E !== "1", "Requires explicitly enabled local Supabase test users.");
@@ -111,6 +111,19 @@ test("shared boards: options, new notes, pins, and the same cards for everyone",
     expect(seen[1]).toEqual(seen[0]);
     expect(seen[2]).toEqual(seen[0]);
     expect(seen[0][0]).toContain("Framed");
+
+    // A member sees Lena's card through the board, not as someone it was shared with: there is nothing to leave.
+    const lenaNote = sam.page.getByTestId("todo").filter({ hasText: `Lena note ${run}` });
+    await lenaNote.hover();
+    await expect(lenaNote.getByTestId("delete")).toHaveCount(0);
+    await expect(sam.page.getByTestId("todo").filter({ hasText: `Sam note ${run}` }).getByTestId("delete")).toHaveCount(1);
+    // Asked anyway, the server refuses it as an answer, not as a failure that may have gone through.
+    const lenaId = made.find((todo) => todo.title === `Lena note ${run}`)!.id;
+    const refused = await sam.page.request.post(`/api/form-saves/todos/${lenaId}/leave`, {
+      headers: { origin: appBase, "x-form-locale": "en", authorization: `Bearer ${localAccessToken(url, sam.id, `shared-${run}-sam@example.test`)}` },
+      multipart: { confirm: "yes" },
+    });
+    expect(refused.status()).toBe(403);
 
     // A member can leave from the line with Done, and has no switches for the options.
     await openSharing(sam.page, board);

@@ -151,7 +151,7 @@ export async function BoardList({ board }: { board: string | null }) {
 
   // What the selection bar needs: where the cards are now, who may move them, and where they can go.
   const here = { place: board === null ? "focus" : board === UNSORTED ? null : board, shared: !!current!.isShared, manages: !current!.guest || !!current!.canManage };
-  const selectable = notes.map((t) => ({ id: t.id, title: t.title, owned: t.role === "owner", subtask: !!t.parentId }));
+  const selectable = notes.map((t) => ({ id: t.id, title: t.title, owned: t.role === "owner", member: t.members.some((m) => m.id === user.id), subtask: !!t.parentId }));
   const targets = boards.filter((b) => !b.unsorted && b !== current).map((b) => ({ place: b.id ?? "focus", name: b.name, color: b.color, shared: !!b.isShared }));
 
   return (

@@ -4,8 +4,13 @@ import { isBoardId } from "./boards";
 
 type Actor = Awaited<ReturnType<typeof requireUser>>;
 
+/** The database said no: the person may not do this, so nothing changed. */
+export class NotAllowed extends Error {}
+
 export async function leaveTodoMutation(id: string, { supabase }: Actor) {
   const { error } = await supabase.rpc("leave_todo", { p_todo_id: id });
+  // Only a direct member can leave: seeing a card through a shared board is ended by leaving the board.
+  if (error?.code === "42501") throw new NotAllowed("Couldn't leave the todo.");
   if (error) throw new Error("Couldn't leave the todo.");
   revalidatePath("/", "layout");
   return "/";

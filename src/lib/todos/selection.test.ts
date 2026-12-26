@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { expectedSkips, selectionReducer, undoSteps, type SelectedCard } from "./selection";
 
-const card = (id: string, owned = true, subtask = false): SelectedCard => ({ id, title: id, owned, subtask });
+const card = (id: string, owned = true, subtask = false, member = !owned): SelectedCard => ({ id, title: id, owned, member, subtask });
 const shared = { place: "b1", shared: true, manages: false };
 
 test("on a shared board a member cannot take off or move cards that are not theirs", () => {
@@ -17,6 +17,11 @@ test("a subtask is always skipped, and delete skips nothing", () => {
   const cards = [card("sub", true, true), card("theirs", false)];
   expect([...expectedSkips(cards, "add", shared)]).toEqual([["sub", "subtask"]]);
   expect(expectedSkips(cards, "delete", shared).size).toBe(0);
+});
+
+test("delete skips a card seen only through the shared board, which has nothing to leave", () => {
+  const cards = [card("mine"), card("sharedWithMe", false), card("onTheBoard", false, false, false)];
+  expect([...expectedSkips(cards, "delete", shared)]).toEqual([["onTheBoard", "notYours"]]);
 });
 
 test("undo puts each card back exactly as far as it went", () => {
