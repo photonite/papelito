@@ -73,7 +73,7 @@ The dates a series falls on SHALL be worked out from its rule. Nothing SHALL be 
 - **THEN** that occurrence is kept with what Lena wrote, and the other dates are still unstored
 
 ### Requirement: The current occurrence
-Every series SHALL have one current occurrence: the latest occurrence on or before the viewer's today when it is neither done nor skipped, otherwise the next occurrence after today. Older occurrences SHALL NOT become current again. A series whose occurrences are all past and done or skipped SHALL have no current occurrence and SHALL show that it has ended.
+Every series SHALL have one current occurrence: the latest occurrence on or before the viewer's today when it is neither done nor skipped, otherwise the next occurrence after today that is neither done nor skipped. Older occurrences SHALL NOT become current again. A series whose occurrences are all past and done or skipped SHALL have no current occurrence and SHALL show that it has ended.
 
 #### Scenario: Today
 - **WHEN** a weekly Monday series is viewed on Monday 12 January
@@ -86,6 +86,10 @@ Every series SHALL have one current occurrence: the latest occurrence on or befo
 #### Scenario: Missed
 - **WHEN** nobody marked 5 or 12 January and the series is viewed on 14 January
 - **THEN** its current occurrence is 12 January, and 5 January is just missed
+
+#### Scenario: Ticked ahead
+- **WHEN** a weekly Monday series starting 12 January is viewed on 9 January and its 12 January occurrence is already done
+- **THEN** its current occurrence is 19 January
 
 #### Scenario: Ended
 - **WHEN** every occurrence of a series that ended after 3 occurrences is done

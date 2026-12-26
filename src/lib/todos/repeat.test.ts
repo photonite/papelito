@@ -103,6 +103,11 @@ describe("currentOn", () => {
     expect(currentOn(weekly(1), "2027-01-04", states([["2027-01-11", "skipped"]]), "2027-01-11")).toBe("2027-01-18");
   });
   test("before the start, the start", () => expect(currentOn(weekly(1), "2027-01-04", states(), "2026-12-30")).toBe("2027-01-04"));
+  test("a date ahead that is already ticked is passed over", () => {
+    expect(currentOn(weekly(1), "2027-01-04", states([["2027-01-04", "done"]]), "2026-12-30")).toBe("2027-01-11");
+    expect(currentOn(weekly(1), "2027-01-04", states([["2027-01-18", "done"], ["2027-01-25", "skipped"]]), "2027-01-13")).toBe("2027-01-11");
+    expect(currentOn(weekly(1), "2027-01-04", states([["2027-01-11", "done"], ["2027-01-18", "done"], ["2027-01-25", "skipped"]]), "2027-01-13")).toBe("2027-02-01");
+  });
   test("ended", () => {
     const rule = { freq: "day", every: 1, count: 3 } as Repeat;
     const done = states([["2027-01-04", "done"], ["2027-01-05", "done"], ["2027-01-06", "done"]]);

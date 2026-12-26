@@ -181,14 +181,16 @@ export function occurrences(rule: Repeat, start: string, from: string, to: strin
 
 /**
  * The occurrence a series is on for a viewer whose day is `today`: the latest one on or before today if it is neither done
- * nor skipped, otherwise the next one after today. Null when the series has ended.
+ * nor skipped, otherwise the next one after today that is neither (a date ahead can be ticked early). Null when the series has ended.
  * shortcut: compares the viewer's day with the card's local dates, so a timed occurrence near midnight in a far zone can
  * be a day early or late; upgrade when the calendar view places timed occurrences by their instant.
  */
 export function currentOn(rule: Repeat, start: string, states: ReadonlyMap<string, OccurrenceState>, today: string): string | null {
   const latest = prevOn(rule, start, today);
   if (latest && !states.has(latest)) return latest;
-  return nextOn(rule, start, addDays(today, 1));
+  let next = nextOn(rule, start, addDays(today, 1));
+  while (next && states.has(next)) next = nextOn(rule, start, addDays(next, 1));
+  return next;
 }
 
 /** The rule in words, e.g. "Every 2 weeks on Monday and Thursday, 5 times". `t` is the "repeat" messages. */
