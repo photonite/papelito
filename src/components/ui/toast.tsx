@@ -19,6 +19,8 @@ type Props = {
   children: React.ReactNode;
   /** Undo for what the toast says; pressing it calls this, then `onClose("undo")`. */
   undo?: () => void;
+  /** The undo button's label when it does something else, such as Install. Defaults to Undo. */
+  action?: string;
   /** Called once per message, when its time is up, it is closed, or Undo is pressed. The owner clears its state here. */
   onClose: (reason: CloseReason) => void;
   testid: string;
@@ -31,7 +33,7 @@ type Props = {
   extra?: React.ReactNode;
 };
 
-type Shown = Pick<Props, "message" | "icon" | "children" | "undo" | "extra">;
+type Shown = Pick<Props, "message" | "icon" | "children" | "undo" | "action" | "extra">;
 
 /** The app's short message: a paper card that rises in, pauses while in use, and closes by its button, Escape or a swipe. */
 export function Toast(props: Props) {
@@ -143,7 +145,7 @@ export function Toast(props: Props) {
       <Icon e={shown.icon} className="toast-icon size-7 shrink-0" />
       <span className={`min-w-0 flex-1 ${wrap ? "break-words py-2" : "truncate"}`}>{shown.children}</span>
       {shown.undo && (
-        <button type="button" data-testid={undoTestid} onClick={() => { shown.undo!(); close("undo"); }} className={`${quiet} !min-h-11 shrink-0 underline`}>{t("undo")}</button>
+        <button type="button" data-testid={undoTestid} onClick={() => { shown.undo!(); close("undo"); }} className={`${quiet} !min-h-11 shrink-0 underline`}>{shown.action ?? t("undo")}</button>
       )}
       <button type="button" onClick={() => close("dismiss")} aria-label={t("dismiss")} data-tooltip={t("dismiss")} className={`${smallIconButton} shrink-0`}>✕</button>
     </div>

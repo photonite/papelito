@@ -12,6 +12,7 @@ const icon =
 
 export async function Footer() {
   const t = await getTranslations("footer");
+  const install = await getTranslations("install");
   return (
     <footer className="site-footer mt-auto ms-[calc(50%-50vw)] w-screen self-start text-xs">
       <div className="flex flex-wrap items-center justify-between gap-x-3 border-t border-foreground/15 px-4 sm:px-6">
@@ -23,6 +24,15 @@ export async function Footer() {
             className="flex min-h-11 items-center underline"
           >
             {t("privacy")}
+          </Link>
+          {/* Nothing to install inside the installed app. */}
+          <span aria-hidden className="[@media(display-mode:standalone)]:hidden">·</span>
+          <Link
+            href="/install"
+            data-testid="footer-install"
+            className="flex min-h-11 items-center underline [@media(display-mode:standalone)]:hidden"
+          >
+            {install("menu")}
           </Link>
         </div>
         <div className="ms-auto flex items-center">

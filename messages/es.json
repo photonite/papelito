@@ -1126,5 +1126,28 @@
     "sharedWith": "Compartido con {names}",
     "person": "Mención de {name}",
     "card": "Enlace al papelito {title}"
+  },
+  "install": {
+    "menu": "Instalar app",
+    "hint": "Poné {app} en tu pantalla de inicio",
+    "hintHow": "Poné {app} en tu pantalla de inicio. <link>Cómo</link>",
+    "hintInstall": "Instalar",
+    "metaTitle": "Instalar {app}",
+    "metaDescription": "Poné {app} en tu teléfono o tu computadora, y abrí tus tableros como cualquier otra app.",
+    "title": "Poné {app} en tu teléfono",
+    "intro": "{app} se instala como una app: un ícono en tu pantalla de inicio y tus tableros en su propia ventana. No hay nada que bajar de una tienda.",
+    "button": "Instalar {app}",
+    "installed": "{app} ya está instalada en este dispositivo.",
+    "android": "Android",
+    "android1": "Abrí {app} en Chrome.",
+    "android2": "Abrí el menú del navegador (⋮) y elegí Instalar app o Agregar a la pantalla principal.",
+    "android3": "Confirmá, y {app} aparece en tu pantalla de inicio.",
+    "ios": "iPhone y iPad",
+    "ios1": "Abrí {app} en Safari.",
+    "ios2": "Tocá Compartir (el cuadrado con una flecha) y después Agregar a inicio.",
+    "ios3": "Tocá Agregar, y {app} aparece en tu pantalla de inicio.",
+    "desktop": "Computadora",
+    "desktop1": "Abrí {app} en Chrome o Edge.",
+    "desktop2": "Elegí el ícono de instalar al final de la barra de direcciones, o Instalar {app} en el menú del navegador."
   }
 }

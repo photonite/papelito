@@ -12,9 +12,9 @@
 
 ## 3. On a real Android phone
 
-- [ ] 3.1 Against a deployed HTTPS build, install from Chrome's menu on an Android phone. Verify: the home-screen icon shows the whole mark inside the launcher's shape, the app opens at `/` with no address bar, and opening a card, a board and the notifications stays in the app window.
-- [ ] 3.2 Sign out in the installed app and sign in with Google. Then, while signed out, open a share link in the installed app and sign in. Verify: both times you end up back in the app window, signed in, on your boards and on the shared card. If either lands in a browser tab, stop and update the design before changing any code.
-- [ ] 3.3 Switch the phone between light and dark, and set the in-app mode to differ from it. Verify: the status and title bar follow the phone's setting, as the spec says. Run the full test suite before committing.
+- [x] 3.1 Against a deployed HTTPS build, install from Chrome's menu on an Android phone. Verify: the home-screen icon shows the whole mark inside the launcher's shape, the app opens at `/` with no address bar, and opening a card, a board and the notifications stays in the app window.
+- [x] 3.2 Sign out in the installed app and sign in with Google. Then, while signed out, open a share link in the installed app and sign in. Verify: both times you end up back in the app window, signed in, on your boards and on the shared card. If either lands in a browser tab, stop and update the design before changing any code.
+- [x] 3.3 Switch the phone between light and dark, and set the in-app mode to differ from it. Verify: the status and title bar follow the phone's setting, as the spec says. Run the full test suite before committing.
 
 ## Workflow follow-up
 

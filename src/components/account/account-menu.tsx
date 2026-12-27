@@ -14,6 +14,7 @@ import { Rich } from "@/components/ui/rich";
 import { ExportButton } from "@/components/transfer/export-panel";
 import { ImportButton } from "@/components/transfer/import-panel";
 import { AccountTransitionForm } from "./account-transition-form";
+import { InstallRow } from "./install-row";
 import * as LineArt from "@/components/art/line";
 
 export function AccountMenu({ name, email, avatar }: { name: string; email: string; avatar: string | null }) {
@@ -54,6 +55,7 @@ export function AccountMenu({ name, email, avatar }: { name: string; email: stri
         {/* Everything at once: all boards and cards out, and a file of boards or cards back in. */}
         <ExportButton scope="all" id={null} panel="export-all" row from={{ menu: "account-menu", anchor: "--account-menu" }} />
         <ImportButton panel="import-account" row from={{ menu: "account-menu", anchor: "--account-menu" }} />
+        <InstallRow />
         <div className="my-1 border-t border-dashed border-current/20" />
         <AccountTransitionForm
           action={signOut}
