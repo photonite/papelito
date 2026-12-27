@@ -115,7 +115,12 @@ begin
   return r;
 end $$;
 create function pg_temp.reset() returns void language plpgsql as $$
-begin perform pg_temp.act_system(); delete from public.notifications; end $$;
+begin
+  perform pg_temp.act_system();
+  delete from public.notifications;
+  -- each case starts outside the 30 minutes between emails
+  update public.user_settings set last_emailed_at = null;
+end $$;
 
 select pg_temp.status('f2', 'done');
 select pg_temp.act_system();
@@ -208,7 +213,11 @@ select public.reject_share('no');
 select is(pg_temp.fresh(), 'alice invite_declined +email, sam todo_invited', 'a declined invite notifies the owner, with email (and the new invite told the invitee)');
 select public.reject_share('no');
 select is(pg_temp.fresh(), 'nothing', 'declining again does not notify again');
-select is(pg_temp.claim(), 'invite_declined -> alice@notify.test', 'the declined email is sent');
+select is(pg_temp.claim(), 'nothing', 'the declined email is off by default (People)');
+update public.notifications set email_dropped_at = null where kind = 'invite_declined';
+select pg_temp.act_as('f1');
+select public.set_notification_channel('people', 'email', true);
+select is(pg_temp.claim(), 'invite_declined -> alice@notify.test', 'the declined email is sent once People email is on');
 select pg_temp.act_as('f1');
 select public.replace_todo_link(pg_temp.t(), pg_temp.h('link2'));
 select pg_temp.act_as('f2');

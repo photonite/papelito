@@ -19,6 +19,11 @@ import { Toast } from "@/components/ui/toast";
 import { ago, groupByDay } from "@/lib/notifications/group";
 import { useTrackedAction } from "@/components/saving/use-tracked-action";
 import * as HeaderArt from "@/components/art/header";
+import { NotificationSettings } from "./notification-settings";
+import { releaseForeignSubscription, showUnreadOnIcon } from "@/lib/push-client";
+
+/** Sent by the account menu to open the notification settings. */
+export const OPEN_NOTIFICATION_SETTINGS = "open-notification-settings";
 
 function Body({ notification: n, unread, action }: { notification: Notification; unread: boolean; action?: React.ReactNode }) {
   const t = useTranslations("notifications");
@@ -94,10 +99,13 @@ export function NotificationsBell({
   notifications: Notification[];
 }) {
   const t = useTranslations("notifications");
+  const s = useTranslations("notificationSettings");
   const c = useTranslations("common");
   const locale = useLocale();
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  const [view, setView] = useState<"list" | "settings">("list");
+  const menu = useRef<HTMLDivElement>(null);
   const menuOpen = useRef(false);
   const [toast, setToast] = useState<Notification | null>(null);
   const [error, setError] = useState(false);
@@ -112,6 +120,35 @@ export function NotificationsBell({
     if (unread === 0 || unread > seenUnread) setCleared(false);
   }
   const shownUnread = cleared ? 0 : unread;
+  // The installed app's icon shows the same count.
+  useEffect(() => showUnreadOnIcon(shownUnread), [shownUnread]);
+
+  // A subscription left on this browser by someone else stops here.
+  useEffect(() => {
+    void import("@/lib/supabase/client").then(({ createClient }) =>
+      releaseForeignSubscription(async (endpoint) => {
+        const { data, error } = await createClient().from("push_subscriptions").select("id").eq("endpoint", endpoint).maybeSingle();
+        return error ? null : !!data;
+      }),
+    ).catch(() => {});
+  }, [userId]);
+
+  // Opened from a link (a push about something gone, the unsubscribe page) or from the account menu.
+  useEffect(() => {
+    const show = (settings: boolean) => {
+      if (settings) setView("settings");
+      if (!menu.current?.matches(":popover-open")) menu.current?.showPopover();
+    };
+    const url = new URL(window.location.href);
+    if (url.searchParams.has("notifications")) {
+      show(url.searchParams.get("notifications") === "settings");
+      url.searchParams.delete("notifications");
+      window.history.replaceState(window.history.state, "", url);
+    }
+    const onOpen = () => show(true);
+    window.addEventListener(OPEN_NOTIFICATION_SETTINGS, onOpen);
+    return () => window.removeEventListener(OPEN_NOTIFICATION_SETTINGS, onOpen);
+  }, []);
 
   // Opening the menu reads everything, including what arrives while it is open.
   useEffect(() => {
@@ -197,14 +234,13 @@ export function NotificationsBell({
     };
   }, [router, userId]);
 
-  const menu = useRef<HTMLDivElement>(null);
   function onToggle(e: React.ToggleEvent<HTMLDivElement>) {
     const opening = e.newState === "open";
     menuOpen.current = opening;
     if (opening) {
       setHighlighted(new Set(notifications.filter((n) => !n.read_at).map((n) => n.id)));
       if (unread > 0) setCleared(true);
-    }
+    } else setView("list");
     setOpen(opening);
   }
   const groups = open ? groupByDay(notifications, new Date()) : null;
@@ -246,9 +282,15 @@ export function NotificationsBell({
       </button>
 
       <div ref={menu} id="notifications-menu" popover="auto" onToggle={onToggle} className="note paper menu w-[min(26rem,calc(100vw-1.5rem))] p-2 text-sm">
-        {groups && (
+        {groups && view === "settings" && <NotificationSettings onBack={() => setView("list")} />}
+        {groups && view === "list" && (
           <>
-            <p className="sr-only">{t("bell")}</p>
+            <div className="flex items-center justify-between">
+              <p className="px-2 font-hand text-xl">{t("bell")}</p>
+              <button type="button" data-testid="notification-settings-open" aria-label={s("open")} data-tooltip={s("open")} onClick={() => setView("settings")} className={iconButton}>
+                <Icon e="⚙️" className="size-6" />
+              </button>
+            </div>
             {(error || tracked.error) && <p role="alert" className="px-2 py-1 text-danger">{tracked.error || c("tryAgain")}</p>}
             {notifications.length === 0 ? (
               <div className="flex flex-col items-center gap-1 px-2 py-6 text-center">

@@ -2,7 +2,9 @@
 
 ## Notifications
 
-When someone acts on a todo you share with them, the other person sees a notification in the app. The owner of a board is also told when someone joins it or leaves it, and a person you invite to a board by email, who already has an account, gets a notification they can join from, in addition to the email. Three events also send an email: a todo you shared was finished, your invite was declined, and a todo you accepted was reopened. Emails wait 30 seconds and are skipped if they stopped being true or were read in the app first. A notification opens its todo, both in the app and from the link in its email.
+When someone acts on a todo you share with them, the other person sees a notification in the app. The owner of a board is also told when someone joins it or leaves it, and a person you invite to a board by email, who already has an account, gets a notification they can join from, in addition to the email. Some can also reach you by email or as a push, as chosen per category in the notification settings (the gear in the notifications list, or **Notification settings** in the account menu). Emails and pushes wait 30 seconds and are skipped if they stopped being true or were read in the app first. A notification opens its todo, in the app, from its email and from its push.
+
+Emails are grouped so a burst doesn't flood the inbox: everything due for one person goes in one email, sent once 30 seconds pass with nothing new (at most 5 minutes after the first), and never within 30 minutes of the previous email. Mentions and assignments skip the wait. When a push reached one of the person's devices, its email follows only if it is still unread an hour later. Every email has an unsubscribe link and one-click unsubscribe headers that turn that email's categories off.
 
 In-app notifications need no setup. To see the emails locally:
 
@@ -10,6 +12,16 @@ In-app notifications need no setup. To see the emails locally:
 2. Restart Supabase so it exposes the test inbox's SMTP port: `npx supabase stop` then `npx supabase start`. Your data is kept.
 3. Restart `npm run dev`. It checks for due emails every 5 seconds.
 4. Have the other account finish a todo you shared, don't open the notification, and after about 30 seconds look in the test inbox at http://127.0.0.1:54324. No mail leaves your machine.
+
+## Pushes
+
+Pushes are off until the keys are set; without them, emails go out as if nobody had a device.
+
+1. Make a key pair with `npx web-push generate-vapid-keys` and put it in `.env.local` as `NEXT_PUBLIC_VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY`, with `VAPID_SUBJECT` set to a `mailto:` address or the app's URL. Restart `npm run dev`.
+2. Open the app in Chrome or Edge (not headless: it always refuses notifications), open the notification settings and press **Turn on** for this device.
+3. Have the other account mention you and look away: about 30 seconds later the push arrives. Clicking it opens the todo.
+
+On an iPhone or iPad, pushes work only once Papelito is on the home screen (iOS 16.4 or later); the settings and the phone hint say so. Signing out turns push off for that device.
 
 ## Invitation emails
 
@@ -20,6 +32,7 @@ The email contains your name and the link, nothing about the todo. Each user can
 ## When deploying
 
 - Point `SMTP_URL` at a real provider (for Resend: `smtps://resend:<api key>@smtp.resend.com:465`) and set `MAIL_FROM` to an address on a domain verified with it, and `APP_URL` to the public URL.
-- Have a scheduler call `POST /api/notifications/send` every 15–30 seconds with the header `Authorization: Bearer <NOTIFICATIONS_SECRET>`. The built-in interval only runs in development.
+- Have a scheduler call `POST /api/notifications/send` every 15–30 seconds with the header `Authorization: Bearer <NOTIFICATIONS_SECRET>`. It sends pushes, then emails. The built-in interval only runs in development. Run it less often and pushes, mentions and assignments arrive late.
+- Set the three VAPID variables from step 1 of "Pushes", with their own key pair. Changing the pair later makes every device turn push on again.
 
 Searching Google contacts while inviting is set up in [Google setup](google-setup.md#contact-suggestions).

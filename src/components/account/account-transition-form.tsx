@@ -15,8 +15,11 @@ export function AccountTransitionForm({
   className,
   children,
   onSuccess,
+  fields,
 }: {
   action: () => Promise<void>;
+  /** More to send with the request, gathered when it is confirmed. */
+  fields?: () => Promise<Record<string, string>>;
   transition: Transition;
   token?: string;
   className: string;
@@ -39,6 +42,8 @@ export function AccountTransitionForm({
     try {
       const body = new FormData();
       if (token) body.set("token", token);
+      const more: Record<string, string> = (await fields?.().catch(() => ({}))) ?? {};
+      for (const [k, v] of Object.entries(more)) body.set(k, v);
       const response = await fetch(`/api/account/${transition}`, { method: "POST", credentials: "same-origin", body });
       if (!response.ok) throw new Error("Account transition failed.");
       const result: unknown = await response.json();

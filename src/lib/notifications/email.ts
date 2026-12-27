@@ -22,10 +22,11 @@ export type EmailDetails = {
 type Input = Pick<Notification, "kind" | "actor_name" | "todo_title"> &
   Partial<Pick<Notification, "comment_count" | "actor_names">> & { todo_id: string; details?: EmailDetails | null };
 
-export function renderEmail(n: Input, appUrl: string, locale: Locale = DEFAULT_LOCALE) {
+type Entry = { headline: string; picture?: EmailContent["picture"]; note: NonNullable<EmailContent["note"]>; main: Action; secondary?: Action };
+
+function entryFor(n: Input, base: string, locale: Locale): Entry {
   const t = translatorFor(locale, "email");
   const notice = translatorFor(locale, "notifications");
-  const base = appUrl.replace(/\/+$/, "");
   const open = (label: string, id = n.todo_id, step?: string): Action => ({ label, url: `${base}/t/${id}${step ? `?do=${step}` : ""}` });
   const d = n.details ?? {};
   const words = (text: string) => mentionText(text, d.mentions ?? {}, translatorFor(locale, "mentions"));
@@ -64,7 +65,7 @@ export function renderEmail(n: Input, appUrl: string, locale: Locale = DEFAULT_L
   }
 
   const subtasks = (d.subtasks ?? []).map((s) => ({ title: userText(s.title, 120), done: s.done }));
-  const rendered = renderLayout({
+  return {
     headline,
     picture,
     note: {
@@ -83,8 +84,71 @@ export function renderEmail(n: Input, appUrl: string, locale: Locale = DEFAULT_L
     },
     main,
     secondary,
+  };
+}
+
+const unsubscribeLink = (url: string | undefined, locale: Locale): Action | undefined =>
+  url ? { label: translatorFor(locale, "email")("unsubscribe"), url } : undefined;
+
+export function renderEmail(n: Input, appUrl: string, locale: Locale = DEFAULT_LOCALE, unsubscribe?: string) {
+  const entry = entryFor(n, appUrl.replace(/\/+$/, ""), locale);
+  const rendered = renderLayout({ ...entry, footer: translatorFor(locale, "email")("footer"), unsubscribe: unsubscribeLink(unsubscribe, locale), locale });
+  return { subject: describeNotification(n, translatorFor(locale, "notifications")).replace(/[\r\n]+/g, " "), ...rendered };
+}
+
+/** Kinds with text of their own are never folded together. */
+const foldable = (kind: Input["kind"]) => kind !== "commented" && kind !== "mentioned";
+
+/**
+ * One email about several notifications, newest first: the same kind by the same person on several
+ * todos becomes one line with a link per todo, and the rest is grouped by todo. One notification
+ * gets the usual email.
+ */
+export function renderGroupedEmail(rows: (Input & { id: number })[], appUrl: string, locale: Locale = DEFAULT_LOCALE, unsubscribe?: string) {
+  if (rows.length === 1) return renderEmail(rows[0], appUrl, locale, unsubscribe);
+  const t = translatorFor(locale, "email");
+  const notice = translatorFor(locale, "notifications");
+  const base = appUrl.replace(/\/+$/, "");
+  const newest = [...rows].sort((a, b) => b.id - a.id);
+
+  const todosOf = new Map<string, Set<string>>();
+  for (const r of newest) if (foldable(r.kind)) {
+    const key = `${r.kind}\n${r.actor_name}`;
+    todosOf.set(key, (todosOf.get(key) ?? new Set()).add(r.todo_id));
+  }
+  const folded = new Map<string, (Input & { id: number })[]>();
+  const byTodo = new Map<string, (Input & { id: number })[]>();
+  for (const r of newest) {
+    const key = `${r.kind}\n${r.actor_name}`;
+    const into = foldable(r.kind) && todosOf.get(key)!.size > 1 ? folded : byTodo;
+    const k = into === folded ? key : r.todo_id;
+    into.set(k, [...(into.get(k) ?? []), r]);
+  }
+
+  const entries: { at: number; entry: NonNullable<EmailContent["entries"]>[number] }[] = [];
+  for (const group of folded.values()) {
+    const seen = new Set<string>();
+    const links = group.filter((r) => !seen.has(r.todo_id) && seen.add(r.todo_id)).map((r) => ({ label: userText(r.todo_title, 120), url: `${base}/t/${r.todo_id}` }));
+    const first = entryFor(group[0], base, locale);
+    entries.push({ at: group[0].id, entry: { headline: `${first.headline} ${t("foldedMore", { count: links.length - 1 })}`, links } });
+  }
+  for (const group of byTodo.values()) {
+    const lead = entryFor(group[0], base, locale);
+    const headline = group.map((r) => entryFor(r, base, locale).headline).join(" · ");
+    entries.push({ at: group[0].id, entry: { headline, note: lead.note, links: [lead.main, ...(lead.secondary ? [lead.secondary] : [])] } });
+  }
+  entries.sort((a, b) => b.at - a.at);
+
+  const actors = [...new Set(newest.map((r) => r.actor_name))].map((a) => userText(a, 80));
+  const who = actors.length === 1 ? actors[0] : actors.length === 2 ? notice("twoNames", { a: actors[0], b: actors[1] }) : notice("manyNames", { a: actors[0], count: actors.length - 1 });
+  const subject = t("groupSubject", { who, count: rows.length }).replace(/[\r\n]+/g, " ");
+  const rendered = renderLayout({
+    headline: subject,
+    entries: entries.map((e) => e.entry),
+    main: { label: t("openApp"), url: `${base}/` },
     footer: t("footer"),
+    unsubscribe: unsubscribeLink(unsubscribe, locale),
     locale,
   });
-  return { subject: describeNotification(n, notice).replace(/[\r\n]+/g, " "), ...rendered };
+  return { subject, ...rendered };
 }

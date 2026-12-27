@@ -523,7 +523,8 @@
     "today": "Hoy",
     "earlier": "Antes",
     "dismiss": "Cerrar",
-    "mentioned": "{actor} te mencionó en “{title}”"
+    "mentioned": "{actor} te mencionó en “{title}”",
+    "pushSummary": "{count} novedades de {who}"
   },
   "email": {
     "openTodo": "Abrir papelito",
@@ -555,7 +556,11 @@
     "accept": "Aceptar",
     "join": "Unirme con {first}",
     "decline": "Rechazar",
-    "ignore": "Si no esperabas esto, podés ignorarlo."
+    "ignore": "Si no esperabas esto, podés ignorarlo.",
+    "groupSubject": "{who}: {count} novedades en {app}",
+    "foldedMore": "{count, plural, one {y en # papelito más} other {y en # papelitos más}}",
+    "openApp": "Abrir {app}",
+    "unsubscribe": "No recibir más emails como este"
   },
   "boardInvite": {
     "loadFail": "No se pudo cargar la invitación al tablero.",
@@ -1148,6 +1153,47 @@
     "ios3": "Tocá Agregar, y {app} aparece en tu pantalla de inicio.",
     "desktop": "Computadora",
     "desktop1": "Abrí {app} en Chrome o Edge.",
-    "desktop2": "Elegí el ícono de instalar al final de la barra de direcciones, o Instalar {app} en el menú del navegador."
+    "desktop2": "Elegí el ícono de instalar al final de la barra de direcciones, o Instalar {app} en el menú del navegador.",
+    "hintIos": "Poné {app} en tu pantalla de inicio para recibir notificaciones en este teléfono. <link>Cómo</link>"
+  },
+  "notificationSettings": {
+    "title": "Notificaciones",
+    "open": "Configurar notificaciones",
+    "push": "Push",
+    "email": "Email",
+    "toggle": "{channel} para {category}",
+    "for_you": "Para vos",
+    "for_youHint": "Menciones y papelitos que te asignan",
+    "comments": "Comentarios",
+    "commentsHint": "Comentarios en tus papelitos",
+    "progress": "Avances",
+    "progressHint": "Empezados, terminados, reabiertos, subtareas y archivos. Solo se manda email por terminados y reabiertos.",
+    "people": "Personas",
+    "peopleHint": "Quién se suma, quién se va e invitaciones rechazadas. Solo se manda email por invitaciones rechazadas.",
+    "invitations": "Invitaciones",
+    "invitationsHint": "Invitaciones a tableros y papelitos. El email lo manda quien te invita.",
+    "emailFixed": "Lo manda quien te invita",
+    "inAppAlways": "Todo aparece siempre en la campanita.",
+    "device": "Este dispositivo",
+    "deviceOn": "Push activado en este dispositivo",
+    "turnOn": "Activar",
+    "turnOff": "Desactivar",
+    "blocked": "Las notificaciones de {app} están bloqueadas en la configuración de este navegador.",
+    "iosInstall": "En iPhone y iPad, las notificaciones push funcionan cuando {app} está en tu pantalla de inicio.",
+    "installLink": "Cómo instalarla",
+    "unsupported": "Este navegador no puede mostrar notificaciones push.",
+    "noDevice": "Para recibir push, activalo en algún dispositivo.",
+    "back": "Volver a las notificaciones"
+  },
+  "unsubscribe": {
+    "metaTitle": "Dejar de recibir emails",
+    "title": "¿Dejar de recibir estos emails?",
+    "hint": "Igual vas a ver todo en la campanita de {app}.",
+    "confirm": "Dejar de recibirlos",
+    "doneTitle": "Listo",
+    "doneHint": "Ya no vas a recibir estos emails. Podés volver a activarlos en la configuración de notificaciones.",
+    "badTitle": "Este enlace no funciona",
+    "badHint": "Puede que se haya cortado. Abrí la configuración de notificaciones para elegir qué te mandamos por email.",
+    "settings": "Configurar notificaciones"
   }
 }

@@ -27,7 +27,8 @@ export type EmailContent = {
   /** What happened, in one line, above the note. */
   headline: string;
   picture?: keyof typeof illustrations;
-  note: {
+  /** Left out by an email about several things, which lists `entries` instead. */
+  note?: {
     color?: string;
     title: string;
     done?: boolean;
@@ -40,12 +41,16 @@ export type EmailContent = {
     moreText?: string;
     comments?: { author: string; body: string }[];
   };
+  /** Several things in one email: each a line, its note when it has one, and its links. */
+  entries?: { headline: string; note?: NonNullable<EmailContent["note"]>; links: Action[] }[];
   /** Paragraphs between the note and the buttons. */
   body?: string[];
   steps?: string[];
   main: Action;
   secondary?: Action;
   footer: string;
+  /** A link under the footer that stops emails like this one. */
+  unsubscribe?: Action;
   /** The language of the email; English when not given. */
   locale?: Locale;
 };
@@ -55,7 +60,7 @@ const e = escapeHtml;
 const MARK_CID = `mark@${APP_SLUG}`;
 const lines = (s: string) => e(s).replace(/\n/g, "<br>");
 
-function noteHtml(n: EmailContent["note"], side: "left" | "right") {
+function noteHtml(n: NonNullable<EmailContent["note"]>, side: "left" | "right") {
   let inner = `<div style="font-size:20px;line-height:28px;font-weight:600;${n.done ? "text-decoration:line-through;" : ""}">${n.done ? "&#9745;" : "&#9744;"}&nbsp; ${e(n.title)}</div>`;
   if (n.meta?.length) inner += `<div style="margin-top:4px;font-size:13px;line-height:18px;color:${muted};">${n.meta.map(e).join(" &middot; ")}</div>`;
   if (n.description) inner += `<div style="margin-top:14px;font-size:15px;line-height:23px;">${lines(n.description)}</div>`;
@@ -88,19 +93,20 @@ export function renderLayout(c: EmailContent) {
 <div style="font-size:15px;font-weight:700;letter-spacing:.3px;color:${muted};"><img src="cid:${MARK_CID}" width="28" height="28" alt="" style="border:0;vertical-align:middle;">&nbsp; <span style="vertical-align:middle;">${e(APP_NAME)}</span></div>
 ${c.picture ? `<img src="cid:${c.picture}@${APP_SLUG}" width="224" height="128" alt="" style="display:block;margin:12px auto 0;border:0;">` : ""}
 <div style="margin:${c.picture ? "8px" : "18px"} 0 18px;font-size:22px;line-height:30px;font-weight:600;word-wrap:break-word;overflow-wrap:anywhere;">${e(c.headline)}</div>
-${noteHtml(c.note, side)}
+${c.note ? noteHtml(c.note, side) : ""}
+${(c.entries ?? [])
+    .map((en) => `<div style="margin-top:22px;text-align:${side};"><div style="font-size:16px;line-height:23px;font-weight:600;margin-bottom:8px;word-wrap:break-word;overflow-wrap:anywhere;">${e(en.headline)}</div>${en.note ? noteHtml(en.note, side) : ""}${en.links.length ? `<div style="margin-top:8px;font-size:14px;line-height:22px;">${en.links.map((a) => `<a href="${e(a.url)}" style="color:${ink};text-decoration:underline;">${e(a.label)}</a>`).join(" &nbsp;&middot;&nbsp; ")}</div>` : ""}</div>`)
+    .join("")}
 ${(c.body ?? []).map((p) => `<p style="margin:20px 0 0;font-size:15px;line-height:23px;">${e(p)}</p>`).join("")}
 ${c.steps ? `<table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="margin-top:14px;table-layout:fixed;"><tr>${c.steps
     .map((s, i) => `<td valign="top" align="center" style="padding:0 4px;"><div style="width:32px;height:32px;margin:0 auto;border-radius:16px;background:${Object.values(notes)[i]};border:2px solid ${ink};font-size:14px;font-weight:600;line-height:32px;">${i + 1}</div><div style="margin-top:6px;font-size:13px;line-height:18px;">${e(s)}</div></td>`)
     .join("")}</tr></table>` : ""}
 <div style="margin-top:24px;">${button(c.main)}</div>
 ${c.secondary ? `<div style="margin-top:14px;"><a href="${e(c.secondary.url)}" style="color:${ink};font-size:14px;text-decoration:underline;">${e(c.secondary.label)}</a></div>` : ""}
-<div style="margin-top:28px;font-size:12px;line-height:18px;color:${muted};">${e(c.footer)}</div>
+<div style="margin-top:28px;font-size:12px;line-height:18px;color:${muted};">${e(c.footer)}${c.unsubscribe ? `<br><a href="${e(c.unsubscribe.url)}" style="color:${muted};text-decoration:underline;">${e(c.unsubscribe.label)}</a>` : ""}</div>
 </td></tr></table></td></tr></table></body></html>`;
 
-  const n = c.note;
-  const text = [
-    c.headline,
+  const noteText = (n: NonNullable<EmailContent["note"]>) =>
     [
       `[${n.done ? "x" : " "}] ${n.title}`,
       ...(n.meta?.length ? [n.meta.join(" · ")] : []),
@@ -108,11 +114,17 @@ ${c.secondary ? `<div style="margin-top:14px;"><a href="${e(c.secondary.url)}" s
       ...(n.subtasks?.length ? ["", ...n.subtasks.map((s) => `  [${s.done ? "x" : " "}] ${s.title}`)] : []),
       ...(n.moreSubtasks ? [`  ${n.moreText ?? `and ${n.moreSubtasks} more`}`] : []),
       ...(n.comments ?? []).flatMap((m) => ["", `${m.author}: ${m.body}`]),
-    ].join("\n"),
+    ].join("\n");
+  const text = [
+    c.headline,
+    ...(c.note ? [noteText(c.note)] : []),
+    ...(c.entries ?? []).map((en) =>
+      [en.headline, ...(en.note ? [noteText(en.note)] : []), ...en.links.map((a) => `${a.label}: ${a.url}`)].join("\n"),
+    ),
     ...(c.body ?? []),
     ...(c.steps ? [c.steps.map((s, i) => `${i + 1}. ${s}`).join("\n")] : []),
     [c.main, ...(c.secondary ? [c.secondary] : [])].map((a) => `${a.label}: ${a.url}`).join("\n"),
-    c.footer,
+    c.unsubscribe ? `${c.footer}\n${c.unsubscribe.label}: ${c.unsubscribe.url}` : c.footer,
   ].join("\n\n") + "\n";
 
   const attachments = [

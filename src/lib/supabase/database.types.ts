@@ -511,9 +511,23 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"push_subscriptions": {
+                  Row: {
+                    "auth": string,"created_at": string,"endpoint": string,"id": number,"p256dh": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "auth": string,"created_at"?: string,"endpoint": string,"id"?: never,"p256dh": string,"user_id": string
+                  }
+                  Update: {
+                    "auth"?: string,"created_at"?: string,"endpoint"?: string,"id"?: never,"p256dh"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"user_settings": {
                   Row: {
-                    "locale": string | null,"user_id": string
+                    "last_emailed_at": string | null,"locale": string | null,"notify": Json,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
@@ -548,7 +562,7 @@ isOneToOne: false
                            },
 "claim_due_emails":
 { Args: { "p_limit"?: number }; Returns: {
-              "actor_name": string,"actor_names": (string)[],"comment_count": number,"details": Json,"email": string,"id": number,"kind": string,"todo_id": string,"todo_title": string
+              "actor_name": string,"actor_names": (string)[],"category": string,"comment_count": number,"details": Json,"email": string,"id": number,"kind": string,"todo_id": string,"todo_title": string,"user_id": string
             }[]
                            },
 "mention_invite":
@@ -592,6 +606,17 @@ isOneToOne: false
                            },
 "mark_email_sent":
 { Args: { "p_id": number }; Returns: undefined
+                           },
+"my_notification_channels":
+{ Args: never; Returns: {
+              "category": string,"email": boolean,"push": boolean
+            }[]
+                           },
+"save_push_subscription":
+{ Args: { "p_auth": string,"p_endpoint": string,"p_p256dh": string }; Returns: undefined
+                           },
+"set_notification_channel":
+{ Args: { "p_category": string,"p_channel": string,"p_on": boolean }; Returns: undefined
                            },
 "reject_share":
 { Args: { "p_token": string }; Returns: boolean

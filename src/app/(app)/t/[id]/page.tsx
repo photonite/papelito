@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import { Suspense } from "react";
 import { TodoSkeleton } from "@/components/card/skeleton";
@@ -34,9 +35,9 @@ function NotAvailable() {
   );
 }
 
-async function Detail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ board?: string; in?: string }> }) {
+async function Detail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ board?: string; in?: string; from?: string }> }) {
   const { id } = await params;
-  const { board: requestedBoard, in: openedFrom } = await searchParams;
+  const { board: requestedBoard, in: openedFrom, from } = await searchParams;
   const { supabase, user } = await requireUser();
   if (!UUID.test(id)) return <NotAvailable />;
   // A card opened as it is being saved (the page that wrote it says so in a cookie): give its save a moment to land instead of saying it is not there.
@@ -79,7 +80,11 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
   const todos = toTodos(data as TodoRow[], overview.data as OverviewRow[], user.id, people);
   const todo = todos.find((t) => t.id === id.toLowerCase());
   // Still being saved: the seeded screen stays, and asks again, until the save lands or fails.
-  if (!todo) return fresh ? <FreshWait id={id} /> : <NotAvailable />;
+  if (!todo) {
+    // A push about a todo that has since gone opens the notifications instead.
+    if (!fresh && from === "push") redirect("/?notifications");
+    return fresh ? <FreshWait id={id} /> : <NotAvailable />;
+  }
   const parent = todos.find((t) => t.id === todo.parentId);
   const children = todos.filter((t) => t.parentId === todo.id).sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
   // A series' own sub-cards are its standing items; the cards of its occurrences are shown by date, not as sub-cards.
@@ -124,7 +129,7 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
   return <MentionsProvider value={mentions} candidates={candidates}><TodoScreen key={id} boards={boards} boardId={boardId} placeIds={placeIds} sharedIds={sharedIds} viewingBoard={viewingBoard} deletableIds={deletable.data ?? []} todo={shown} parent={parent ? { id: parent.id, title: parent.title } : null} subtasks={subtasks} kept={kept} below={countBelow(todos, todo.id)} activity={rows} activityInvitees={invitees.data ?? []} comments={comments.data as CommentRow[]} avatars={people} suggestions={contacts.data} user={{ id: user.id, email: user.email ?? "" }} /></MentionsProvider>;
 }
 
-export default function TodoPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ board?: string; in?: string }> }) {
+export default function TodoPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ board?: string; in?: string; from?: string }> }) {
   return (
     <TodoShell>
       <Suspense fallback={<TodoSkeleton />}>
