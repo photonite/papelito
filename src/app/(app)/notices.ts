@@ -1,5 +1,8 @@
 import type { createClient } from "@/lib/supabase/server";
+import { getTranslations } from "next-intl/server";
 import type { Notification } from "@/lib/notifications/copy";
+import { mentionText } from "@/lib/mentions";
+import { loadMentions } from "@/lib/mentions-load";
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 
@@ -23,7 +26,11 @@ export async function buildNotices(
       .neq("author_id", userId)
       .order("id", { ascending: false })
       .limit(100);
-    for (const e of latest.data ?? []) if (!previews.has(e.todo_id)) previews.set(e.todo_id, (e.body as string).slice(0, 140));
+    const rows = (latest.data ?? []) as { todo_id: string; body: string }[];
+    // Mentions are written out as the viewer sees them before the text is cut, so no mention is cut in half.
+    const mentions = await loadMentions(supabase, rows.map((e) => ({ id: e.todo_id, text: e.body })));
+    const tm = await getTranslations("mentions");
+    for (const e of rows) if (!previews.has(e.todo_id)) previews.set(e.todo_id, mentionText(e.body, mentions, tm).slice(0, 140));
   }
   // A notification keeps the name of who acted. Their photo comes from the profile with that name, if it can only be one person.
   const photos = new Map<string, string | null>();

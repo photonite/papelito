@@ -551,6 +551,12 @@ isOneToOne: false
               "actor_name": string,"actor_names": (string)[],"comment_count": number,"details": Json,"email": string,"id": number,"kind": string,"todo_id": string,"todo_title": string
             }[]
                            },
+"mention_invite":
+{ Args: { "p_email": string,"p_todo_id": string,"p_token_hash": string }; Returns: Json
+                           },
+"resolve_mentions":
+{ Args: { "p_todo_ids": string[] }; Returns: Json
+                           },
 "claim_invite_email":
 { Args: { "p_invite_id": string }; Returns: Json
                            },

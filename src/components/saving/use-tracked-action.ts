@@ -6,6 +6,7 @@ import { useRef, useState } from "react";
 import { postTrackedSave } from "@/lib/form-operations/client-request";
 import type { RecoverySnapshot } from "@/lib/form-operations/operation-owner";
 import { useOperationOwner, useOperations } from "./operation-provider";
+import { announceMentionInvites } from "@/components/card/mention-invite-toast";
 
 export function useTrackedAction(scopePrefix: string, active: () => boolean = () => true) {
   const locale = useLocale();
@@ -62,6 +63,7 @@ export function useTrackedAction(scopePrefix: string, active: () => boolean = ()
         if (!response.ok) return { status: "unknown" };
         const result: unknown = await response.json();
         if (!result || typeof result !== "object" || Array.isArray(result)) return { status: "unknown" };
+        announceMentionInvites(result);
         return { status: "succeeded", value: result };
       },
     });

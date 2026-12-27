@@ -18,7 +18,8 @@ export type NotificationKind =
   | "board_joined"
   | "board_left"
   | "board_invited"
-  | "todo_invited";
+  | "todo_invited"
+  | "mentioned";
 
 export type Notification = {
   id: number;

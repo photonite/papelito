@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { AppFrame } from "@/components/app-frame";
 import { BoardSkeleton } from "@/components/card/skeleton";
 import { JoinedToast } from "@/components/sharing/joined-toast";
+import { MentionInviteToast } from "@/components/card/mention-invite-toast";
 import { Flags } from "./flags";
 
 export default function AppLayout({ children, list }: { children: React.ReactNode; list: React.ReactNode }) {
@@ -18,6 +19,7 @@ export default function AppLayout({ children, list }: { children: React.ReactNod
         {children}
       </AppFrame>
       <JoinedToast />
+      <MentionInviteToast />
       <Suspense>
         <Flags />
       </Suspense>

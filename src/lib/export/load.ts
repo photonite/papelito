@@ -6,6 +6,8 @@ import { toProfiles, toTodos, type OverviewRow, type Todo, type TodoRow } from "
 import type { Details } from "./build";
 import type { ExportOptions } from "./options";
 import { ExportTooLarge, readAll } from "./read";
+import { mentionsIn, mentionText, type Resolved } from "@/lib/mentions";
+import type { Translate } from "@/i18n/translate";
 
 export { ExportTooLarge };
 
@@ -42,12 +44,24 @@ async function rowsFor<T extends { todo_id: string }>(ids: readonly string[], re
 }
 
 /** The comments and the activity of these cards, for the ones the person asked to have. */
-export async function loadDetails(supabase: SupabaseClient, ids: readonly string[], options: Pick<ExportOptions, "comments" | "activity">): Promise<Details> {
+export async function loadDetails(supabase: SupabaseClient, ids: readonly string[], options: Pick<ExportOptions, "comments" | "activity">, mentions?: { t: Translate; described: readonly string[] }): Promise<Details> {
   const [comments, activity] = await Promise.all([
     options.comments ? rowsFor<CommentRow & { todo_id: string }>(ids, (chunk, from, to) => supabase.from("todo_entries").select(`todo_id, ${COMMENT_COLUMNS}`).in("todo_id", chunk).is("deleted_at", null).order("id").range(from, to)) : new Map<string, CommentRow[]>(),
     options.activity ? rowsFor<ActivityRow & { todo_id: string }>(ids, (chunk, from, to) => supabase.from("todo_activity").select(`todo_id, ${ACTIVITY_COLUMNS}`).in("todo_id", chunk).order("id").range(from, to)) : new Map<string, ActivityRow[]>(),
   ]);
-  return { comments, activity, invitees: await inviteeNames(supabase, activity) };
+  const invitees = await inviteeNames(supabase, activity);
+  if (!mentions) return { comments, activity, invitees };
+  // Only the cards whose texts mention someone or something are asked about.
+  const texts = (rows: ReadonlyMap<string, { body?: string | null; previous?: string | null; next?: string | null }[]>) =>
+    [...rows].filter(([, list]) => list.some((r) => mentionsIn(r.body).length || mentionsIn(r.previous).length || mentionsIn(r.next).length)).map(([id]) => id);
+  const asked = [...new Set([...mentions.described, ...texts(comments), ...texts(activity)])];
+  const resolved: Resolved = {};
+  for (let i = 0; i < asked.length; i += CHUNK) {
+    const { data, error } = await supabase.rpc("resolve_mentions", { p_todo_ids: asked.slice(i, i + CHUNK) });
+    if (error) throw new Error("Couldn't read the mentions.");
+    Object.assign(resolved, data);
+  }
+  return { comments, activity, invitees, words: (text) => mentionText(text, resolved, mentions.t) };
 }
 
 /** Who each invitation in the activity was to, as the card's screen shows it: only the owner of a card is told, and no address is given. */

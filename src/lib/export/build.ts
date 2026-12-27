@@ -7,7 +7,10 @@ import type { PickedBoard } from "./board";
 import { EXPORT_VERSION, type ExportBoard, type ExportCard, type ExportFile } from "./shape";
 
 /** Comments and activity of the cards being exported, by card. Only what was asked for is there. */
-export type Details = { comments: ReadonlyMap<string, CommentRow[]>; activity: ReadonlyMap<string, ActivityRow[]>; /** Who each invitation was to, by invitation, where the person may know. */ invitees: ReadonlyMap<string, string> };
+export type Details = {
+  comments: ReadonlyMap<string, CommentRow[]>; activity: ReadonlyMap<string, ActivityRow[]>; /** Who each invitation was to, by invitation, where the person may know. */ invitees: ReadonlyMap<string, string>;
+  /** Text with its mentions written out as the person exporting sees them. */ words?: (text: string) => string;
+};
 export const NO_DETAILS: Details = { comments: new Map(), activity: new Map(), invitees: new Map() };
 const NO_POSITIONS: ReadonlyMap<string, number> = new Map();
 
@@ -52,7 +55,7 @@ export function buildCard(todo: Todo, options: ExportOptions, children: (id: str
     id: todo.id,
     kind: todo.kind,
     title: todo.title,
-    description: todo.description,
+    description: todo.description && (details.words ?? String)(todo.description),
     createdAt: todo.created_at,
     cards: options.subcards && depth < DEPTH ? children(todo.id).map((c) => buildCard(c, options, children, details, positions, depth + 1)) : [],
   };
@@ -83,14 +86,14 @@ export function buildCard(todo: Todo, options: ExportOptions, children: (id: str
     card.comments = (details.comments.get(todo.id) ?? [])
       .filter((c) => !c.deleted_at && c.body !== null)
       .sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at) || a.id - b.id)
-      .map((c) => ({ author: c.author_name, body: c.body as string, at: c.created_at, editedAt: c.edited_at }));
+      .map((c) => ({ author: c.author_name, body: (details.words ?? String)(c.body as string), at: c.created_at, editedAt: c.edited_at }));
   }
   if (options.activity) {
     card.activity = [...(details.activity.get(todo.id) ?? [])]
       .sort((a, b) => a.id - b.id)
       .map((a) => ({
         kind: a.kind, actor: activityName(a.actor_name) ?? null, actorId: a.actor_id, subject: activityName(a.subject_name) ?? null, subjectId: a.subject_id,
-        previous: a.previous, next: a.next, invitee: (a.invite_id && activityName(details.invitees.get(a.invite_id))) || null, at: a.created_at,
+        previous: a.previous && (details.words ?? String)(a.previous), next: a.next && (details.words ?? String)(a.next), invitee: (a.invite_id && activityName(details.invitees.get(a.invite_id))) || null, at: a.created_at,
       }));
   }
   if (options.arrangement) {

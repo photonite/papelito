@@ -302,7 +302,7 @@ function OpenTodo({
         <div className="min-w-0 flex-1">
           <InlineText
             key={fieldError?.field === "description" ? `error-${fieldError.n}` : "description"}
-            value={todo.description ?? ""} editable={!descriptionSaving} multiline label={formT("description")} placeholder={formT("descriptionPlaceholder")}
+            value={todo.description ?? ""} editable={!descriptionSaving} multiline mentions label={formT("description")} placeholder={formT("descriptionPlaceholder")}
             startEditing={fieldError?.field === "description"} typed={fieldError?.field === "description" ? fieldError.typed : undefined}
             onCommit={(text) => commitField("description", text)}
             onEditing={editingDescription}

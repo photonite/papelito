@@ -2,6 +2,7 @@ import type { Translate } from "@/i18n/translate";
 import { isColor, isPaper, type Color, type Paper } from "./notes";
 import { parseRepeat, type Repeat } from "./repeat";
 import { isZone } from "./zone";
+import { MENTION_MAX, MENTION_PATTERN, mentionsIn } from "@/lib/mentions";
 
 export type TodoFields = {
   color?: Color;
@@ -51,8 +52,10 @@ export function validateTodo(input: {
 
   // Browsers submit textarea line breaks as CRLF.
   const description = input.description.replace(/\r\n/g, "\n");
-  if (length(description) > DESCRIPTION_MAX)
+  // A mention counts as one character.
+  if (length(description.replace(MENTION_PATTERN, "x")) > DESCRIPTION_MAX)
     return { ok: false, error: t("descriptionMax", { max: DESCRIPTION_MAX }) };
+  if (mentionsIn(description).length > MENTION_MAX) return { ok: false, error: t("tooManyMentions", { max: MENTION_MAX }) };
 
   if (input.dueDate && !isCalendarDate(input.dueDate))
     return { ok: false, error: t("dueDate") };

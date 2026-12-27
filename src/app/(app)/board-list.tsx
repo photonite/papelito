@@ -19,6 +19,9 @@ import { SortMenu } from "@/components/board/sort-menu";
 import { MoreMenu } from "@/components/board/more-menu";
 import { factsOf } from "@/lib/todos/filters";
 import { boardCard, type BoardCard } from "@/lib/todos/search";
+import { mentionText } from "@/lib/mentions";
+import { loadMentions } from "@/lib/mentions-load";
+import { MentionsProvider } from "@/components/ui/mention";
 import { BoardSearchProvider } from "@/components/search/board-search";
 import { EverywhereSwap } from "@/components/search/search-page";
 import { ScrollTop } from "@/components/ui/scroll-top";
@@ -142,9 +145,12 @@ export async function BoardList({ board }: { board: string | null }) {
   const assignees = present(todos.flatMap((t) => t.assignees).filter((p) => assigneeIds.has(p.id)));
   const filters = { facts, owners, assignees };
   // What the board's search looks through: each note, and every subtask under it at any depth.
+  const mentions = await loadMentions(supabase, todos.map((t) => ({ id: t.id, text: t.description })));
+  const tm = await getTranslations("mentions");
+  const readable = (t: (typeof todos)[number]) => ({ ...t, description: t.description && mentionText(t.description, mentions, tm) });
   const searchable: BoardCard[] = notes.flatMap((note) => {
-    const found = [boardCard(note, note.id)];
-    const visit = (id: string) => { for (const sub of under(id)) { found.push(boardCard(sub, note.id)); visit(sub.id); } };
+    const found = [boardCard(readable(note), note.id)];
+    const visit = (id: string) => { for (const sub of under(id)) { found.push(boardCard(readable(sub), note.id)); visit(sub.id); } };
     visit(note.id);
     return found;
   });
@@ -155,6 +161,7 @@ export async function BoardList({ board }: { board: string | null }) {
   const targets = boards.filter((b) => !b.unsorted && b !== current).map((b) => ({ place: b.id ?? "focus", name: b.name, color: b.color, shared: !!b.isShared }));
 
   return (
+    <MentionsProvider value={mentions}>
     <BoardSearchProvider board={board} cards={searchable}>
       <BoardSelectionProvider board={board}>
       <LiveRefresh />
@@ -225,6 +232,7 @@ export async function BoardList({ board }: { board: string | null }) {
       <Footer />
       </BoardSelectionProvider>
     </BoardSearchProvider>
+    </MentionsProvider>
   );
 }
 

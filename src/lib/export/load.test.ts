@@ -77,6 +77,18 @@ describe("loadDetails", () => {
     expect(found.invitees.get("inv-1")).toBe("Ana");
   });
 
+  test("writes mentions out as the person exporting sees them, asking only about cards that have one", async () => {
+    const calls: Call[] = [];
+    const U = "11111111-1111-4111-8111-111111111111";
+    const C = "22222222-2222-4222-8222-222222222222";
+    const found = await loadDetails(client({
+      todo_entries: [{ todo_id: "card-1", id: 1, body: `ask @[u:${U}]` }, { todo_id: "card-2", id: 2, body: "plain" }],
+      resolve_mentions: { [`u:${U}`]: { state: "person", name: "Dana", avatar: null, userId: U }, [`c:${C}`]: { state: "private" } },
+    }, calls), ids, { comments: true, activity: false }, { t: (k) => (k === "privateCard" ? "private card" : k), described: ["card-3"] });
+    expect(calls.filter((c) => c.table === "resolve_mentions")).toHaveLength(1);
+    expect(found.words!(`ask @[u:${U}] about #[c:${C}]`)).toBe("ask @Dana about #private card");
+  });
+
   test("asks for nothing when nothing was chosen", async () => {
     const calls: Call[] = [];
     await loadDetails(client({}, calls), ids, { comments: false, activity: false });

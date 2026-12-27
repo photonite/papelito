@@ -2,6 +2,8 @@ import { getTranslations } from "next-intl/server";
 import type { createClient } from "@/lib/supabase/server";
 import { buildBoards, buildPlacements, buildSharedBoards, placesOf, UNSORTED, unsortedBoard } from "@/lib/todos/boards";
 import { factsOf } from "@/lib/todos/filters";
+import { mentionText } from "@/lib/mentions";
+import { loadMentions } from "@/lib/mentions-load";
 import { TODO_COLUMNS } from "@/lib/todos/query";
 import { SEARCHED, type SearchBoard, type SearchCard } from "@/lib/todos/search";
 import { toProfiles, toTodos, type OverviewRow, type Person, type TodoRow } from "@/lib/todos/view";
@@ -29,6 +31,10 @@ export async function loadSearchData(supabase: Supabase, userId: string) {
 
   const people = toProfiles(profiles.data);
   const todos = toTodos(todoRows.data as TodoRow[], overview.data as OverviewRow[], userId, people);
+  // Search reads mentions as the words they show this person.
+  const mentions = await loadMentions(supabase, todos.map((t) => ({ id: t.id, text: t.description })));
+  const tm = await getTranslations("mentions");
+  for (const t of todos) if (t.description) t.description = mentionText(t.description, mentions, tm);
   const boards: SearchBoard[] = [
     ...buildBoards(preference.data, boardRows.data ?? [], tb("defaultName")),
     ...buildSharedBoards(sharedBoards.data ?? [], sharedSorts.data ?? []),

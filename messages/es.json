@@ -522,7 +522,8 @@
     "quietHint": "Cuando alguien se una o termine algo, aparecerá acá.",
     "today": "Hoy",
     "earlier": "Antes",
-    "dismiss": "Cerrar"
+    "dismiss": "Cerrar",
+    "mentioned": "{actor} te mencionó en “{title}”"
   },
   "email": {
     "openTodo": "Abrir papelito",
@@ -809,7 +810,9 @@
     "repeatEndsBeforeStart": "La repetición no puede terminar antes de su primera fecha.",
     "dueTime": "Ingresá una hora válida.",
     "timeNeedsDate": "Ponele una fecha antes de ponerle una hora.",
-    "timeZone": "Elegí una zona horaria."
+    "timeZone": "Elegí una zona horaria.",
+    "tooManyMentions": "Son demasiadas menciones: {max} como máximo.",
+    "mentionNotAllowed": "Mencionaste a alguien que no se puede mencionar acá."
   },
   "boards": {
     "label": "Tableros",
@@ -1110,5 +1113,18 @@
     "write": "Escribir en esta fecha",
     "open": "Abrir esta fecha",
     "kept": "Guardadas:"
+  },
+  "mentions": {
+    "invitedPerson": "persona invitada",
+    "someone": "alguien",
+    "privateCard": "papelito privado",
+    "deletedCard": "papelito borrado",
+    "people": "Personas para mencionar",
+    "cards": "Papelitos para mencionar",
+    "noPeople": "Nadie coincide",
+    "noCards": "Ningún papelito coincide",
+    "sharedWith": "Compartido con {names}",
+    "person": "Mención de {name}",
+    "card": "Enlace al papelito {title}"
   }
 }

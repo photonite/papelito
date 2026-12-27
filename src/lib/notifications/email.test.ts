@@ -121,3 +121,21 @@ describe("comment notifications", () => {
     expect(line(count, names)).toBe(expected);
   });
 });
+
+test("a mention email writes mentions out as the recipient sees them, and never their ids", () => {
+  const U = "11111111-1111-4111-8111-111111111111";
+  const C = "22222222-2222-4222-8222-222222222222";
+  const mail = renderEmail({
+    kind: "mentioned", todo_id: "todo-1", actor_name: "Sam", todo_title: "trip",
+    details: {
+      description: `bring #[c:${C}]`,
+      comments: [{ author: "Sam", body: `@[u:${U}] can you check?` }],
+      mentions: { [`u:${U}`]: { state: "person", name: "Mia", avatar: null, userId: U }, [`c:${C}`]: { state: "private" } },
+    },
+  }, "http://x");
+  expect(mail.subject).toBe("Sam mentioned you in “trip”");
+  expect(mail.text).toContain("Mia");
+  expect(mail.text).toContain("private card");
+  expect(mail.text + mail.html).not.toContain(U);
+  expect(mail.text + mail.html).not.toContain(C);
+});

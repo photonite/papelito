@@ -1,5 +1,6 @@
 import { postTrackedSave } from "./client-request";
 import type { SaveOutcome } from "./operation-owner";
+import { announceMentionInvites } from "@/components/card/mention-invite-toast";
 
 export type TodoEdit = {
   title: string;
@@ -43,6 +44,9 @@ export async function saveTodoEdit(
     }
     return { status: "failed", error: result.error };
   }
-  if ("saved" in result && typeof result.saved === "number") return { status: "succeeded", value: undefined };
+  if ("saved" in result && typeof result.saved === "number") {
+    announceMentionInvites(result);
+    return { status: "succeeded", value: undefined };
+  }
   return { status: "unknown" };
 }

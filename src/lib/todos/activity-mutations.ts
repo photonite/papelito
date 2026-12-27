@@ -5,6 +5,8 @@ import type { requireUser } from "@/lib/auth";
 import { isUncertainMutationStatus } from "@/lib/form-operations/mutation-outcome";
 import { isKind } from "./kinds";
 import { COMMENT_MAX, isBlank } from "./timeline";
+import { MENTION_MAX, mentionsIn, shownLength } from "@/lib/mentions";
+import { inviteMentioned, takeBack, type MentionInvite } from "./mention-invites";
 import type { OccurrenceState } from "./repeat";
 import { isCalendarDate, validateTodo } from "./validation";
 import type { Status } from "./view";
@@ -72,28 +74,45 @@ export async function occurrenceCardMutation(id: string, date: string, { supabas
 }
 
 function commentProblem(body: string, t: Translate): CommentResult | null {
-  const length = [...body.replace(/\r\n/g, "\n").trim()].length;
+  // A mention counts as one character.
+  const length = shownLength(body.replace(/\r\n/g, "\n").trim());
   if (isBlank(body)) return { error: t("writeSomethingFirst") };
   if (length > COMMENT_MAX) return { error: t("commentMax", { max: COMMENT_MAX }) };
+  if (mentionsIn(body).length > MENTION_MAX) return { error: t("tooManyMentions", { max: MENTION_MAX }) };
   return null;
 }
 
 export async function addCommentMutation(todoId: string, body: string, { supabase }: Actor, t: Translate): Promise<CommentResult> {
-  const invalid = commentProblem(body, t);
-  if (invalid) return invalid;
-  const { error, status } = await supabase.rpc("add_comment", { p_todo_id: todoId, p_body: body });
-  if (error) return { error: t("couldnTPostYourCommentPleaseTry"), ...(isUncertainMutationStatus(status) && { uncertain: true }) };
+  const invited = await inviteMentioned(supabase, todoId, body);
+  if (!invited) return { error: t("mentionNotAllowed") };
+  const invalid = commentProblem(invited.text, t);
+  if (invalid) { await takeBack(supabase, invited.invites); return invalid; }
+  const { error, status } = await supabase.rpc("add_comment", { p_todo_id: todoId, p_body: invited.text });
+  if (error) {
+    if (!isUncertainMutationStatus(status)) await takeBack(supabase, invited.invites);
+    return { error: error.code === "42501" ? t("mentionNotAllowed") : t("couldnTPostYourCommentPleaseTry"), ...(isUncertainMutationStatus(status) && { uncertain: true }) };
+  }
   revalidatePath("/", "layout");
-  return {};
+  return invited.invites.length ? { invites: invited.invites } : {};
 }
 
 export async function editCommentMutation(id: number, body: string, { supabase }: Actor, t: Translate): Promise<CommentResult> {
-  const invalid = commentProblem(body, t);
-  if (invalid) return invalid;
-  const { data, error, status } = await supabase.rpc("edit_comment", { p_id: id, p_body: body });
-  if (error || !data) return { error: t("couldnTSaveYourCommentPleaseTry"), ...(error && isUncertainMutationStatus(status) && { uncertain: true }) };
+  let invited = { text: body, invites: [] as MentionInvite[] };
+  if (body.includes("@[e:")) {
+    const { data: entry } = await supabase.from("todo_entries").select("todo_id").eq("id", id).maybeSingle();
+    const found = entry && await inviteMentioned(supabase, entry.todo_id, body);
+    if (!found) return { error: t("mentionNotAllowed") };
+    invited = found;
+  }
+  const invalid = commentProblem(invited.text, t);
+  if (invalid) { await takeBack(supabase, invited.invites); return invalid; }
+  const { data, error, status } = await supabase.rpc("edit_comment", { p_id: id, p_body: invited.text });
+  if (error || !data) {
+    if (!(error && isUncertainMutationStatus(status))) await takeBack(supabase, invited.invites);
+    return { error: error?.code === "42501" ? t("mentionNotAllowed") : t("couldnTSaveYourCommentPleaseTry"), ...(error && isUncertainMutationStatus(status) && { uncertain: true }) };
+  }
   revalidatePath("/", "layout");
-  return {};
+  return invited.invites.length ? { invites: invited.invites } : {};
 }
 
 export async function deleteCommentMutation(id: number, { supabase }: Actor, t: Translate): Promise<CommentResult> {
