@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
 import { FetchActivityProvider } from "@/components/saving/fetch-activity";
 import { Kalam, Lemonada } from "next/font/google";
@@ -8,7 +8,7 @@ import { OperationStatus } from "@/components/saving/operation-status";
 import { PendingNotesProvider } from "@/components/card/pending-notes";
 import { Tooltips } from "@/components/ui/tooltips";
 import "./globals.css";
-import { APP_NAME } from "@/lib/brand";
+import { APP_DESCRIPTION, APP_NAME } from "@/lib/brand";
 
 const kalam = Kalam({ weight: ["400", "700"], subsets: ["latin"], variable: "--font-kalam" });
 // Kalam has no Arabic letters. This one is played with for the same handwritten feel, loaded only when a page uses Arabic.
@@ -16,7 +16,15 @@ const arabicHand = Lemonada({ subsets: ["arabic"], variable: "--font-arabic-hand
 
 export const metadata: Metadata = {
   title: APP_NAME,
-  description: "Personal boards of sticky notes and todos, shared with the people you choose",
+  description: APP_DESCRIPTION,
+};
+
+// The browser bar and installed app's title bar follow the device's scheme, not the in-app color mode.
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ece6d8" }, // light --page in styles/theme.css
+    { media: "(prefers-color-scheme: dark)", color: "#1c1b19" }, // dark --page in styles/theme.css
+  ],
 };
 
 // Runs before first paint, so a chosen color mode never flashes.
