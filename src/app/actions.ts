@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
+import type { MentionInvite } from "@/lib/todos/mention-invites";
 import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
@@ -31,6 +32,8 @@ export type FormState = {
   values?: { title: string; description: string; dueDate: string; color?: string; paper?: string };
   /** Set when someone else changed the description first: what it says now. */
   conflict?: { version: number; description: string };
+  /** The invites the save's mentions made, whose emails wait for its toast. */
+  invites?: MentionInvite[];
 };
 
 export async function createTodo(_: FormState, form: FormData): Promise<FormState> {
@@ -193,7 +196,7 @@ export async function markAllNotificationsRead() {
   return markAllNotificationsReadMutation(await requireUser());
 }
 
-export type CommentResult = { error?: string; uncertain?: boolean };
+export type CommentResult = { error?: string; uncertain?: boolean; invites?: MentionInvite[] };
 
 /** Errors are returned rather than thrown, so the input can keep what was typed. */
 export async function addComment(todoId: string, body: string): Promise<CommentResult> {

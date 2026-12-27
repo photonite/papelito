@@ -54,7 +54,7 @@ export function DueDate({ card, compact = false, iconOnly = false }: { card: Due
     ? new Intl.DateTimeFormat(tag, { day: "numeric", month: "numeric", ...(day.slice(0, 4) !== today.slice(0, 4) && { year: "2-digit" }), timeZone: "UTC" }).format(new Date(`${day}T00:00:00Z`))
     : formatDueDate(day, tag);
   const full = `${formatDueDate(day, tag)}${time ? ` · ${time}` : ""}${own ? ` (${own})` : ""}`;
-  const text = <span className={iconOnly ? "sr-only" : undefined} data-tooltip={compact && !iconOnly ? full : undefined}>{shown}{time && <>{compact ? " " : " · "}{time}</>}{own && <span className={compact ? "sr-only" : "opacity-70"}> ({own})</span>}</span>;
+  const text = <span className={iconOnly ? "sr-only" : undefined} data-tooltip={compact && !iconOnly ? full : undefined}>{/* Isolated, so a numeric date keeps its order inside a line of the other direction. */}<bdi>{shown}</bdi>{time && <>{compact ? " " : " · "}{time}</>}{own && <span className={compact ? "sr-only" : "opacity-70"}> ({own})</span>}</span>;
   if (late)
     return <span data-testid="overdue" className="font-medium text-danger" data-tooltip={iconOnly ? full : undefined}>{repeats}<Icon e={compact ? "⚠️" : "📅"} />{" "}<span><span className={words}>{t("overdue")}</span>{text}</span></span>;
   // On the board 🔁 already marks a date, so 📅 is left out to save room.

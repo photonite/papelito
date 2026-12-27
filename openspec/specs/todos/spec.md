@@ -695,3 +695,14 @@ A card's time SHALL be shown converted to the viewer's own zone. When the viewer
 #### Scenario: Across midnight
 - **WHEN** a card is at 23:30 on 12 January in Madrid and is viewed from Asia/Tokyo
 - **THEN** it is shown on 13 January at 07:30, with 23:30 Madrid alongside
+
+### Requirement: Mentions in the description
+A todo's description SHALL be able to hold mentions of people and cards, as the `mentions` capability describes. Each mention SHALL count as one character toward the 2000-character limit, and a description SHALL hold at most 50 mentions.
+
+#### Scenario: Long description with mentions
+- **WHEN** a member saves a 1990-character description that includes 5 mentions
+- **THEN** it is saved
+
+#### Scenario: Too many mentions
+- **WHEN** a member saves a description with 51 mentions
+- **THEN** it is refused with a message saying there are too many mentions

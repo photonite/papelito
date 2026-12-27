@@ -10,8 +10,16 @@ import { assertSmallEnough, ExportTooLarge, loadDetails, loadTodos } from "./loa
 import { renderMarkdown } from "./markdown";
 import { parseOptions } from "./options";
 import type { ExportFile } from "./shape";
+import { mentionsIn } from "@/lib/mentions";
+import type { Todo } from "@/lib/todos/view";
 
 /** The language the person reads the app in: the one they chose, else the browser's. */
+/** The cards in an export whose description mentions someone or something. */
+const described = (todos: readonly Todo[], ids: readonly string[]) => {
+  const wanted = new Set(ids);
+  return todos.filter((t) => wanted.has(t.id) && mentionsIn(t.description).length).map((t) => t.id);
+};
+
 export function localeOf(request: Request): Locale {
   const chosen = request.headers.get("cookie")?.split(/;\s*/).find((c) => c.startsWith(`${LOCALE_COOKIE}=`))?.slice(LOCALE_COOKIE.length + 1);
   return isLocale(chosen) ? chosen : fromAcceptLanguage(request.headers.get("accept-language")) ?? DEFAULT_LOCALE;
@@ -61,7 +69,7 @@ export async function serveExport(request: Request, scope: "card" | "board" | "a
       if (!root) return refuse(404, "Not available");
       const ids = idsIn([root], childrenOf(todos), options.subcards);
       assertSmallEnough(ids);
-      const made = exportCard(todos, root.id, options, await loadDetails(supabase, ids, options), now, positions);
+      const made = exportCard(todos, root.id, options, await loadDetails(supabase, ids, options, { t: translatorFor(locale, "mentions"), described: described(todos, ids) }), now, positions);
       if (!made) return refuse(404, "Not available");
       file = made;
       title = root.title;
@@ -73,7 +81,7 @@ export async function serveExport(request: Request, scope: "card" | "board" | "a
       // A card on several boards is read once.
       const ids = [...new Set([...picked.boards, picked.unsorted].flatMap((p) => idsIn(p.roots, children, true)))];
       assertSmallEnough(ids);
-      file = exportEverything(picked, options, await loadDetails(supabase, ids, options), now);
+      file = exportEverything(picked, options, await loadDetails(supabase, ids, options, { t: translatorFor(locale, "mentions"), described: described(todos, ids) }), now);
       title = "";
       fallback = text("fallbackAll");
     } else {
@@ -82,7 +90,7 @@ export async function serveExport(request: Request, scope: "card" | "board" | "a
       if (!picked) return refuse(404, "Not available");
       const ids = idsIn(picked.roots, childrenOf(picked.todos, !options.shared), true);
       assertSmallEnough(ids);
-      file = exportBoardFile(picked.board, picked.roots, picked.todos, options, await loadDetails(supabase, ids, options), picked.positions, now);
+      file = exportBoardFile(picked.board, picked.roots, picked.todos, options, await loadDetails(supabase, ids, options, { t: translatorFor(locale, "mentions"), described: described(todos, ids) }), picked.positions, now);
       title = picked.board.name;
       fallback = text("fallbackBoard");
     }

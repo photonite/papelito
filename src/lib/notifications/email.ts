@@ -3,6 +3,7 @@ import { formatDueDate } from "@/lib/todos/order";
 import { describeNotification, type Notification } from "./copy";
 import { intlTag, translatorFor } from "@/i18n/translate";
 import { DEFAULT_LOCALE, type Locale } from "@/i18n/locales";
+import { mentionText, type Resolved } from "@/lib/mentions";
 
 /** What the todo looks like when the email is sent. */
 export type EmailDetails = {
@@ -14,6 +15,8 @@ export type EmailDetails = {
   subtasks?: { title: string; done: boolean }[];
   subtask_count?: number;
   comments?: { author: string; body: string }[];
+  /** What the mentions in the description and comments show the recipient. */
+  mentions?: Resolved;
 };
 
 type Input = Pick<Notification, "kind" | "actor_name" | "todo_title"> &
@@ -25,6 +28,7 @@ export function renderEmail(n: Input, appUrl: string, locale: Locale = DEFAULT_L
   const base = appUrl.replace(/\/+$/, "");
   const open = (label: string, id = n.todo_id, step?: string): Action => ({ label, url: `${base}/t/${id}${step ? `?do=${step}` : ""}` });
   const d = n.details ?? {};
+  const words = (text: string) => mentionText(text, d.mentions ?? {}, translatorFor(locale, "mentions"));
   const actor = userText(n.actor_name, 80);
 
   let headline = describeNotification({ ...n, actor_name: actor, actor_names: n.actor_names?.map((a) => userText(a, 80)), todo_title: userText(n.todo_title, 120) }, notice);
@@ -51,6 +55,7 @@ export function renderEmail(n: Input, appUrl: string, locale: Locale = DEFAULT_L
       secondary = open(t("markDone"), n.todo_id, "done");
       break;
     case "commented":
+    case "mentioned":
       main = open(t("reply"), n.todo_id, "reply");
       break;
     case "invite_declined":
@@ -70,11 +75,11 @@ export function renderEmail(n: Input, appUrl: string, locale: Locale = DEFAULT_L
         ...(d.parent ? [t("partOf", { title: userText(d.parent.title, 120) })] : []),
         ...(d.due_date ? [t("due", { date: formatDueDate(d.due_date, intlTag(locale)) })] : []),
       ],
-      description: d.description ? userText(d.description, 400) : undefined,
+      description: d.description ? userText(words(d.description), 400) : undefined,
       subtasks,
       moreSubtasks: Math.max(0, (d.subtask_count ?? 0) - subtasks.length),
       moreText: t("more", { count: Math.max(0, (d.subtask_count ?? 0) - subtasks.length) }),
-      comments: (d.comments ?? []).map((c) => ({ author: userText(c.author, 80), body: userText(c.body, 280) })),
+      comments: (d.comments ?? []).map((c) => ({ author: userText(c.author, 80), body: userText(words(c.body), 280) })),
     },
     main,
     secondary,

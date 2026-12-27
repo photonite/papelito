@@ -20,6 +20,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { iconButton, smallIconButton } from "@/components/ui/buttons";
 import { SendGlyph } from "@/components/ui/glyphs";
 import { Rich } from "@/components/ui/rich";
+import { MentionPicker, useMentionText } from "./mention-picker";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { RESET_TODO } from "./close-todo";
 import { useTodoComposerSave } from "./use-todo-composer-save";
@@ -102,7 +103,7 @@ export function Event({ row, userId, avatar, subjectAvatar, invitee }: { row: Ac
   const line = (
     <>
       <span>{Children.map(parts, (part) => typeof part === "string" ? <Rich text={part} /> : part)}</span>{" "}
-      <bdi><time className="ms-1 opacity-75" dateTime={row.created_at} suppressHydrationWarning>{when(row.created_at, intlTag(locale))}</time></bdi>
+      <time className="ms-1 inline-block opacity-75" dateTime={row.created_at} suppressHydrationWarning>{when(row.created_at, intlTag(locale))}</time>
     </>
   );
   return (
@@ -141,15 +142,17 @@ function Comment({ comment, userId, owner, avatar, editing, onEditing }: { comme
   const deletePending = action.pending(`delete:${comment.id}`);
   const pending = editPending || deletePending;
   const mine = comment.author_id === userId;
-  useUnsaved(() => editing && !editPending && draft !== comment.body);
+  const mention = useMentionText();
+  useUnsaved(() => editing && !editPending && mention.store(draft) !== comment.body);
 
   const save = () => {
-    if (!pending && !isBlank(draft)) action.run({
+    const body = mention.store(draft);
+    if (!pending && !isBlank(body)) action.run({
       key: `edit:${comment.id}`,
       label: t("editComment"),
       path: `/api/form-saves/comments/${comment.id}/edit`,
-      fields: { body: draft },
-      snapshot: { kind: "comment-edit", comment: String(comment.id), body: draft },
+      fields: { body },
+      snapshot: { kind: "comment-edit", comment: String(comment.id), body },
       rejected: c("tryAgain"),
       onSuccess: () => onEditing(false),
     });
@@ -179,6 +182,7 @@ function Comment({ comment, userId, owner, avatar, editing, onEditing }: { comme
             />
             <EmojiPicker input={input} onChange={setDraft} />
             </div>
+            <MentionPicker input={input} picks={mention.picks} onChange={setDraft} />
             <div className={`flex -space-x-2 ${mine ? "justify-end rtl:justify-start" : ""}`}>
               <button type="button" className={smallIconButton} disabled={pending || isBlank(draft)} aria-label={t("save")} data-tooltip={t("save")} onClick={save}>
                 <Icon e="✅" />
@@ -196,14 +200,14 @@ function Comment({ comment, userId, owner, avatar, editing, onEditing }: { comme
         <div className={`flex min-h-6 items-center gap-1 ${mine ? "flex-row-reverse rtl:flex-row" : ""}`}>
           <p className={`min-w-0 text-[11px] leading-4 break-words`}>
             <span className="font-medium"><Rich text={mine ? t("you") : comment.author_name} /></span>
-            <time className="note-muted ms-2" dateTime={comment.created_at} suppressHydrationWarning>{when(comment.created_at, tag)}</time>
+            <time className="note-muted ms-2 inline-block" dateTime={comment.created_at} suppressHydrationWarning>{when(comment.created_at, tag)}</time>
             {comment.edited_at && <span className="note-muted ms-1">{t("edited")}</span>}
           </p>
           {mode === "view" && (mine || owner) && (
             // With a mouse they wait until you reach for the comment. A touch screen has no hover, so there they stay.
             <span data-testid="comment-actions" className="-my-1.5 flex -space-x-2 motion-safe:transition-opacity pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:group-focus-within:opacity-100">
               {mine && (
-                <button type="button" className={smallIconButton} aria-label={t("editComment")} data-tooltip={t("edit")} onClick={() => { setDraft(comment.body); action.clearError(); onEditing(true); }}>
+                <button type="button" className={smallIconButton} aria-label={t("editComment")} data-tooltip={t("edit")} onClick={() => { setDraft(mention.edit(comment.body)); action.clearError(); onEditing(true); }}>
                   <Icon e="✏️" />
                 </button>
               )}
@@ -266,7 +270,9 @@ function Composer({ todoId, hidden, onPosted }: { todoId: string; hidden: boolea
   const attachmentPending = operations.some((operation) => operation.scope === `todo:${todoId}:attachment`
     && (operation.status === "pending" || operation.status === "unknown"));
   useUnsaved(() => !pending && !isBlank(text));
-  const send = () => { if (!pending && !isBlank(text)) composer.send(text, adding ?? "comment"); };
+  // Mentions are for comments: a sub-card's title is plain text.
+  const mention = useMentionText();
+  const send = () => { if (!pending && !isBlank(text)) composer.send(adding ? text : mention.store(text), adding ?? "comment"); };
 
   const change = (value: string) => {
     setText(value);
@@ -321,6 +327,7 @@ function Composer({ todoId, hidden, onPosted }: { todoId: string; hidden: boolea
         </button>
       </div>
       )}
+      {!attaching && !subtask && <MentionPicker input={input} picks={mention.picks} onChange={change} />}
       {pending && <p role="status" className="mt-1 text-xs">{operationsText(composer.uncertain ? "unknown" : "pending")}</p>}
       {composer.error && <p role="alert" className="mt-1 text-xs text-danger">{composer.error}</p>}
     </div>

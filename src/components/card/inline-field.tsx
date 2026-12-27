@@ -2,9 +2,10 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { EmojiPicker } from "./emoji-picker";
+import { MentionPicker, useMentionText } from "./mention-picker";
 
 type Look = React.CSSProperties;
-type Opened = { look: Look; caret: number | null };
+type Opened = { look: Look; caret: number | null; text: string };
 
 /** Where in `host`'s text a click landed, so the caret can start there. */
 function caretAt(host: HTMLElement, x: number, y: number): number | null {
@@ -29,10 +30,12 @@ function caretAt(host: HTMLElement, x: number, y: number): number | null {
  * replaces, with the caret where it was selected. Leaving it (or Enter, for a single line) hands the new text to `onCommit`,
  * and Escape puts back what it held. Text nobody can edit is just shown.
  */
-export function InlineText({ value, editable, multiline = false, label, placeholder, startEditing = false, typed, onCommit, onEditing, className, children }: {
+export function InlineText({ value, editable, multiline = false, mentions = false, label, placeholder, startEditing = false, typed, onCommit, onEditing, className, children }: {
   value: string;
   editable: boolean;
   multiline?: boolean;
+  /** `@` and `#` mention people and cards; `value` and what `onCommit` gets are the stored text. */
+  mentions?: boolean;
   label: string;
   placeholder?: string;
   /** Opens already editing, with `typed` in the field: a save that failed gives the text back this way. */
@@ -45,7 +48,9 @@ export function InlineText({ value, editable, multiline = false, label, placehol
   className: string;
   children: React.ReactNode;
 }) {
-  const [opened, setOpened] = useState<Opened | null>(startEditing ? { look: {}, caret: null } : null);
+  const mention = useMentionText();
+  const inField = (stored: string) => (mentions ? mention.edit(stored) : stored);
+  const [opened, setOpened] = useState<Opened | null>(() => (startEditing ? { look: {}, caret: null, text: inField(typed ?? value) } : null));
   const cancelled = useRef(false);
   // Whether the screen has been told this field is being typed in: it is for a field that opens by itself too, and ends with the field.
   const counted = useRef(false);
@@ -89,13 +94,14 @@ export function InlineText({ value, editable, multiline = false, label, placehol
       textDecorationLine: style.textDecorationLine, padding: style.padding, color: style.color,
     } : {};
     const caret = host.current && x !== null && y !== null && value ? caretAt(host.current, x, y) : 0;
-    setOpened({ look, caret });
+    setOpened({ look, caret, text: inField(value) });
     count(true);
   }
   function finish(text: string) {
     setOpened(null);
     count(false);
-    const next = multiline ? text : text.replace(/\s*\n\s*/g, " ");
+    const stored = mentions ? mention.store(text) : text;
+    const next = multiline ? stored : stored.replace(/\s*\n\s*/g, " ");
     if (!cancelled.current && next !== value) onCommit(next);
   }
 
@@ -121,7 +127,7 @@ export function InlineText({ value, editable, multiline = false, label, placehol
         rows={1}
         aria-label={label}
         placeholder={placeholder}
-        defaultValue={typed ?? value}
+        defaultValue={opened.text}
         // The look of the text it replaces: no border, background or ring, and the same lines.
         style={opened.look}
         className="m-0 block w-full min-w-0 resize-none appearance-none overflow-hidden whitespace-pre-wrap break-words border-0 bg-transparent outline-none placeholder:opacity-60"
@@ -131,6 +137,7 @@ export function InlineText({ value, editable, multiline = false, label, placehol
           if (e.key === "Enter" && !multiline && !e.nativeEvent.isComposing) { e.preventDefault(); e.currentTarget.blur(); }
         }}
       />
+      {mentions && <MentionPicker input={field} picks={mention.picks} onChange={(next) => { if (field.current) { field.current.value = next; fit(); } }} />}
       {/* On the last line, in the gutter after the text, so it covers nothing. Pressing it must not take the focus from the field. */}
       <div className="absolute bottom-0 end-0 [&>button]:!size-9" onMouseDown={(e) => e.preventDefault()}>
         <EmojiPicker input={field} onChange={(next) => { if (field.current) { field.current.value = next; fit(); } }} />

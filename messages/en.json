@@ -522,7 +522,8 @@
     "quietHint": "When someone joins or finishes something, it shows up here.",
     "today": "Today",
     "earlier": "Earlier",
-    "dismiss": "Dismiss"
+    "dismiss": "Dismiss",
+    "mentioned": "{actor} mentioned you in “{title}”"
   },
   "email": {
     "openTodo": "Open card",
@@ -809,7 +810,9 @@
     "repeatEndsBeforeStart": "The repeat can't end before its first date.",
     "dueTime": "Enter a valid time.",
     "timeNeedsDate": "Give it a date before giving it a time.",
-    "timeZone": "Choose a time zone."
+    "timeZone": "Choose a time zone.",
+    "tooManyMentions": "That’s too many mentions: {max} at most.",
+    "mentionNotAllowed": "Someone you mentioned can’t be mentioned here."
   },
   "boards": {
     "label": "Boards",
@@ -1110,5 +1113,18 @@
     "write": "Write in this date",
     "open": "Open this date",
     "kept": "Kept:"
+  },
+  "mentions": {
+    "invitedPerson": "invited person",
+    "someone": "someone",
+    "privateCard": "private card",
+    "deletedCard": "deleted card",
+    "people": "People to mention",
+    "cards": "Cards to mention",
+    "noPeople": "No one matches",
+    "noCards": "No cards match",
+    "sharedWith": "Shared with {names}",
+    "person": "Mention of {name}",
+    "card": "Link to the card {title}"
   }
 }

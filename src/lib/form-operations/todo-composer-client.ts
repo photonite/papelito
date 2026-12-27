@@ -1,6 +1,7 @@
 import { isBoardId } from "@/lib/todos/boards";
 import { postTrackedSave } from "./client-request";
 import type { RecoverySnapshot, SaveOutcome } from "./operation-owner";
+import { announceMentionInvites } from "@/components/card/mention-invite-toast";
 
 export type TodoComposerDraft = {
   kind: "todo-composer";
@@ -33,5 +34,6 @@ export async function saveTodoComposer(
   const result: unknown = await response.json();
   if (!result || typeof result !== "object" || Array.isArray(result)) return { status: "unknown" };
   if ("error" in result) return typeof result.error === "string" ? { status: "failed", error: result.error } : { status: "unknown" };
+  announceMentionInvites(result);
   return { status: "succeeded", value: undefined };
 }

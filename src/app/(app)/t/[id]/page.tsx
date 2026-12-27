@@ -13,6 +13,8 @@ import { TodoScreen } from "@/components/card/todo-screen";
 import { boardOf, buildBoards, buildPlacements, buildSharedBoards, isBoardId, placesOf, UNSORTED } from "@/lib/todos/boards";
 import { getTranslations } from "next-intl/server";
 import { Icon } from "@/components/ui/icon";
+import { MentionsProvider } from "@/components/ui/mention";
+import { loadMentions } from "@/lib/mentions-load";
 
 import { useTranslations } from "next-intl";
 
@@ -106,7 +108,20 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
     ...(viewed.shareOrder && { pinned: card.shared_pinned }),
     ...(viewed.shareStyling && { frame: (card.shared_frame as typeof todo.frame) ?? null, size: (card.shared_size as typeof todo.size) ?? null }),
   } : todo;
-  return <TodoScreen key={id} boards={boards} boardId={boardId} placeIds={placeIds} sharedIds={sharedIds} viewingBoard={viewingBoard} deletableIds={deletable.data ?? []} todo={shown} parent={parent ? { id: parent.id, title: parent.title } : null} subtasks={subtasks} kept={kept} below={countBelow(todos, todo.id)} activity={rows} activityInvitees={invitees.data ?? []} comments={comments.data as CommentRow[]} avatars={people} suggestions={contacts.data} user={{ id: user.id, email: user.email ?? "" }} />;
+  const mentions = await loadMentions(supabase, [
+    ...[todo, ...children].map((t) => ({ id: t.id, text: t.description })),
+    ...(comments.data as CommentRow[]).map((c) => ({ id: todo.id, text: c.body })),
+    ...rows.flatMap((r) => [{ id: todo.id, text: r.previous }, { id: todo.id, text: r.next }]),
+  ]);
+  // Whom and what can be mentioned here: the people on the card, the cards this person can open, and for the owner their remembered addresses.
+  const candidates = {
+    people: todo.people,
+    cards: todos.filter((t) => !t.occurrenceDate && t.id !== todo.id).map(({ id, title, color }) => ({ id, title, color })),
+    addresses: todo.role === "owner" ? contacts.data : null,
+    writerId: user.id,
+    userEmail: user.email ?? "",
+  };
+  return <MentionsProvider value={mentions} candidates={candidates}><TodoScreen key={id} boards={boards} boardId={boardId} placeIds={placeIds} sharedIds={sharedIds} viewingBoard={viewingBoard} deletableIds={deletable.data ?? []} todo={shown} parent={parent ? { id: parent.id, title: parent.title } : null} subtasks={subtasks} kept={kept} below={countBelow(todos, todo.id)} activity={rows} activityInvitees={invitees.data ?? []} comments={comments.data as CommentRow[]} avatars={people} suggestions={contacts.data} user={{ id: user.id, email: user.email ?? "" }} /></MentionsProvider>;
 }
 
 export default function TodoPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ board?: string; in?: string }> }) {
