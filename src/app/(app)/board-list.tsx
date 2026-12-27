@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { ViewTransition } from "react";
@@ -36,7 +37,7 @@ import { TodoNote } from "@/components/card/todo-row";
 import { BoardSelectionProvider, SelectionBar, SelectToggle } from "@/components/board/board-selection";
 
 /** The list of notes on one board: `null` is the default board. */
-export async function BoardList({ board }: { board: string | null }) {
+export async function BoardList({ board, fromPush = false }: { board: string | null; fromPush?: boolean }) {
   const t = await getTranslations("board");
   const tb = await getTranslations("boards");
   const { supabase, user } = await requireUser();
@@ -74,6 +75,8 @@ export async function BoardList({ board }: { board: string | null }) {
   const current = boards.find((b) => b.id === board);
   // An address that is not one of the person's boards stays at the URL and reports that it is unavailable.
   if (board !== null && ((board !== UNSORTED && !isBoardId(board)) || !current)) {
+    // A push about a board that has since gone opens the notifications instead.
+    if (fromPush) redirect("/?notifications");
     const unavailable = await getTranslations("notAvailable");
     return (
       <div data-testid="not-available-board" className="note-lift m-auto flex w-full max-w-sm flex-col items-center gap-3 px-6 py-16 text-center lg:rounded-2xl lg:bg-surface lg:py-10">

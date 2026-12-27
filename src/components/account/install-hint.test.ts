@@ -15,3 +15,10 @@ test("not on a computer, not once seen, not when installed, not before the brows
   expect(hintFor("installed", true, false)).toBe(false);
   expect(hintFor(null, true, false)).toBe(false);
 });
+
+test("on an iPhone or iPad the hint says installing brings notifications", async () => {
+  const { hintMessage } = await import("./install-hint");
+  expect(hintMessage(false, true)).toBe("hintIos");
+  expect(hintMessage(false, false)).toBe("hintHow");
+  expect(hintMessage(true, false)).toBe("hint");
+});

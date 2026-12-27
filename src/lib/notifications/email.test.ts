@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { describeNotification, type NotificationKind } from "./copy";
-import { renderEmail } from "./email";
+import { renderEmail, renderGroupedEmail } from "./email";
 import { translatorFor } from "@/i18n/translate";
 
 const kinds: [NotificationKind, string][] = [
@@ -138,4 +138,44 @@ test("a mention email writes mentions out as the recipient sees them, and never 
   expect(mail.text).toContain("private card");
   expect(mail.text + mail.html).not.toContain(U);
   expect(mail.text + mail.html).not.toContain(C);
+});
+
+describe("grouped email", () => {
+  const n = (id: number, kind: NotificationKind, todo: string, actor = "Sam", extra = {}) => ({ id, kind, actor_name: actor, todo_id: todo, todo_title: `card ${todo}`, ...extra });
+
+  test("one notification looks exactly as when sent alone", () => {
+    const one = n(1, "done_by_recipient", "t1");
+    expect(renderGroupedEmail([one], "http://app")).toEqual(renderEmail(one, "http://app"));
+  });
+
+  test("the same thing by the same person on several cards is one line, a link per card, and no Reopen", () => {
+    const mail = renderGroupedEmail(
+      [n(1, "done_by_recipient", "t1"), n(2, "done_by_recipient", "t2"), n(3, "done_by_recipient", "t3"), n(4, "mentioned", "t2", "Mia", { details: { comments: [{ author: "Mia", body: "can you check?" }] } })],
+      "http://app",
+    );
+    expect(mail.subject).toBe("Mia and Sam: 4 updates in Papelito");
+    expect(mail.text.match(/Sam finished/g)).toHaveLength(1);
+    expect(mail.text).toContain("and on 2 more cards");
+    for (const t of ["t1", "t2", "t3"]) expect(mail.html).toContain(`http://app/t/${t}"`);
+    expect(mail.html).not.toContain("?do=reopen");
+    expect(mail.text).toContain("can you check?");
+    // newest first: Mia's mention comes before Sam's line
+    expect(mail.text.indexOf("Mia mentioned")).toBeLessThan(mail.text.indexOf("Sam finished"));
+  });
+
+  test("several things on one card share its note", () => {
+    const mail = renderGroupedEmail([n(1, "done_by_recipient", "t1"), n(2, "commented", "t1", "Mia", { comment_count: 3, actor_names: ["Mia"] })], "http://app");
+    expect(mail.text.match(/\[x\]|\[ \] card t1/g)).toHaveLength(1);
+    expect(mail.text).toContain("Mia left 3 comments");
+  });
+
+  test("an unsubscribe link goes under the footer", () => {
+    const mail = renderGroupedEmail([n(1, "done_by_recipient", "t1"), n(2, "done_by_recipient", "t2")], "http://app", "en", "http://app/unsubscribe?x");
+    expect(mail.text).toContain("Stop emails like this: http://app/unsubscribe?x");
+    expect(renderEmail(n(1, "assigned", "t1"), "http://app", "en", "http://app/unsubscribe?y").html).toContain("http://app/unsubscribe?y");
+  });
+
+  test("keeps line breaks out of the subject", () => {
+    expect(renderGroupedEmail([n(1, "done_by_recipient", "t1", "a\r\nBcc: x"), n(2, "done_by_recipient", "t2")], "http://x").subject).not.toMatch(/[\r\n]/);
+  });
 });

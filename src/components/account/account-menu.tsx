@@ -15,10 +15,15 @@ import { ExportButton } from "@/components/transfer/export-panel";
 import { ImportButton } from "@/components/transfer/import-panel";
 import { AccountTransitionForm } from "./account-transition-form";
 import { InstallRow } from "./install-row";
+import { OPEN_NOTIFICATION_SETTINGS } from "./notifications-bell";
+import { menuRow } from "@/components/ui/class-names";
+import { currentSubscription } from "@/lib/push-client";
+import * as HeaderArt from "@/components/art/header";
 import * as LineArt from "@/components/art/line";
 
 export function AccountMenu({ name, email, avatar }: { name: string; email: string; avatar: string | null }) {
   const t = useTranslations("account");
+  const n = useTranslations("notificationSettings");
   const menu = useRef<HTMLDivElement>(null);
   // A press outside closes the menu and does nothing else: the click that follows it is swallowed.
   useEffect(() => {
@@ -56,12 +61,24 @@ export function AccountMenu({ name, email, avatar }: { name: string; email: stri
         <ExportButton scope="all" id={null} panel="export-all" row from={{ menu: "account-menu", anchor: "--account-menu" }} />
         <ImportButton panel="import-account" row from={{ menu: "account-menu", anchor: "--account-menu" }} />
         <InstallRow />
+        <button type="button" data-testid="notification-settings-row" className={menuRow}
+          onClick={() => { menu.current?.hidePopover(); window.dispatchEvent(new Event(OPEN_NOTIFICATION_SETTINGS)); }}>
+          <HeaderArt.Bell className="size-5" />
+          {n("open")}
+        </button>
         <div className="my-1 border-t border-dashed border-current/20" />
         <AccountTransitionForm
           action={signOut}
           transition="sign-out"
           className="flex min-h-11 w-full items-center gap-2.5 rounded-lg px-3 text-start hover:bg-foreground/[0.07]"
           onSuccess={() => { forgetDriveAccess(); clearFilters(); }}
+          fields={async (): Promise<Record<string, string>> => {
+            // Pushes stop here: the browser lets go of the subscription, and the server forgets it.
+            const sub = await currentSubscription();
+            if (!sub) return {};
+            await sub.unsubscribe().catch(() => {});
+            return { endpoint: sub.endpoint };
+          }}
         >
             <LineArt.LeaveGlyph className="size-5" />
             {t("signOut")}

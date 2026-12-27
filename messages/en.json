@@ -523,7 +523,8 @@
     "today": "Today",
     "earlier": "Earlier",
     "dismiss": "Dismiss",
-    "mentioned": "{actor} mentioned you in “{title}”"
+    "mentioned": "{actor} mentioned you in “{title}”",
+    "pushSummary": "{count} updates from {who}"
   },
   "email": {
     "openTodo": "Open card",
@@ -555,7 +556,11 @@
     "accept": "Accept",
     "join": "Join {first}",
     "decline": "Decline",
-    "ignore": "If you weren't expecting this, you can ignore it."
+    "ignore": "If you weren't expecting this, you can ignore it.",
+    "groupSubject": "{who}: {count} updates in {app}",
+    "foldedMore": "{count, plural, one {and on # more card} other {and on # more cards}}",
+    "openApp": "Open {app}",
+    "unsubscribe": "Stop emails like this"
   },
   "boardInvite": {
     "loadFail": "Couldn't load the board invitation.",
@@ -1148,6 +1153,47 @@
     "ios3": "Tap Add, and {app} appears on your home screen.",
     "desktop": "Computer",
     "desktop1": "Open {app} in Chrome or Edge.",
-    "desktop2": "Choose the install icon at the end of the address bar, or Install {app} in the browser menu."
+    "desktop2": "Choose the install icon at the end of the address bar, or Install {app} in the browser menu.",
+    "hintIos": "Put {app} on your home screen to get notifications on this phone. <link>How</link>"
+  },
+  "notificationSettings": {
+    "title": "Notifications",
+    "open": "Notification settings",
+    "push": "Push",
+    "email": "Email",
+    "toggle": "{channel} for {category}",
+    "for_you": "For you",
+    "for_youHint": "Mentions, and cards given to you",
+    "comments": "Comments",
+    "commentsHint": "Comments on your cards",
+    "progress": "Progress",
+    "progressHint": "Started, done, reopened, subtasks and files. Emails only for done and reopened.",
+    "people": "People",
+    "peopleHint": "Joins, leaves and declined invites. Emails only for declined invites.",
+    "invitations": "Invitations",
+    "invitationsHint": "Invites to boards and cards. Their email comes from whoever invites you.",
+    "emailFixed": "Sent by whoever invites you",
+    "inAppAlways": "Everything always shows under the bell.",
+    "device": "This device",
+    "deviceOn": "Push is on for this device",
+    "turnOn": "Turn on",
+    "turnOff": "Turn off",
+    "blocked": "Notifications are blocked for {app} in this browser's settings.",
+    "iosInstall": "On iPhone and iPad, pushes work once {app} is on your home screen.",
+    "installLink": "How to install",
+    "unsupported": "This browser can't show pushes.",
+    "noDevice": "Pushes need a device with push turned on.",
+    "back": "Back to notifications"
+  },
+  "unsubscribe": {
+    "metaTitle": "Unsubscribe",
+    "title": "Stop these emails?",
+    "hint": "You'll still see everything under the bell in {app}.",
+    "confirm": "Stop emails",
+    "doneTitle": "Done",
+    "doneHint": "You won't get these emails anymore. You can turn them back on in your notification settings.",
+    "badTitle": "This link doesn't work",
+    "badHint": "It may have been cut short. Open your notification settings to choose what we email you.",
+    "settings": "Notification settings"
   }
 }
