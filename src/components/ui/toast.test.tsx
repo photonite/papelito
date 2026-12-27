@@ -25,6 +25,12 @@ test("a toast that offers Undo has its button", () => {
   expect(html).toContain(">undo<");
 });
 
+test("the action can carry its own label instead of Undo", () => {
+  const html = renderToStaticMarkup(<Toast {...base} message={{}} undo={() => {}} action="Install">Put it on your home screen</Toast>);
+  expect(html).toContain(">Install<");
+  expect(html).not.toContain(">undo<");
+});
+
 test("nothing to say shows nothing", () => {
   expect(renderToStaticMarkup(<Toast {...base} message={null}>Deleted “Taxes”.</Toast>)).toBe("");
 });

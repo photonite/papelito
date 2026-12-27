@@ -36,3 +36,4 @@ export { AllBoardsGlyph } from "@/components/glyph/all-boards";
 export { OneBoardGlyph } from "@/components/glyph/one-board";
 export { ExportGlyph, ImportGlyph } from "@/components/glyph/tray";
 export { MoreGlyph } from "@/components/glyph/more";
+export { InstallGlyph } from "@/components/glyph/install";

@@ -9,6 +9,7 @@ import { PendingNotesProvider } from "@/components/card/pending-notes";
 import { Tooltips } from "@/components/ui/tooltips";
 import "./globals.css";
 import { APP_DESCRIPTION, APP_NAME } from "@/lib/brand";
+import { installScript } from "@/lib/install-script";
 
 const kalam = Kalam({ weight: ["400", "700"], subsets: ["latin"], variable: "--font-kalam" });
 // Kalam has no Arabic letters. This one is played with for the same handwritten feel, loaded only when a page uses Arabic.
@@ -38,6 +39,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         <script dangerouslySetInnerHTML={{ __html: languageScript }} />
+        <script dangerouslySetInnerHTML={{ __html: installScript }} />
       </head>
       <body className="antialiased">
         <Suspense>

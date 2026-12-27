@@ -7,6 +7,8 @@ import { Footer } from "@/components/ui/footer";
 import { GoogleButton } from "./google-button";
 import { Intro } from "./intro";
 import { Wordmark } from "@/components/ui/wordmark";
+import Link from "next/link";
+import { InstallGlyph } from "@/components/ui/glyphs";
 
 type Params = Promise<{ error?: string; next?: string }>;
 
@@ -28,6 +30,7 @@ async function SignIn({ searchParams }: { searchParams: Params }) {
 
 export default function LoginPage({ searchParams }: { searchParams: Params }) {
   const t = useTranslations("login");
+  const install = useTranslations("install");
   const dir = directionOf(useLocale());
   return (
     <main dir={dir} className="mx-auto flex min-h-dvh w-full max-w-4xl flex-col items-center gap-10 px-4 pt-16 text-center">
@@ -36,6 +39,11 @@ export default function LoginPage({ searchParams }: { searchParams: Params }) {
         <Suspense>
           <SignIn searchParams={searchParams} />
         </Suspense>
+        {/* Nothing to install inside the installed app. */}
+        <Link href="/install" data-testid="landing-install" className="flex min-h-11 items-center justify-center gap-2 text-sm underline [@media(display-mode:standalone)]:hidden">
+          <InstallGlyph />
+          {install("title")}
+        </Link>
       </div>
       <Intro />
       <p className="max-w-md text-xs">

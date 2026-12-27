@@ -1,0 +1,2 @@
+/** Run in <head> before anything else: Chrome can fire the event before React loads. Also stops Chrome's own mini-infobar. Read by src/lib/install.ts. */
+export const installScript = `addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.__installPrompt=e;dispatchEvent(new Event("installchange"))});addEventListener("appinstalled",function(){window.__installPrompt=null;dispatchEvent(new Event("installchange"))})`;

@@ -1126,5 +1126,28 @@
     "sharedWith": "Shared with {names}",
     "person": "Mention of {name}",
     "card": "Link to the card {title}"
+  },
+  "install": {
+    "menu": "Install app",
+    "hint": "Put {app} on your home screen",
+    "hintHow": "Put {app} on your home screen. <link>How</link>",
+    "hintInstall": "Install",
+    "metaTitle": "Install {app}",
+    "metaDescription": "Put {app} on your phone or computer, and open your boards like any other app.",
+    "title": "Put {app} on your phone",
+    "intro": "{app} installs like an app: an icon on your home screen, and your boards in their own window. Nothing to download from a store.",
+    "button": "Install {app}",
+    "installed": "{app} is installed on this device.",
+    "android": "Android",
+    "android1": "Open {app} in Chrome.",
+    "android2": "Open the browser menu (⋮) and choose Install app or Add to home screen.",
+    "android3": "Confirm, and {app} appears on your home screen.",
+    "ios": "iPhone and iPad",
+    "ios1": "Open {app} in Safari.",
+    "ios2": "Tap Share (the square with an arrow), then Add to Home Screen.",
+    "ios3": "Tap Add, and {app} appears on your home screen.",
+    "desktop": "Computer",
+    "desktop1": "Open {app} in Chrome or Edge.",
+    "desktop2": "Choose the install icon at the end of the address bar, or Install {app} in the browser menu."
   }
 }

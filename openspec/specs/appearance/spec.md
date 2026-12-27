@@ -97,7 +97,7 @@ The board SHALL have a subtle patterned background in both modes. The pattern MU
 - **THEN** a faint dot grid is visible behind the notes and the header's text is as legible as before
 
 ### Requirement: Profile menu
-The profile menu SHALL show the user's photo, name and email address, a choice between System, Light and Dark as icons, and a way to sign out. It SHALL open as a sheet from the bottom on a small screen and next to its control otherwise.
+The profile menu SHALL show the user's photo, name and email address, a choice between System, Light and Dark as icons, "Install app" outside the installed app as the `installable-app` capability defines, and a way to sign out. It SHALL open as a sheet from the bottom on a small screen and next to its control otherwise.
 
 #### Scenario: Choosing a mode
 - **WHEN** a user opens the menu and selects the moon

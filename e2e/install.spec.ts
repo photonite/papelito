@@ -1,0 +1,126 @@
+import { randomUUID } from "node:crypto";
+import { createClient } from "@supabase/supabase-js";
+import { devices, expect, test, type Browser, type BrowserContextOptions, type Page } from "@playwright/test";
+import { localSessionCookies } from "./local-session";
+
+test.use({ actionTimeout: 20_000 });
+
+/** Stands in for Chrome's install event, so the dialog path can be checked anywhere. Records when the page opens it. */
+async function offerInstall(page: Page) {
+  await page.evaluate(() => {
+    const event = Object.assign(new Event("beforeinstallprompt", { cancelable: true }), {
+      prompt: () => { (window as unknown as { prompted: number }).prompted = ((window as unknown as { prompted?: number }).prompted ?? 0) + 1; return Promise.resolve(); },
+    });
+    dispatchEvent(event);
+  });
+}
+const prompted = (page: Page) => page.evaluate(() => (window as unknown as { prompted?: number }).prompted ?? 0);
+
+test("the install page is public, shareable and in the visitor's language", async ({ browser, baseURL }) => {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  const response = await page.goto("/install");
+  expect(response?.status()).toBe(200);
+  expect(page.url()).toBe(`${baseURL}/install`);
+  await expect(page).toHaveTitle(/Install Papelito/);
+  for (const device of ["android", "ios", "desktop"]) await expect(page.getByTestId(`install-${device}`)).toBeVisible();
+  await expect(page.getByTestId("install-ios")).toContainText("Add to Home Screen");
+  await expect(page.locator("footer")).toContainText("Privacy");
+
+  await offerInstall(page);
+  await page.getByTestId("install-button").click();
+  expect(await prompted(page)).toBe(1);
+  // Each offer works once: after it is used, the page falls back to the written steps.
+  await expect(page.getByTestId("install-button")).toHaveCount(0);
+
+  await context.addCookies([{ name: "locale", value: "es", url: baseURL! }]);
+  await page.goto("/install");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Poné Papelito en tu teléfono");
+  await context.close();
+});
+
+test("the sign-in page and the footer link to the install page, except in the installed app", async ({ browser }) => {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await page.goto("/login");
+  await page.getByTestId("landing-install").click();
+  await expect(page).toHaveURL(/\/install$/);
+  await page.goto("/privacy");
+  await page.getByTestId("footer-install").click();
+  await expect(page).toHaveURL(/\/install$/);
+
+  // As the installed app sees it.
+  const cdp = await context.newCDPSession(page);
+  await cdp.send("Emulation.setEmulatedMedia", { features: [{ name: "display-mode", value: "standalone" }] });
+  await page.goto("/login");
+  await expect(page.getByTestId("landing-install")).toBeHidden();
+  await expect(page.getByTestId("footer-install")).toBeHidden();
+  await context.close();
+});
+
+test.describe("signed in", () => {
+  test.skip(process.env.RUN_LOCAL_BOARD_E2E !== "1", "Requires explicitly enabled local Supabase test users.");
+
+  async function withLocalUser(browser: Browser, baseURL: string | undefined, options: BrowserContextOptions, run: (page: Page) => Promise<void>) {
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const publicKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+    const secret = process.env.SUPABASE_SECRET_KEY;
+    if (!url || !publicKey || !secret || !["127.0.0.1", "localhost"].includes(new URL(url).hostname)) {
+      throw new Error("A local Supabase URL and keys are required.");
+    }
+    if (!baseURL) throw new Error("Playwright's baseURL is required.");
+    const admin = createClient(url, secret, { auth: { autoRefreshToken: false, persistSession: false } });
+    const email = `install-${randomUUID().slice(0, 8)}@example.test`;
+    const created = await admin.auth.admin.createUser({ email, email_confirm: true, user_metadata: { full_name: "Nora" } });
+    if (created.error || !created.data.user) throw new Error("Could not create a local test user.");
+    const userId = created.data.user.id;
+    const context = await browser.newContext(options);
+    try {
+      const cookies = await localSessionCookies(url, publicKey, userId, email);
+      await context.addCookies(cookies.map(({ name, value }) => ({ name, value, url: baseURL })));
+      const page = await context.newPage();
+      await page.goto("/");
+      await expect(page.getByRole("button", { name: "Account" }).first()).toBeVisible({ timeout: 30_000 });
+      await run(page);
+    } finally {
+      await context.close();
+      await admin.auth.admin.deleteUser(userId);
+    }
+  }
+
+  test("on a phone the hint shows once, and offers Install where the browser can", async ({ browser, baseURL }, testInfo) => {
+    testInfo.setTimeout(90_000);
+    const { defaultBrowserType: _, ...phone } = devices["Pixel 7"];
+    await withLocalUser(browser, baseURL, phone, async (page) => {
+      await offerInstall(page);
+      const hint = page.getByTestId("install-hint");
+      await expect(hint).toBeVisible({ timeout: 10_000 });
+      await page.getByTestId("install-hint-install").click();
+      expect(await prompted(page)).toBe(1);
+      await expect(hint).toHaveCount(0);
+      expect(await page.evaluate(() => localStorage.getItem("install-hint"))).not.toBeNull();
+
+      await page.reload();
+      await expect(page.getByRole("button", { name: "Account" }).first()).toBeVisible({ timeout: 30_000 });
+      await page.waitForTimeout(3_500);
+      await expect(hint).toHaveCount(0);
+    });
+  });
+
+  test("on a computer there is no hint, and the menu offers Install", async ({ browser, baseURL }, testInfo) => {
+    testInfo.setTimeout(90_000);
+    await withLocalUser(browser, baseURL, { viewport: { width: 1280, height: 800 } }, async (page) => {
+      await page.waitForTimeout(3_500);
+      await expect(page.getByTestId("install-hint")).toHaveCount(0);
+
+      await page.evaluate(() => { (window as unknown as { __installPrompt: null }).__installPrompt = null; dispatchEvent(new Event("installchange")); });
+      await page.getByRole("button", { name: "Account" }).click();
+      await expect(page.getByTestId("install-row")).toHaveAttribute("href", "/install");
+
+      await offerInstall(page);
+      await page.getByTestId("install-row").click();
+      expect(await prompted(page)).toBe(1);
+      await expect(page.locator("#account-menu")).toBeHidden();
+    });
+  });
+});
