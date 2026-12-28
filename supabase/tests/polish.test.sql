@@ -80,12 +80,21 @@ select throws_ok($$ update public.todos set color = 'pink', paper = 'checks' whe
 select pg_temp.act_system();
 select is((select avatar_url from public.profiles where id = pg_temp.uid('b1')), 'https://lh3.googleusercontent.com/a/alice', 'avatar_url from Google is kept');
 select is((select avatar_url from public.profiles where id = pg_temp.uid('b2')), 'https://lh3.googleusercontent.com/a/sam', 'picture is used when there is no avatar_url');
-select is((select avatar_url from public.profiles where id = pg_temp.uid('b3')), null, 'no photo is null');
-select is((select avatar_url from public.profiles where id = pg_temp.uid('b4')), null, 'another host is not stored');
+-- Without a Google photo the profile holds its origami animal: the last byte of the id (b3 is 0xb3 = 179).
+select is((select avatar_url from public.profiles where id = pg_temp.uid('b3')), 'origami:179', 'no photo gives the account''s origami animal');
+select is((select avatar_url from public.profiles where id = pg_temp.uid('b4')), 'origami:180', 'another host is not stored: the animal instead');
 update auth.users set raw_user_meta_data = '{"avatar_url":"https://lh3.googleusercontent.com.evil.test/x"}' where id = pg_temp.uid('b3');
-select is((select avatar_url from public.profiles where id = pg_temp.uid('b3')), null, 'a lookalike host is not stored');
+select is((select avatar_url from public.profiles where id = pg_temp.uid('b3')), 'origami:179', 'a lookalike host is not stored');
 update auth.users set raw_user_meta_data = '{"avatar_url":"https://tracker.test/x"}' where id = pg_temp.uid('b2');
-select is((select avatar_url from public.profiles where id = pg_temp.uid('b2')), null, 'changing to another host later clears the photo');
+select is((select avatar_url from public.profiles where id = pg_temp.uid('b2')), 'origami:178', 'changing to another host later gives the animal');
+update auth.users set raw_user_meta_data = '{"full_name":"Mia F."}' where id = pg_temp.uid('b3');
+select is((select avatar_url from public.profiles where id = pg_temp.uid('b3')), 'origami:179', 'renaming keeps the animal');
+update auth.users set raw_user_meta_data = '{"full_name":"Mia","avatar_url":"https://lh3.googleusercontent.com/a/mia"}' where id = pg_temp.uid('b3');
+update auth.users set raw_user_meta_data = '{"full_name":"Mia"}' where id = pg_temp.uid('b3');
+select is((select avatar_url from public.profiles where id = pg_temp.uid('b3')), 'origami:179', 'losing a photo gives back the same animal');
+select ok((select bool_and(avatar_url ~ '^https://lh3\.googleusercontent\.com/' or (avatar_url ~ '^origami:[0-9]{1,3}$' and substr(avatar_url, 9)::int < 256)) from public.profiles), 'every profile has a Google photo or an animal in range');
+select throws_ok($$ update public.profiles set avatar_url = 'https://tracker.test/x' where id = pg_temp.uid('b3') $$, '23514', null, 'the column refuses another host');
+select throws_ok($$ update public.profiles set avatar_url = 'origami:fox' where id = pg_temp.uid('b3') $$, '23514', null, 'the column refuses an animal that is not a number');
 select pg_temp.act_as('b4');
 select is_empty($$ select 1 from public.profiles where id = pg_temp.uid('b1') $$, 'an unconnected user reads neither name nor photo');
 select pg_temp.act_as('b2');

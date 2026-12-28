@@ -7,9 +7,9 @@ import { TodoNote } from "@/components/card/todo-row";
 import type { Todo } from "@/lib/todos/view";
 import { SURFACES, TINTS, type Surface, type Tint } from "@/lib/todos/boards";
 
-const lena = { id: "demo-lena", name: "Lena", avatar: "/avatars/lena.svg" };
-const sam = { id: "demo-sam", name: "Sam", avatar: "/avatars/sam.svg" };
-const ana = { id: "demo-ana", name: "Ana", avatar: "/avatars/ana.svg" };
+const lena = { id: "demo-lena", name: "Lena", avatar: "origami:35" };
+const sam = { id: "demo-sam", name: "Sam", avatar: "origami:155" };
+const ana = { id: "demo-ana", name: "Ana", avatar: "origami:203" };
 
 const people = [
   { ...lena, owner: true },

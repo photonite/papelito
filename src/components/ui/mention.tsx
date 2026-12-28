@@ -28,7 +28,7 @@ export function MentionChip({ mention }: { mention: Mention }) {
   if (shown?.state === "person")
     return (
       <bdi data-testid="mention" data-mention={mention.kind} aria-label={t("person", { name: label })} className={`${chip} bg-black/5 dark:bg-white/10`}>
-        {/* A photo only: initials would be part of the text, and of what gets copied. */}
+        {/* A picture (photo or animal), never text that would be part of what gets copied. */}
         {shown.avatar && <span aria-hidden className="self-center"><Avatar name={label} url={shown.avatar} size={16} /></span>}@{label}
       </bdi>
     );
