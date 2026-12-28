@@ -60,7 +60,7 @@ select is(
 
 select pg_temp.act_as('c3');
 select is((select string_agg(category || ' ' || push || ' ' || email, ', ') from public.my_notification_channels()),
-  'for_you true true, comments true true, progress false true, people false false, invitations true false',
+  'for_you true true, comments true true, progress false true, people false false, invitations true false, reminders true true',
   'defaults for someone who never chose');
 select public.set_notification_channel('progress', 'push', true);
 select public.set_notification_channel('progress', 'email', false);
@@ -260,7 +260,7 @@ select pg_temp.reset();
 select public.unsubscribe_email(pg_temp.u('c1'), array['comments', 'progress', 'invitations', 'nonsense']);
 select pg_temp.act_as('c1');
 select is((select string_agg(category || ' ' || email, ', ') from public.my_notification_channels()),
-  'for_you true, comments false, progress false, people false, invitations false',
+  'for_you true, comments false, progress false, people false, invitations false, reminders true',
   'unsubscribing turns off email for the categories in that email, and nothing else');
 
 select * from finish();

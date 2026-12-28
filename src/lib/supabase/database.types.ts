@@ -525,6 +525,26 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"reminders": {
+                  Row: {
+                    "at": string | null,"card_id": string,"computed": number | null,"created_at": string,"fired_at": string | null,"first_date": string | null,"first_time": string | null,"id": string,"mode": string,"next_at": string | null,"next_date": string | null,"offset_days": number | null,"offset_minutes": number | null,"repeat": Json | null,"time_of_day": string | null,"user_id": string,"version": number,"zone": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "at"?: string | null,"card_id": string,"computed"?: number | null,"created_at"?: string,"fired_at"?: string | null,"first_date"?: string | null,"first_time"?: string | null,"id"?: string,"mode": string,"next_at"?: string | null,"next_date"?: string | null,"offset_days"?: number | null,"offset_minutes"?: number | null,"repeat"?: Json | null,"time_of_day"?: string | null,"user_id"?: string,"version"?: number,"zone": string
+                  }
+                  Update: {
+                    "at"?: string | null,"card_id"?: string,"computed"?: number | null,"created_at"?: string,"fired_at"?: string | null,"first_date"?: string | null,"first_time"?: string | null,"id"?: string,"mode"?: string,"next_at"?: string | null,"next_date"?: string | null,"offset_days"?: number | null,"offset_minutes"?: number | null,"repeat"?: Json | null,"time_of_day"?: string | null,"user_id"?: string,"version"?: number,"zone"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "reminders_card_id_fkey"
+      columns: ["card_id"]
+isOneToOne: false
+      referencedRelation: "todos"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"user_settings": {
                   Row: {
                     "last_emailed_at": string | null,"locale": string | null,"notify": Json,"user_id": string

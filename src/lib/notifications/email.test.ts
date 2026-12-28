@@ -16,6 +16,7 @@ const kinds: [NotificationKind, string][] = [
   ["subtask_added", "Sam added the subtask “book the flights”"],
   ["assigned", "Sam gave you “book the flights”"],
   ["attached", "Sam attached a file to “book the flights”"],
+  ["reminder", "Reminder: “book the flights”"],
 ];
 
 test.each(kinds)("copy for %s", (kind, expected) => {
@@ -177,5 +178,27 @@ describe("grouped email", () => {
 
   test("keeps line breaks out of the subject", () => {
     expect(renderGroupedEmail([n(1, "done_by_recipient", "t1", "a\r\nBcc: x"), n(2, "done_by_recipient", "t2")], "http://x").subject).not.toMatch(/[\r\n]/);
+  });
+});
+
+describe("reminder emails", () => {
+  const reminder = { kind: "reminder" as const, actor_name: "", todo_id: "t1", todo_title: "book flights", details: { due_date: "2027-01-12" } };
+  test("say it is a reminder, link the card, show it, and say why it came", () => {
+    const mail = renderEmail(reminder, "https://app.test");
+    expect(mail.subject).toBe("Reminder: “book flights”");
+    expect(mail.html).toContain("https://app.test/t/t1");
+    expect(mail.text).toContain("set this reminder");
+    expect(mail.text).not.toContain("on this card in");
+  });
+  test("in Spanish", () => {
+    expect(renderEmail(reminder, "https://app.test", "es").subject).toBe("Recordatorio: “book flights”");
+  });
+  test("an email of reminders only names no one", () => {
+    const mail = renderGroupedEmail([{ ...reminder, id: 1 }, { ...reminder, id: 2, todo_id: "t2", todo_title: "pack" }], "https://app.test");
+    expect(mail.subject).toBe("2 reminders in Papelito");
+  });
+  test("with other news, it names the people who acted", () => {
+    const mail = renderGroupedEmail([{ ...reminder, id: 1 }, { kind: "done_by_recipient", actor_name: "Sam", todo_id: "t2", todo_title: "pack", id: 2 }], "https://app.test");
+    expect(mail.subject).toBe("Sam: 2 updates in Papelito");
   });
 });

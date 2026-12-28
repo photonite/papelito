@@ -18,6 +18,7 @@ import { useBoardDeletion } from "@/components/board/board-deletion";
 import { useBoardSelection } from "@/components/board/board-selection";
 import { SyncGlitter, usePendingNotes } from "./pending-notes";
 import { DueDate } from "./due-date";
+import { BoardBell } from "./reminders";
 import { FrameMark } from "./frame";
 import { Rich } from "@/components/ui/rich";
 import { Assignees, Count } from "./subtasks";
@@ -87,7 +88,8 @@ export function TodoNote({ todo: rawTodo, subtasks, comments, parentTitle, userI
   const labelIcon = label === sharing("waiting") ? ("⏳" as const) : label === sharing("declined") ? ("🚫" as const) : undefined;
   // A small note is its title and nothing else.
   const small = todo.size === "small";
-  const hasFooter = !small && !!(statusIcon || labelIcon || theirOwner || others.length > 0 || todo.due_date);
+  const reminded = (todo.reminders?.length ?? 0) > 0;
+  const hasFooter = !small && !!(statusIcon || labelIcon || theirOwner || others.length > 0 || todo.due_date || reminded);
   const large = todo.size === "large";
   const href = todoHref(todo.id, sharedBoard, !!todo.parentId, origin);
   // The owner deletes; anyone else on the note leaves it.
@@ -232,9 +234,10 @@ export function TodoNote({ todo: rawTodo, subtasks, comments, parentTitle, userI
         {/* The bin sits in the footer row, after the due date, so it lines up with the faces and icons. Without a footer it sits at the corner. */}
         {!isDragging && !isCrossing && !asking && !selecting && !hasFooter && departureButton(false)}
         {/* A small card has no footer, so a date or a repeat and its comments are only icons in the corner the bin is not in (the left, in either direction); the rest is in their tooltips. */}
-        {small && (todo.due_date || comments > 0) && (
+        {small && (todo.due_date || comments > 0 || reminded) && (
           <span className="absolute bottom-1.5 left-2.5 flex items-center gap-1.5 text-xs leading-none">
             {todo.due_date && <span data-testid="note-due"><DueDate card={todo} compact iconOnly /></span>}
+            {reminded && <BoardBell todo={todo} />}
             {comments > 0 && (
               <span data-testid="note-comments" data-tooltip={t("comments", { count: comments })}>
                 <Icon e="💬" />
@@ -264,7 +267,8 @@ export function TodoNote({ todo: rawTodo, subtasks, comments, parentTitle, userI
             {statusIcon && todo.status && <Mark icon={statusIcon} label={status(todo.status)} />}
             {label && labelIcon && <Mark icon={labelIcon} label={label} />}
             {/* The date and the bin stay together at the end: they take what room is left on the line (no width of their own to wrap on), and a long date is cut short rather than pushing anything onto a row of its own. */}
-            <span className={todo.due_date ? "flex min-w-0 flex-1 basis-0 items-center justify-end gap-1" : "contents"}>
+            <span className={todo.due_date || reminded ? "flex min-w-0 flex-1 basis-0 items-center justify-end gap-1" : "contents"}>
+              {reminded && <span className="note-muted text-[11px]"><BoardBell todo={todo} /></span>}
               {todo.due_date && (
                 <span data-testid="note-due" className="note-muted min-w-0 truncate ps-1 text-[11px] leading-tight tracking-tight whitespace-nowrap">
                   <DueDate card={todo} compact />

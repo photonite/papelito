@@ -32,7 +32,7 @@ The email contains your name and the link, nothing about the todo. Each user can
 ## When deploying
 
 - Point `SMTP_URL` at a real provider (for Resend: `smtps://resend:<api key>@smtp.resend.com:465`) and set `MAIL_FROM` to an address on a domain verified with it, and `APP_URL` to the public URL.
-- Have a scheduler call `POST /api/notifications/send` every 15–30 seconds with the header `Authorization: Bearer <NOTIFICATIONS_SECRET>`. It sends pushes, then emails. The built-in interval only runs in development. Run it less often and pushes, mentions and assignments arrive late.
+- Have a scheduler call `POST /api/notifications/send` every 15–30 seconds with the header `Authorization: Bearer <NOTIFICATIONS_SECRET>`. It fires due reminders, then sends pushes, then emails. The built-in interval only runs in development. Run it less often and reminders, pushes, mentions and assignments arrive late. Reminders depend on this tick: one that can't be sent within an hour of its moment is dropped (a repeating one moves on to its next moment), so a scheduler that stops for longer loses those reminders.
 - Set the three VAPID variables from step 1 of "Pushes", with their own key pair. Changing the pair later makes every device turn push on again.
 
 Searching Google contacts while inviting is set up in [Google setup](google-setup.md#contact-suggestions).

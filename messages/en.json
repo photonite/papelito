@@ -524,7 +524,8 @@
     "earlier": "Earlier",
     "dismiss": "Dismiss",
     "mentioned": "{actor} mentioned you in “{title}”",
-    "pushSummary": "{count} updates from {who}"
+    "pushSummary": "{count} updates from {who}",
+    "reminder": "Reminder: “{title}”"
   },
   "email": {
     "openTodo": "Open card",
@@ -560,7 +561,9 @@
     "groupSubject": "{who}: {count} updates in {app}",
     "foldedMore": "{count, plural, one {and on # more card} other {and on # more cards}}",
     "openApp": "Open {app}",
-    "unsubscribe": "Stop emails like this"
+    "unsubscribe": "Stop emails like this",
+    "reminderFooter": "You're getting this because you set this reminder in {app}.",
+    "remindersSubject": "{count} reminders in {app}"
   },
   "boardInvite": {
     "loadFail": "Couldn't load the board invitation.",
@@ -817,7 +820,12 @@
     "timeNeedsDate": "Give it a date before giving it a time.",
     "timeZone": "Choose a time zone.",
     "tooManyMentions": "That’s too many mentions: {max} at most.",
-    "mentionNotAllowed": "Someone you mentioned can’t be mentioned here."
+    "mentionNotAllowed": "Someone you mentioned can’t be mentioned here.",
+    "reminder": "Choose when to be reminded.",
+    "reminderPast": "That moment has passed. Choose a later one.",
+    "reminderLimit": "A card can have {max} of your reminders. Remove one first.",
+    "reminderNeedsRepeat": "Only a repeating card can remind you each time.",
+    "reminderOffset": "Choose how long before to be reminded."
   },
   "boards": {
     "label": "Boards",
@@ -1183,7 +1191,9 @@
     "installLink": "How to install",
     "unsupported": "This browser can't show pushes.",
     "noDevice": "Pushes need a device with push turned on.",
-    "back": "Back to notifications"
+    "back": "Back to notifications",
+    "reminders": "Reminders",
+    "remindersHint": "The reminders you set on cards"
   },
   "unsubscribe": {
     "metaTitle": "Unsubscribe",
@@ -1195,5 +1205,43 @@
     "badTitle": "This link doesn't work",
     "badHint": "It may have been cut short. Open your notification settings to choose what we email you.",
     "settings": "Notification settings"
+  },
+  "reminders": {
+    "once": "{when}",
+    "ownRule": "{rule}, {time}",
+    "atItsTime": "At its time",
+    "minutesBefore": "{count, plural, one {# minute} other {# minutes}} before each time",
+    "hoursBefore": "{count, plural, one {# hour} other {# hours}} before each time",
+    "daysBefore": "{count, plural, one {# day} other {# days}} before each time",
+    "onTheDay": "On the day at {time}, each time",
+    "daysBeforeAt": "{count, plural, one {# day} other {# days}} before at {time}, each time",
+    "title": "Reminders",
+    "open": "Your reminders",
+    "add": "Add a reminder",
+    "remove": "Remove reminder",
+    "change": "Change reminder",
+    "cancel": "Cancel",
+    "save": "Save reminder",
+    "none": "No reminders yet. Only you see yours.",
+    "quick": "Quick choices",
+    "hourBefore": "1 hour before",
+    "dayBefore": "1 day before",
+    "onTheDayAt": "On the day, {time}",
+    "dayBeforeAt": "The day before, {time}",
+    "choose": "At a moment",
+    "chooseHint": "Pick a day and a time. Repeat it to be reminded again and again.",
+    "eachTime": "Before each time",
+    "howLong": "How long before",
+    "unit": "Unit",
+    "unitMinutes": "minutes",
+    "unitHours": "hours",
+    "unitDays": "days",
+    "timeOfDay": "At",
+    "next": "Next reminder: {when}",
+    "paused": "Paused while it’s done",
+    "bell": "{count, plural, one {You have a reminder} other {You have # reminders}}: next {when}",
+    "bellPaused": "{count, plural, one {Your reminder is} other {Your # reminders are}} paused while it’s done",
+    "daysBeforeLabel": "Days before",
+    "atItsTimeEach": "At its time, each time"
   }
 }

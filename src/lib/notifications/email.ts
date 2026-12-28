@@ -92,7 +92,8 @@ const unsubscribeLink = (url: string | undefined, locale: Locale): Action | unde
 
 export function renderEmail(n: Input, appUrl: string, locale: Locale = DEFAULT_LOCALE, unsubscribe?: string) {
   const entry = entryFor(n, appUrl.replace(/\/+$/, ""), locale);
-  const rendered = renderLayout({ ...entry, footer: translatorFor(locale, "email")("footer"), unsubscribe: unsubscribeLink(unsubscribe, locale), locale });
+  const footer = translatorFor(locale, "email")(n.kind === "reminder" ? "reminderFooter" : "footer");
+  const rendered = renderLayout({ ...entry, footer, unsubscribe: unsubscribeLink(unsubscribe, locale), locale });
   return { subject: describeNotification(n, translatorFor(locale, "notifications")).replace(/[\r\n]+/g, " "), ...rendered };
 }
 
@@ -139,9 +140,10 @@ export function renderGroupedEmail(rows: (Input & { id: number })[], appUrl: str
   }
   entries.sort((a, b) => b.at - a.at);
 
-  const actors = [...new Set(newest.map((r) => r.actor_name))].map((a) => userText(a, 80));
+  // A reminder has no actor: an email of reminders only says so.
+  const actors = [...new Set(newest.map((r) => r.actor_name).filter(Boolean))].map((a) => userText(a, 80));
   const who = actors.length === 1 ? actors[0] : actors.length === 2 ? notice("twoNames", { a: actors[0], b: actors[1] }) : notice("manyNames", { a: actors[0], count: actors.length - 1 });
-  const subject = t("groupSubject", { who, count: rows.length }).replace(/[\r\n]+/g, " ");
+  const subject = (actors.length ? t("groupSubject", { who, count: rows.length }) : t("remindersSubject", { count: rows.length })).replace(/[\r\n]+/g, " ");
   const rendered = renderLayout({
     headline: subject,
     entries: entries.map((e) => e.entry),

@@ -33,3 +33,8 @@ test("junk is refused", () => {
   expect(read("")).toBeNull();
   expect(read(`u=${lena}&c=sms&t=abc`)).toBeNull();
 });
+
+test("a reminder email unsubscribes from Reminders only", () => {
+  const q = new URLSearchParams(unsubscribeQuery("s3cret", "00000000-0000-0000-0000-0000000000d1", ["reminders"]));
+  expect(readUnsubscribe("s3cret", q)).toEqual({ user: "00000000-0000-0000-0000-0000000000d1", categories: ["reminders"] });
+});

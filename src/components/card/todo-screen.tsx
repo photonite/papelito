@@ -33,6 +33,7 @@ import { useSheet } from "@/components/ui/sheet";
 import { InlineText } from "./inline-field";
 import { freshSeeds } from "@/components/ui/seed";
 import { DateField } from "./date-field";
+import { ReminderBell, RemindersPanel } from "./reminders";
 import { whenOf } from "@/lib/todos/when";
 import { usePendingNotes } from "./pending-notes";
 import { Fit } from "@/components/board/fit-title";
@@ -146,6 +147,7 @@ function OpenTodo({
   }, [baseTodo.id]);
   const formT = useTranslations("form");
   const [people, setPeople] = useSheet();
+  const [reminding, setReminding] = useState(false);
   const { crossing, reopening, toggle } = useCompletion();
   const closeTodo = useContext(CloseTodo);
   const setDestination = useContext(CloseTo);
@@ -324,8 +326,9 @@ function OpenTodo({
         </div>
       </div>
           <div dir={dir} className="-mt-4 flex items-center justify-between gap-3">
-            <div className="note-muted text-sm">
+            <div className="note-muted flex items-center text-sm">
               {hasDate(todo.kind) && !todo.occurrenceDate && <DateField kind={todo.kind} status={todo.status} key={`${JSON.stringify(whenOf(todo))}:${fieldError?.field === "dueDate" ? fieldError.n : 0}`} name="dueDate" initial={whenOf(todo)} onChange={commitWhen} />}
+              <ReminderBell todo={todo} open={reminding} onToggle={() => setReminding(!reminding)} />
               {fieldError?.field === "dueDate" && <p role="alert" className="text-danger">{fieldError.message}</p>}
             </div>
             <div className="flex min-w-0 items-center gap-1">
@@ -356,6 +359,8 @@ function OpenTodo({
             )}
             </div>
           </div>
+
+          {reminding && <RemindersPanel todo={todo} />}
 
           {people && (
             <section aria-label={t("people")} className="note-drop rounded-xl border border-dashed border-foreground/30 bg-foreground/[0.03] p-3">

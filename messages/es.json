@@ -524,7 +524,8 @@
     "earlier": "Antes",
     "dismiss": "Cerrar",
     "mentioned": "{actor} te mencionó en “{title}”",
-    "pushSummary": "{count} novedades de {who}"
+    "pushSummary": "{count} novedades de {who}",
+    "reminder": "Recordatorio: “{title}”"
   },
   "email": {
     "openTodo": "Abrir papelito",
@@ -560,7 +561,9 @@
     "groupSubject": "{who}: {count} novedades en {app}",
     "foldedMore": "{count, plural, one {y en # papelito más} other {y en # papelitos más}}",
     "openApp": "Abrir {app}",
-    "unsubscribe": "No recibir más emails como este"
+    "unsubscribe": "No recibir más emails como este",
+    "reminderFooter": "Recibís esto porque pusiste este recordatorio en {app}.",
+    "remindersSubject": "{count} recordatorios en {app}"
   },
   "boardInvite": {
     "loadFail": "No se pudo cargar la invitación al tablero.",
@@ -817,7 +820,12 @@
     "timeNeedsDate": "Ponele una fecha antes de ponerle una hora.",
     "timeZone": "Elegí una zona horaria.",
     "tooManyMentions": "Son demasiadas menciones: {max} como máximo.",
-    "mentionNotAllowed": "Mencionaste a alguien que no se puede mencionar acá."
+    "mentionNotAllowed": "Mencionaste a alguien que no se puede mencionar acá.",
+    "reminder": "Elegí cuándo querés el recordatorio.",
+    "reminderPast": "Ese momento ya pasó. Elegí uno más adelante.",
+    "reminderLimit": "Un papelito puede tener {max} recordatorios tuyos. Borrá uno primero.",
+    "reminderNeedsRepeat": "Solo un papelito que se repite puede recordarte cada vez.",
+    "reminderOffset": "Elegí cuánto antes querés el recordatorio."
   },
   "boards": {
     "label": "Tableros",
@@ -1183,7 +1191,9 @@
     "installLink": "Cómo instalarla",
     "unsupported": "Este navegador no puede mostrar notificaciones push.",
     "noDevice": "Para recibir push, activalo en algún dispositivo.",
-    "back": "Volver a las notificaciones"
+    "back": "Volver a las notificaciones",
+    "reminders": "Recordatorios",
+    "remindersHint": "Los recordatorios que ponés en tus papelitos"
   },
   "unsubscribe": {
     "metaTitle": "Dejar de recibir emails",
@@ -1195,5 +1205,43 @@
     "badTitle": "Este enlace no funciona",
     "badHint": "Puede que se haya cortado. Abrí la configuración de notificaciones para elegir qué te mandamos por email.",
     "settings": "Configurar notificaciones"
+  },
+  "reminders": {
+    "once": "{when}",
+    "ownRule": "{rule}, {time}",
+    "atItsTime": "A su hora",
+    "minutesBefore": "{count, plural, one {# minuto} other {# minutos}} antes, cada vez",
+    "hoursBefore": "{count, plural, one {# hora} other {# horas}} antes, cada vez",
+    "daysBefore": "{count, plural, one {# día} other {# días}} antes, cada vez",
+    "onTheDay": "El mismo día a las {time}, cada vez",
+    "daysBeforeAt": "{count, plural, one {# día} other {# días}} antes a las {time}, cada vez",
+    "title": "Recordatorios",
+    "open": "Tus recordatorios",
+    "add": "Agregar un recordatorio",
+    "remove": "Borrar recordatorio",
+    "change": "Cambiar recordatorio",
+    "cancel": "Cancelar",
+    "save": "Guardar recordatorio",
+    "none": "Todavía no hay recordatorios. Solo vos ves los tuyos.",
+    "quick": "Opciones rápidas",
+    "hourBefore": "1 hora antes",
+    "dayBefore": "1 día antes",
+    "onTheDayAt": "El mismo día, {time}",
+    "dayBeforeAt": "El día anterior, {time}",
+    "choose": "En un momento",
+    "chooseHint": "Elegí un día y una hora. Hacé que se repita para que te avise una y otra vez.",
+    "eachTime": "Antes de cada vez",
+    "howLong": "Cuánto antes",
+    "unit": "Unidad",
+    "unitMinutes": "minutos",
+    "unitHours": "horas",
+    "unitDays": "días",
+    "timeOfDay": "A las",
+    "next": "Próximo recordatorio: {when}",
+    "paused": "En pausa mientras está terminada",
+    "bell": "{count, plural, one {Tenés un recordatorio} other {Tenés # recordatorios}}: el próximo {when}",
+    "bellPaused": "{count, plural, one {Tu recordatorio está en pausa} other {Tus # recordatorios están en pausa}} mientras está terminada",
+    "daysBeforeLabel": "Días antes",
+    "atItsTimeEach": "A su hora, cada vez"
   }
 }
