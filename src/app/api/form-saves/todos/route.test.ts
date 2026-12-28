@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
-  getUser: vi.fn(),
+  getClaims: vi.fn(),
   createClient: vi.fn(),
   createTodoMutation: vi.fn(),
 }));
@@ -36,8 +36,8 @@ function request(headers: Record<string, string> = {}, body?: FormData) {
 
 beforeEach(() => {
   vi.resetAllMocks();
-  mocks.createClient.mockReturnValue({ auth: { getUser: mocks.getUser } });
-  mocks.getUser.mockResolvedValue({ data: { user: { id: "user-1" } }, error: null });
+  mocks.createClient.mockReturnValue({ auth: { getClaims: mocks.getClaims } });
+  mocks.getClaims.mockResolvedValue({ data: { claims: { sub: "user-1" } }, error: null });
   mocks.createTodoMutation.mockResolvedValue({ saved: 1 });
 });
 
@@ -53,7 +53,7 @@ describe("tracked todo save endpoint", () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ saved: 1 });
     expect(response.headers.has("set-cookie")).toBe(false);
-    expect(mocks.getUser).toHaveBeenCalledWith("token");
+    expect(mocks.getClaims).toHaveBeenCalledWith("token");
     expect(mocks.createClient).toHaveBeenCalledWith(
       "https://example.supabase.co", "test-key",
       expect.objectContaining({ global: { headers: { Authorization: "Bearer token" } } }),
@@ -96,10 +96,10 @@ describe("tracked todo save endpoint", () => {
   });
 
   it("rejects an invalid token and reports an unavailable auth service separately", async () => {
-    mocks.getUser.mockResolvedValueOnce({ data: { user: null }, error: { status: 401 } });
+    mocks.getClaims.mockResolvedValueOnce({ data: null, error: { status: 401 } });
     expect((await POST(request())).status).toBe(401);
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
-    mocks.getUser.mockResolvedValueOnce({ data: { user: null }, error: { status: 503, message: "unavailable" } });
+    mocks.getClaims.mockResolvedValueOnce({ data: null, error: { status: 503, message: "unavailable" } });
     expect((await POST(request())).status).toBe(503);
     expect(mocks.createTodoMutation).not.toHaveBeenCalled();
     log.mockRestore();

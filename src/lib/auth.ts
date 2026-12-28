@@ -1,12 +1,18 @@
 import { redirect } from "next/navigation";
 import { createClient } from "./supabase/server";
 
-/** Verifies the user with Supabase (not just the cookie), or redirects to sign-in. */
+/** Who is signed in, as their verified session token says. */
+export type AuthUser = { id: string; email?: string };
+
+/**
+ * Verifies the session's signature, or redirects to sign-in. With the project's asymmetric signing keys this is checked
+ * against its published keys, without a call to Supabase Auth.
+ */
 export async function requireUser() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
+  const { data } = await supabase.auth.getClaims();
+  const claims = data?.claims;
+  if (!claims?.sub) redirect("/login");
+  const user: AuthUser = { id: claims.sub, email: claims.email };
   return { supabase, user };
 }

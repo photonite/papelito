@@ -65,10 +65,12 @@ test("a person sets reminders on a shared card, is reminded, and nobody else see
     await lena.page.goto("/b/unsorted");
     await expect(lena.page.getByTestId("todo").filter({ hasText: `Standup ${run}` }).getByTestId("note-reminder").first()).toBeAttached();
     await sam.page.goto("/b/unsorted");
-    await expect(sam.page.getByTestId("todo").filter({ hasText: `Standup ${run}` })).toBeVisible();
-    await expect(sam.page.getByTestId("todo").filter({ hasText: `Standup ${run}` }).getByTestId("note-reminder")).toHaveCount(0);
+    // The board on screen: a page visited before can still be in the document, hidden.
+    const samsCard = sam.page.getByTestId("todo").filter({ hasText: `Standup ${run}`, visible: true });
+    await expect(samsCard).toBeVisible();
+    await expect(samsCard.getByTestId("note-reminder")).toHaveCount(0);
     await sam.page.goto(`/t/${id}`);
-    await sam.page.getByTestId("reminders-button").click();
+    await sam.page.getByTestId("todo-screen").getByTestId("reminders-button").click();
     await expect(sam.page.getByTestId("reminders")).toContainText("No reminders yet");
 
     // A reminder due in a few seconds: the sender works out its moment, then fires it.
@@ -98,7 +100,7 @@ test("setting a reminder offers push once, closing it asks nothing, and a blocke
     }).select("id").single()).id;
     const addReminder = async (page: Page, id: string) => {
       await page.goto(`/t/${id}`);
-      await page.getByTestId("reminders-button").click();
+      await page.getByTestId("todo-screen").getByTestId("reminders-button").click();
       await page.getByTestId("reminders").getByRole("button", { name: "1 hour before" }).click();
       await expect(page.getByTestId("reminder")).toHaveCount(1);
     };

@@ -105,7 +105,7 @@ test("the stepper skips and writes in dates, another member sees them, and a rul
     ok(await admin.from("board_cards").insert({ board_id: board, todo_id: id }));
 
     await sam.page.goto(`/t/${id}`);
-    const series = sam.page.getByTestId("series");
+    const series = sam.page.getByTestId("todo-screen").getByTestId("series");
     await expect(series.getByTestId("occurrence-state")).toHaveText("Nothing yet");
     // A note has no done, only skipping.
     await expect(series.getByRole("button", { name: "Mark this date done" })).toHaveCount(0);
@@ -125,7 +125,7 @@ test("the stepper skips and writes in dates, another member sees them, and a rul
     await expect(occurrence.getByTestId("description")).toHaveText(`Budget review ${run}`);
 
     await lena.page.goto(`/t/${id}`);
-    const theirs = lena.page.getByTestId("series");
+    const theirs = lena.page.getByTestId("todo-screen").getByTestId("series");
     await expect(theirs.getByTestId("occurrence-state")).toHaveText("Written in");
     await expect(theirs.getByTestId("occurrence-content")).toContainText(`Budget review ${run}`);
     // Only the written-in date has a card, and it is not one of the series' own cards.

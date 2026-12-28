@@ -1,6 +1,6 @@
 import { beforeEach, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ getUser: vi.fn(), createClient: vi.fn(), rpc: vi.fn(), eq: vi.fn() }));
+const mocks = vi.hoisted(() => ({ getClaims: vi.fn(), createClient: vi.fn(), rpc: vi.fn(), eq: vi.fn() }));
 
 vi.mock("@supabase/supabase-js", async (importOriginal) => ({
   ...await importOriginal<typeof import("@supabase/supabase-js")>(),
@@ -25,8 +25,8 @@ beforeEach(() => {
   vi.resetAllMocks();
   const chain = { eq: mocks.eq };
   mocks.eq.mockReturnValueOnce(chain).mockResolvedValue({ error: null });
-  mocks.createClient.mockReturnValue({ auth: { getUser: mocks.getUser }, rpc: mocks.rpc, from: () => ({ delete: () => chain }) });
-  mocks.getUser.mockResolvedValue({ data: { user: { id: "user-1" } }, error: null });
+  mocks.createClient.mockReturnValue({ auth: { getClaims: mocks.getClaims }, rpc: mocks.rpc, from: () => ({ delete: () => chain }) });
+  mocks.getClaims.mockResolvedValue({ data: { claims: { sub: "user-1" } }, error: null });
   mocks.rpc.mockResolvedValue({ error: null });
 });
 
