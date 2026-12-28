@@ -131,8 +131,12 @@ A note SHALL appear on the board among the other cards, without a checkbox, and 
 - **THEN** the notes are shown and so is the message that all todos are done
 
 ### Requirement: The kind switch
-A card's screen and the new-card form SHALL show its kind as a switch that names both todo and note and marks the current one.
+The new-card form SHALL show the kind as a switch that names both todo and note and marks the current one. A card's screen SHALL instead offer, in its more-actions menu, one row that converts the card to the other kind, named for that kind.
 
 #### Scenario: Which kind it is
-- **WHEN** Lena opens a todo she manages
-- **THEN** the kind switch shows todo as the current kind and note as the other
+- **WHEN** Lena opens the more-actions menu of a todo she manages
+- **THEN** it offers "Convert to note", and no switch
+
+#### Scenario: Converting a note
+- **WHEN** Lena chooses "Convert to todo" in a note's more-actions menu
+- **THEN** the note becomes an open todo, as changing its kind does

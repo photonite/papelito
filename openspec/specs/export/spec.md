@@ -175,11 +175,11 @@ Exporting SHALL NOT change anything in the app. While the file is being made the
 - **THEN** the person is told it is too large and no file is made
 
 ### Requirement: Where the controls are
-The export control SHALL be on a card's toolbar, in a "more actions" menu of a board's management panel (set apart from the tools that edit by a vertical separator) and, for everything, in the user menu as a row in one colour with a label, and SHALL be an icon with a label for those who cannot see it, drawn like the rest of the app's icons. It SHALL work by touch and by keyboard, and its panel SHALL read right to left in a right-to-left language.
+The export control SHALL be in the more-actions menu of a card's screen, in a "more actions" menu of a board's management panel (set apart from the tools that edit by a vertical separator) and, for everything, in the user menu as a row in one colour with a label, and SHALL be an icon with a label for those who cannot see it, drawn like the rest of the app's icons. It SHALL work by touch and by keyboard, and its panel SHALL read right to left in a right-to-left language.
 
 #### Scenario: On a card
-- **WHEN** a person opens a card
-- **THEN** its toolbar offers export, after a vertical separator that sets it apart from the tools that edit the card
+- **WHEN** a person opens a card's more-actions menu
+- **THEN** it offers export as a row, and the card's toolbar does not
 
 #### Scenario: On a board
 - **WHEN** a person opens a board's management panel
