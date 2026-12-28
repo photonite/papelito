@@ -32,7 +32,50 @@ The email contains your name and the link, nothing about the todo. Each user can
 ## When deploying
 
 - Point `SMTP_URL` at a real provider (for Resend: `smtps://resend:<api key>@smtp.resend.com:465`) and set `MAIL_FROM` to an address on a domain verified with it, and `APP_URL` to the public URL.
-- Have a scheduler call `POST /api/notifications/send` every 15–30 seconds with the header `Authorization: Bearer <NOTIFICATIONS_SECRET>`. It fires due reminders, then sends pushes, then emails. The built-in interval only runs in development. Run it less often and reminders, pushes, mentions and assignments arrive late. Reminders depend on this tick: one that can't be sent within an hour of its moment is dropped (a repeating one moves on to its next moment), so a scheduler that stops for longer loses those reminders.
+- Have a scheduler call `POST /api/notifications/send` every 15–30 seconds with the header `Authorization: Bearer <NOTIFICATIONS_SECRET>`. It fires due reminders, then sends pushes, then emails. The built-in interval only runs in development. Run it less often and reminders, pushes, mentions and assignments arrive late. Reminders depend on this tick: one that can't be sent within an hour of its moment is dropped (a repeating one moves on to its next moment), so a scheduler that stops for longer loses those reminders. See [The scheduler on Supabase](#the-scheduler-on-supabase).
 - Set the three VAPID variables from step 1 of "Pushes", with their own key pair. Changing the pair later makes every device turn push on again.
+
+### The scheduler on Supabase
+
+`pg_cron` can run every 30 seconds, which Vercel Cron can't. Do this once, in the production project's SQL editor, not in a migration: the secret stays out of git, and development has its own interval.
+
+1. Under Database → Extensions, turn on `pg_cron` and `pg_net`.
+2. Save the app's address and the secret in Vault. Run each line as its own query: if one fails, the whole query is undone, and nothing says the other line was undone too.
+
+   ```sql
+   select vault.create_secret('https://<production domain>', 'app_url');
+   ```
+   ```sql
+   select vault.create_secret('<production NOTIFICATIONS_SECRET>', 'notifications_secret');
+   ```
+
+   Use the address with no trailing slash, and the secret your production host has, which may differ from the one in `.env.local`. If a name already exists, change its value with `select vault.update_secret(id, '<value>') from vault.secrets where name = '<name>';`.
+3. Schedule the call:
+
+   ```sql
+   select cron.schedule('send-notifications', '30 seconds', $$
+     select net.http_post(
+       url := (select decrypted_secret from vault.decrypted_secrets where name = 'app_url') || '/api/notifications/send',
+       headers := jsonb_build_object('Authorization', 'Bearer ' ||
+         (select decrypted_secret from vault.decrypted_secrets where name = 'notifications_secret')),
+       timeout_milliseconds := 25000
+     );
+   $$);
+   ```
+
+4. Check that `select jobid, jobname from cron.job;` lists only this job. After a minute, check the newest runs and what the app answered:
+
+   ```sql
+   select status, return_message, start_time from cron.job_run_details order by start_time desc limit 5;
+   select status_code, left(content, 300) as content, error_msg, created from net._http_response order by created desc limit 5;
+   ```
+
+   - **200 with `{"sent":…,"pushed":…,"reminded":…}`:** it works.
+   - **A failed run with `null value in column "url"`:** `app_url` is missing from Vault.
+   - **`Could not resolve hostname`:** `app_url` holds an address that doesn't exist.
+   - **401:** `notifications_secret` doesn't match production's `NOTIFICATIONS_SECRET`.
+   - **403 or a login page:** your host's deployment protection is blocking the request.
+
+To stop it: `select cron.unschedule('send-notifications');`.
 
 Searching Google contacts while inviting is set up in [Google setup](google-setup.md#contact-suggestions).
