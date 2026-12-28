@@ -1,6 +1,6 @@
 import { beforeEach, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ getUser: vi.fn(), createClient: vi.fn(), card: vi.fn(), mine: vi.fn(), write: vi.fn() }));
+const mocks = vi.hoisted(() => ({ getClaims: vi.fn(), createClient: vi.fn(), card: vi.fn(), mine: vi.fn(), write: vi.fn() }));
 
 vi.mock("@supabase/supabase-js", async (importOriginal) => ({
   ...await importOriginal<typeof import("@supabase/supabase-js")>(),
@@ -27,7 +27,7 @@ function request(path: string, fields: Record<string, string>) {
 const params = { params: Promise.resolve({ id: CARD }) };
 const once = (at = "2999-01-01T08:00:00Z") => JSON.stringify({ mode: "once", zone: "Europe/Madrid", at });
 
-// Every call of a chain ends in a result: what the card, the person's reminders and a write resolve to.
+// Every call of a chain ends in a result: what the card (with the person's reminders on it) and a write resolve to.
 const chain = (result: () => unknown) => {
   const c: Record<string, unknown> = {};
   for (const k of ["select", "eq", "insert", "update", "delete"]) c[k] = (...args: unknown[]) => { if (k !== "select" && k !== "eq") mocks.write(k, ...args); return c; };
@@ -38,12 +38,16 @@ const chain = (result: () => unknown) => {
 
 beforeEach(() => {
   vi.resetAllMocks();
-  mocks.getUser.mockResolvedValue({ data: { user: { id: "user-1" } }, error: null });
+  mocks.getClaims.mockResolvedValue({ data: { claims: { sub: "user-1" } }, error: null });
   mocks.card.mockReturnValue({ data: { due_date: null, due_time: null, time_zone: null, repeat: null, status: "open", card_occurrences: [] }, error: null });
   mocks.mine.mockReturnValue({ data: [], error: null });
   mocks.createClient.mockReturnValue({
-    auth: { getUser: mocks.getUser },
-    from: (table: string) => chain(() => (table === "todos" ? mocks.card() : mocks.write.mock.calls.length ? { error: null } : mocks.mine())),
+    auth: { getClaims: mocks.getClaims },
+    from: (table: string) => chain(() => {
+      if (table !== "todos") return { error: null };
+      const card = mocks.card() as { data: Record<string, unknown> | null; error: unknown };
+      return card.data ? { ...card, data: { ...card.data, reminders: (mocks.mine() as { data: unknown }).data } } : card;
+    }),
   });
 });
 

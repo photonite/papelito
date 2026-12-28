@@ -102,9 +102,10 @@ test("shared boards: options, new notes, pins, and the same cards for everyone",
     const layout = async (page: Page) => {
       await page.goto(`/b/${board}`);
       await expect(page.getByTestId("note-link").first()).toBeVisible();
-      return page.evaluate(() => [...document.querySelectorAll('[data-testid="note-link"]')].map((link) => {
-        const item = link.closest("li")!;
-        return `${link.textContent?.slice(0, 12)}:${(item as HTMLElement).offsetHeight}`;
+      // Only the cards on screen: a copy of the page being left can still be in the document for a moment, with no height.
+      return page.evaluate(() => [...document.querySelectorAll('[data-testid="note-link"]')].flatMap((link) => {
+        const item = link.closest("li") as HTMLElement;
+        return item.offsetHeight ? [`${link.textContent?.slice(0, 12)}:${item.offsetHeight}`] : [];
       }));
     };
     const seen = [await layout(lena.page), await layout(sam.page), await layout(ana.page)];

@@ -5,7 +5,7 @@ import { ViewTransition } from "react";
 import { requireUser } from "@/lib/auth";
 import { boardOf, buildBoards, buildPlacements, buildSharedBoards, isBoardId, MAX_BOARDS, onBoard as isOnBoard, UNSORTED, unsortedBoard } from "@/lib/todos/boards";
 import { orderTodos, splitDone } from "@/lib/todos/order";
-import { TODO_COLUMNS } from "@/lib/todos/query";
+import { AS_GET, BOARD_CARD_COLUMNS, BOARD_PREFERENCE_COLUMNS, TODO_COLUMNS } from "@/lib/todos/query";
 import { toProfiles, toTodos, type OverviewRow, type TodoRow } from "@/lib/todos/view";
 import type { Notification } from "@/lib/notifications/copy";
 import { buildNotices } from "./notices";
@@ -44,7 +44,7 @@ export async function BoardList({ board, fromPush = false }: { board: string | n
   // RLS limits every query: todos owned or joined, and profiles of connected people.
   const [{ data, error }, overview, comments, profiles, notifications, unread, spots, preference, settings, boardRows, placedRows, sharedBoards, sharedCards, sharedSorts, memberships, focusRows] = await Promise.all([
     supabase.from("todos").select(TODO_COLUMNS),
-    supabase.rpc("todo_overview"),
+    supabase.rpc("todo_overview", {}, AS_GET),
     supabase.from("todo_entries").select("todo_id").is("deleted_at", null),
     supabase.from("profiles").select("id, display_name, avatar_url"),
     supabase
@@ -55,12 +55,12 @@ export async function BoardList({ board, fromPush = false }: { board: string | n
       .limit(30),
     supabase.from("notifications").select("id", { count: "exact", head: true }).is("read_at", null),
     supabase.from("todo_positions").select("todo_id, position"),
-    supabase.from("board_preferences").select("sort, unsorted_sort, default_name, default_color, default_surface, default_surface_tint").maybeSingle(),
+    supabase.from("board_preferences").select(BOARD_PREFERENCE_COLUMNS).maybeSingle(),
     supabase.from("user_settings").select("locale").maybeSingle(),
     supabase.from("boards").select("id, name, color, sort, surface, surface_tint, is_shared, share_order, share_styling").order("position"),
     supabase.from("todo_boards").select("todo_id, board_id"),
-    supabase.rpc("get_shared_boards"),
-    supabase.from("board_cards").select("todo_id, board_id, shared_pinned, shared_position, shared_frame, shared_size"),
+    supabase.rpc("get_shared_boards", {}, AS_GET),
+    supabase.from("board_cards").select(BOARD_CARD_COLUMNS),
     supabase.from("board_member_sorts").select("board_id, sort"),
     supabase.from("board_members").select("board_id, user_id, role").is("ended_at", null),
     supabase.from("todo_focus").select("todo_id"),
@@ -88,8 +88,6 @@ export async function BoardList({ board, fromPush = false }: { board: string | n
   }
   if (error || overview.error || comments.error || profiles.error || notifications.error || unread.error || spots.error || preference.error) throw new Error("Couldn't load your todos.");
 
-  const notices = await buildNotices(supabase, user.id, notifications.data as Notification[], profiles.data ?? []);
-
   const people = toProfiles(profiles.data);
   const me = people.get(user.id);
   const boardPeople: { id: string; name: string; avatar: string | null; owner: boolean; admin?: boolean; you?: boolean }[] = [];
@@ -104,6 +102,11 @@ export async function BoardList({ board, fromPush = false }: { board: string | n
     }
   }
   const todos = toTodos(data as TodoRow[], overview.data as OverviewRow[], user.id, people);
+  // The bell's previews and the board's mentions need nothing from each other, so neither waits for the other.
+  const [notices, mentions] = await Promise.all([
+    buildNotices(supabase, user.id, notifications.data as Notification[], profiles.data ?? []),
+    loadMentions(supabase, todos.map((t) => ({ id: t.id, text: t.description }))),
+  ]);
   // A subtask is shown inside its parent. It gets a note of its own if pinned, or if the parent is not the viewer's to see.
   const commentCounts = new Map<string, number>();
   for (const c of comments.data ?? []) commentCounts.set(c.todo_id, (commentCounts.get(c.todo_id) ?? 0) + 1);
@@ -148,7 +151,6 @@ export async function BoardList({ board, fromPush = false }: { board: string | n
   const assignees = present(todos.flatMap((t) => t.assignees).filter((p) => assigneeIds.has(p.id)));
   const filters = { facts, owners, assignees };
   // What the board's search looks through: each note, and every subtask under it at any depth.
-  const mentions = await loadMentions(supabase, todos.map((t) => ({ id: t.id, text: t.description })));
   const tm = await getTranslations("mentions");
   const readable = (t: (typeof todos)[number]) => ({ ...t, description: t.description && mentionText(t.description, mentions, tm) });
   const searchable: BoardCard[] = notes.flatMap((note) => {

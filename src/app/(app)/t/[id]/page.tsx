@@ -7,7 +7,7 @@ import { FreshWait } from "@/components/saving/fresh-wait";
 import { NoCard, TodoShell } from "@/components/card/todo-shell";
 import { requireUser } from "@/lib/auth";
 import { ACTIVITY_COLUMNS, type ActivityRow } from "@/lib/todos/activity";
-import { TODO_COLUMNS } from "@/lib/todos/query";
+import { AS_GET, BOARD_CARD_COLUMNS, BOARD_PREFERENCE_COLUMNS, TODO_COLUMNS } from "@/lib/todos/query";
 import { COMMENT_COLUMNS, type CommentRow } from "@/lib/todos/timeline";
 import { countBelow, toProfiles, toTodos, type OverviewRow, type TodoRow } from "@/lib/todos/view";
 import { TodoScreen } from "@/components/card/todo-screen";
@@ -53,7 +53,7 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
   // All of them: the screen also shows the todo's subtasks, their counts and its parent's name.
   const [{ data, error }, overview, profiles, contacts, activity, invitees, comments, boardRows, placedRows, preference, sharedBoards, sharedCards, sharedSorts, memberships, deletable, focusRows] = await Promise.all([
     supabase.from("todos").select(TODO_COLUMNS),
-    supabase.rpc("todo_overview"),
+    supabase.rpc("todo_overview", {}, AS_GET),
     supabase.from("profiles").select("id, display_name, avatar_url"),
     supabase.from("invite_contacts").select("canonical, email").order("last_invited_at", { ascending: false }),
     supabase.from("todo_activity").select(ACTIVITY_COLUMNS).eq("todo_id", id).order("id", { ascending: false }),
@@ -61,9 +61,9 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
     supabase.from("todo_entries").select(COMMENT_COLUMNS).eq("todo_id", id).is("deleted_at", null),
     supabase.from("boards").select("id, name, color, sort, surface, surface_tint, is_shared, share_order, share_styling").order("position"),
     supabase.from("todo_boards").select("todo_id, board_id"),
-    supabase.from("board_preferences").select("default_name, default_color, default_surface, default_surface_tint").maybeSingle(),
-    supabase.rpc("get_shared_boards"),
-    supabase.from("board_cards").select("board_id, todo_id, shared_pinned, shared_frame, shared_size"),
+    supabase.from("board_preferences").select(BOARD_PREFERENCE_COLUMNS).maybeSingle(),
+    supabase.rpc("get_shared_boards", {}, AS_GET),
+    supabase.from("board_cards").select(BOARD_CARD_COLUMNS),
     supabase.from("board_member_sorts").select("board_id, sort"),
     supabase.from("board_members").select("board_id, role").eq("user_id", user.id).is("ended_at", null),
     supabase.rpc("get_deletable_cards"),

@@ -3,6 +3,7 @@ import { requireUser } from "@/lib/auth";
 import { isColor } from "@/lib/todos/notes";
 import { boardOf, buildBoards, buildPlacements, buildSharedBoards, onBoard, unsortedBoard, type Board } from "@/lib/todos/boards";
 import { orderTodos } from "@/lib/todos/order";
+import { AS_GET, BOARD_CARD_COLUMNS, BOARD_PREFERENCE_COLUMNS, TODO_COLUMNS } from "@/lib/todos/query";
 import { BoardFlags } from "@/components/board/board-flags";
 import type { BoardSharingInfo } from "@/components/sharing/board-sharing-panel";
 
@@ -13,13 +14,13 @@ export async function Flags() {
   const t = await getTranslations("boards");
   const [rows, preference, notes, overview, placed, spots, sharedBoards, sharedCards, sharedSorts, members, invites, links, profiles, contacts, focusRows] = await Promise.all([
     supabase.from("boards").select("id, name, color, sort, surface, surface_tint, is_shared, share_order, share_styling").order("position"),
-    supabase.from("board_preferences").select("sort, default_name, default_color, default_surface, default_surface_tint").maybeSingle(),
-    supabase.from("todos").select("id, owner_id, color, status, title, due_date, created_at, todo_pins(user_id)"),
-    supabase.rpc("todo_overview"),
+    supabase.from("board_preferences").select(BOARD_PREFERENCE_COLUMNS).maybeSingle(),
+    supabase.from("todos").select(TODO_COLUMNS),
+    supabase.rpc("todo_overview", {}, AS_GET),
     supabase.from("todo_boards").select("todo_id, board_id"),
     supabase.from("todo_positions").select("todo_id, position"),
-    supabase.rpc("get_shared_boards"),
-    supabase.from("board_cards").select("todo_id, board_id, shared_pinned, shared_position"),
+    supabase.rpc("get_shared_boards", {}, AS_GET),
+    supabase.from("board_cards").select(BOARD_CARD_COLUMNS),
     supabase.from("board_member_sorts").select("board_id, sort"),
     supabase.from("board_members").select("board_id, user_id, role").is("ended_at", null),
     supabase.from("board_invites").select("id, board_id, invited_email").is("accepted_at", null).is("declined_at", null).is("revoked_at", null),

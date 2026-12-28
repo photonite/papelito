@@ -15,12 +15,11 @@ export class ReminderError extends Error {
  * are checked against the card as it is now; the database checks them again. Its moment is worked out by the sender.
  */
 export async function saveReminderMutation(cardId: string, reminderId: string | null, raw: Record<string, unknown>, { supabase, user }: Actor) {
-  const card = await supabase.from("todos").select("due_date, due_time, time_zone, repeat, status, card_occurrences(on_date, state)").eq("id", cardId).maybeSingle();
+  // The viewer's reminders come with the card: their policy shows each person only their own.
+  const card = await supabase.from("todos").select("due_date, due_time, time_zone, repeat, status, card_occurrences(on_date, state), reminders(id)").eq("id", cardId).maybeSingle();
   if (card.error) throw new Error("Couldn't load the card.");
   if (!card.data) throw new ReminderError("thisTodoIsNoLongerAvailableTo");
-  const mine = await supabase.from("reminders").select("id").eq("card_id", cardId).eq("user_id", user.id);
-  if (mine.error) throw new Error("Couldn't load the reminders.");
-  const others = (mine.data ?? []).filter((r) => r.id !== reminderId).length;
+  const others = (card.data.reminders ?? []).filter((r) => r.id !== reminderId).length;
   const c = card.data;
   const parsed = parseReminder(raw, {
     due_date: c.due_date, due_time: c.due_time, time_zone: c.time_zone, repeat: c.repeat as Repeat | null, status: c.status,

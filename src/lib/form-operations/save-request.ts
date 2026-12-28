@@ -1,5 +1,6 @@
 import { createClient, isAuthRetryableFetchError } from "@supabase/supabase-js";
 import { isLocale } from "@/i18n/locales";
+import type { AuthUser } from "@/lib/auth";
 import { supabaseKey, supabaseUrl } from "@/lib/supabase/env";
 
 const MAX_BODY_BYTES = 1024 * 1024;
@@ -33,12 +34,15 @@ export async function authorizeSave(request: Request) {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
     global: { headers: { Authorization: `Bearer ${token}` } },
   });
-  const { data: { user }, error } = await supabase.auth.getUser(token);
+  // Checked against the project's published keys, so a save does not wait on Supabase Auth.
+  const { data, error } = await supabase.auth.getClaims(token);
   if (error && (isAuthRetryableFetchError(error) || !error.status || error.status >= 500)) {
     console.error("Could not verify the save session:", error.message);
     return { response: new Response("Authentication service unavailable", { status: 503 }) };
   }
-  if (error || !user) return { response: new Response("Authentication required", { status: 401 }) };
+  const claims = data?.claims;
+  if (error || !claims?.sub) return { response: new Response("Authentication required", { status: 401 }) };
+  const user: AuthUser = { id: claims.sub, email: claims.email };
   return { actor: { supabase, user }, locale };
 }
 

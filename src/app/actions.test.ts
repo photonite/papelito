@@ -1,14 +1,14 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
-const getUser = vi.fn();
+const getClaims = vi.fn();
 const from = vi.fn();
 const rpc = vi.fn();
 vi.mock("@/lib/supabase/server", () => ({
-  createClient: async () => ({ auth: { getUser }, from, rpc }),
+  createClient: async () => ({ auth: { getClaims }, from, rpc }),
 }));
 vi.mock("@supabase/supabase-js", async (importOriginal) => ({
   ...await importOriginal<typeof import("@supabase/supabase-js")>(),
-  createClient: () => ({ auth: { getUser }, from, rpc }),
+  createClient: () => ({ auth: { getClaims }, from, rpc }),
 }));
 vi.mock("@/lib/supabase/env", () => ({
   supabaseUrl: "https://example.supabase.co",
@@ -89,7 +89,7 @@ beforeEach(() => {
   update.mockReturnValue(query);
   remove.mockReturnValue(query);
   from.mockReturnValue({ insert, update, upsert, select, delete: remove });
-  getUser.mockResolvedValue({ data: { user: { id: "user-a" } } });
+  getClaims.mockResolvedValue({ data: { claims: { sub: "user-a" } } });
 });
 
 describe("signed out", () => {
@@ -113,7 +113,7 @@ describe("signed out", () => {
     ["pin", () => setPinned("1", true)],
     ["unpin", () => setPinned("1", false)],
   ])("%s is rejected without touching data", async (_, run) => {
-    getUser.mockResolvedValue({ data: { user: null } });
+    getClaims.mockResolvedValue({ data: null });
     await expect(run()).rejects.toThrow("redirect:/login");
     expect(from).not.toHaveBeenCalled();
     expect(rpc).not.toHaveBeenCalled();
@@ -156,7 +156,7 @@ describe("create and edit", () => {
   });
 
   test("both creation transports reject an unauthenticated user without mutation", async () => {
-    getUser.mockResolvedValue({ data: { user: null }, error: null });
+    getClaims.mockResolvedValue({ data: null, error: null });
     await expect(createTodo({}, form({ title: "Test" }))).rejects.toThrow("redirect:/login");
     const response = await createTodoRequest(saveRequest("/api/form-saves/todos", { title: "Test" }));
     expect(response.status).toBe(401);
@@ -572,7 +572,7 @@ describe("board order", () => {
   });
 
   test("signed out, nothing is saved", async () => {
-    getUser.mockResolvedValue({ data: { user: null } });
+    getClaims.mockResolvedValue({ data: null });
     await expect(arrangeNotes([ids[0]])).rejects.toThrow();
     expect(upsert).not.toHaveBeenCalled();
   });

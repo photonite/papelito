@@ -17,9 +17,9 @@ export async function proxy(request: NextRequest) {
       },
     },
   });
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // Verified against the project's published keys; refreshes the session cookies first when the token is about to expire.
+  const { data } = await supabase.auth.getClaims();
+  const user = data?.claims?.sub ? data.claims : null;
 
   // Someone already signed in has no use for the login page: send them on.
   if (user && request.method === "GET" && request.nextUrl.pathname === "/login") {
