@@ -14,7 +14,7 @@ Every card SHALL be of exactly one kind, a todo or a note. Every card that exist
 - **THEN** every card is a todo and looks and behaves as it did
 
 ### Requirement: A note has a date but no status
-A note SHALL have no status. It SHALL show no checkbox and no completion control, and SHALL never be done, open, in progress or overdue. A note SHALL be able to have a date, with an optional time, chosen and shown as a todo's due date is, but never called due or marked overdue. It SHALL NOT be assigned to anyone. A note's text, title, description, color, paper, frame and size, its pin, its place on a board and its order SHALL work as a todo's do.
+A note SHALL have no status. It SHALL show no checkbox and no completion control, and SHALL never be done, open, in progress or overdue. A note SHALL be able to have a date, with an optional time, chosen and shown as a todo's due date is, but never called due or marked overdue, including in its date picker. It SHALL NOT be assigned to anyone. A note's text, title, description, color, paper, frame and size, its pin, its place on a board and its order SHALL work as a todo's do.
 
 #### Scenario: No checkbox
 - **WHEN** a note is on the board
@@ -35,6 +35,10 @@ A note SHALL have no status. It SHALL show no checkbox and no completion control
 #### Scenario: Pinned and ordered
 - **WHEN** a person pins a note and drags it among their cards
 - **THEN** it stays where they put it, as a todo does
+
+#### Scenario: The date picker of a note
+- **WHEN** Lena opens the date picker of a note without a date
+- **THEN** it offers to add a date, not a due date
 
 ### Requirement: Notes are shared, discussed and edited like todos
 A note SHALL be shareable by invitation or link, SHALL have comments, attachments and activity, and SHALL be editable in place by anyone on it, under the same rules as a todo. Comments and edits on a note SHALL notify the people on it as they do for a todo. A note SHALL NOT cause due or completion emails.
@@ -125,3 +129,10 @@ A note SHALL appear on the board among the other cards, without a checkbox, and 
 #### Scenario: Only notes left
 - **WHEN** every todo on a board is done and two notes remain
 - **THEN** the notes are shown and so is the message that all todos are done
+
+### Requirement: The kind switch
+A card's screen and the new-card form SHALL show its kind as a switch that names both todo and note and marks the current one.
+
+#### Scenario: Which kind it is
+- **WHEN** Lena opens a todo she manages
+- **THEN** the kind switch shows todo as the current kind and note as the other

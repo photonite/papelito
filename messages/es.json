@@ -119,7 +119,7 @@
     "deleteNo": "Cancelar",
     "leave": "Salir de {title}",
     "leaveTip": "Salir",
-    "leaveAsk": "¿Salir de {title}?",
+    "leaveAsk": "¿Salir de {title}? Vas a dejar de verlo y de recibir sus novedades.",
     "leaveYes": "Sí, salir",
     "deleted": "{title} eliminado",
     "deleting": "Eliminar {title}",
@@ -186,6 +186,7 @@
     "color": "Color",
     "paper": "Papel",
     "size": "Tamaño",
+    "sizeShown": "Se ve {size} en el tablero.",
     "frame": "Marco",
     "style": "Estilo",
     "noFrame": "sin marco",
@@ -322,7 +323,7 @@
     "people": "Personas",
     "share": "Compartir",
     "ownerTip": "{name} (propietario)",
-    "leaveAsk": "¿Salir de este papelito?",
+    "leaveAsk": "¿Salir de este papelito? Vas a dejar de verlo y de recibir sus novedades, hasta que alguien te vuelva a sumar.",
     "deleteSubs": "¿Eliminar esta tarea y {count, plural, one {su subtarea} other {sus # subtareas}} para siempre?",
     "deletePerm": "¿Eliminar para siempre?",
     "yesDelete": "Sí, eliminar",
@@ -464,13 +465,13 @@
     "newSubtask": "Nueva subtarea",
     "writeComment": "Escribí un comentario",
     "namePlaceholder": "Ponele nombre a la subtarea…",
-    "writePlaceholder": "Escribí algo…",
+    "writePlaceholder": "Escribí un comentario…",
     "addSubtask": "Agregar subtarea",
     "send": "Enviar",
     "activity": "Actividad",
     "show": "Mostrar",
     "allActivity": "Toda la actividad",
-    "commentsOnly": "Solo comentarios",
+    "comments": "Comentarios",
     "showOlder": "Mostrar {count} anteriores",
     "showLess": "Mostrar menos",
     "none": "Todavía no hay actividad",
@@ -616,6 +617,8 @@
   "date": {
     "label": "Fecha límite",
     "add": "Agregar una fecha límite",
+    "addDate": "Agregar una fecha",
+    "dateLabel": "Fecha",
     "prev": "Mes anterior",
     "next": "Mes siguiente",
     "today": "Hoy",
@@ -1111,6 +1114,7 @@
     "times": "{rule}, {count, plural, one {una vez} other {# veces}}"
   },
   "series": {
+    "oneDate": "Una fecha de “{title}”: {date}. Lo que cambies acá es solo para esta fecha.",
     "occurrences": "Fechas de esta serie",
     "prev": "Fecha anterior",
     "next": "Fecha siguiente",
@@ -1224,6 +1228,9 @@
     "save": "Guardar recordatorio",
     "none": "Todavía no hay recordatorios. Solo vos ves los tuyos.",
     "quick": "Opciones rápidas",
+    "quickTab": "Rápido",
+    "chooseTab": "Elegir hora",
+    "eachTimeTab": "Cada vez",
     "hourBefore": "1 hora antes",
     "dayBefore": "1 día antes",
     "onTheDayAt": "El mismo día, {time}",
@@ -1242,6 +1249,8 @@
     "bell": "{count, plural, one {Tenés un recordatorio} other {Tenés # recordatorios}}: el próximo {when}",
     "bellPaused": "{count, plural, one {Tu recordatorio está en pausa} other {Tus # recordatorios están en pausa}} mientras está terminada",
     "daysBeforeLabel": "Días antes",
-    "atItsTimeEach": "A su hora, cada vez"
+    "atItsTimeEach": "A su hora, cada vez",
+    "momentLabel": "Cuándo recordarte",
+    "pickMoment": "Elegí un día y una hora"
   }
 }

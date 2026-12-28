@@ -14,6 +14,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { DueDate } from "./due-date";
 import { DateField, EMPTY_WHEN } from "./date-field";
 import { hasDate } from "@/lib/todos/kinds";
+import { cardSection } from "@/components/ui/class-names";
 import { Icon } from "@/components/ui/icon";
 import { Rich } from "@/components/ui/rich";
 import { freshSeeds, type Seed } from "@/components/ui/seed";
@@ -238,7 +239,7 @@ export function TodoSkeleton({ id }: { id?: string } = {}) {
         </section>
       )}
       {/* Room for the activity, so the note does not jump when it arrives. */}
-      <div aria-hidden data-testid="activity-skeleton" className="skeleton-panel flex h-28 flex-col justify-center gap-3 rounded-xl bg-foreground/[0.05] p-4">
+      <div aria-hidden data-testid="activity-skeleton" className={`skeleton-panel flex h-28 flex-col justify-center gap-3 ${cardSection} p-4`}>
         <span className={`${bar} h-3`} style={{ width: "70%" }} />
         <span className={`${bar} h-3`} style={{ width: "90%" }} />
         <span className={`${bar} h-3`} style={{ width: "45%" }} />

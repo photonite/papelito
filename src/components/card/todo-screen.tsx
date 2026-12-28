@@ -29,7 +29,7 @@ import { iconButton } from "@/components/ui/buttons";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useCompletion } from "./completion";
 import { PeoplePanel } from "@/components/sharing/people-panel";
-import { useSheet } from "@/components/ui/sheet";
+import { SheetCloseButton, useSheet } from "@/components/ui/sheet";
 import { InlineText } from "./inline-field";
 import { freshSeeds } from "@/components/ui/seed";
 import { DateField } from "./date-field";
@@ -37,6 +37,8 @@ import { ReminderBell, RemindersPanel } from "./reminders";
 import { whenOf } from "@/lib/todos/when";
 import { usePendingNotes } from "./pending-notes";
 import { Fit } from "@/components/board/fit-title";
+import { KindSwitch } from "./kind-switch";
+import { intlTag } from "@/i18n/translate";
 import { Icon } from "@/components/ui/icon";
 import { ExportButton } from "@/components/transfer/export-panel";
 import { useOperationOwner } from "@/components/saving/operation-provider";
@@ -45,7 +47,7 @@ import { useNoteLook } from "./use-note-look";
 import { useFieldEditing } from "./use-field-editing";
 import { useCardActions } from "./use-card-actions";
 import { BoardMenu, CardDeparture, StyleMenu } from "./card-tools";
-import { toolDivider } from "@/components/ui/class-names";
+import { toolDivider, cardPanel, cardSection } from "@/components/ui/class-names";
 
 // Narrower than it is tall, so all ten choices and the delete button share a line on a phone.
 
@@ -122,7 +124,9 @@ function OpenTodo({
   user: { id: string; email: string };
 }) {
   const t = useTranslations("todo");
-  const dir = directionOf(useLocale());
+  const seriesT = useTranslations("series");
+  const locale = useLocale();
+  const dir = directionOf(locale);
   const [error, setError] = useState<string>();
   const mounted = useRef(true);
   useLayoutEffect(() => {
@@ -168,7 +172,7 @@ function OpenTodo({
     // After the note has finished opening, which moves the focus itself.
     const timer = setTimeout(() => {
       if (step === "reply") root.current?.querySelector<HTMLTextAreaElement>('textarea[data-composer]')?.focus();
-      else if (todo.manages) setPeople(true);
+      else if (todo.manages) { setPeople(true); setReminding(false); }
       clearStep();
     }, 350);
     return () => clearTimeout(timer);
@@ -262,9 +266,9 @@ function OpenTodo({
             value={todo.title} editable label={formT("title")} placeholder={formT(todo.kind === "note" ? "titlePlaceholderNote" : "titlePlaceholder")}
             startEditing={fieldError?.field === "title"} typed={fieldError?.field === "title" ? fieldError.typed : undefined}
             onCommit={(text) => commitField("title", text)} onEditing={typingIn}
-            className="py-1 font-hand text-2xl leading-9 break-words"
+            className="py-1 font-hand text-3xl leading-10 break-words"
           >
-            <Fit as="h2" text={todo.title} dir="auto" className={`min-w-0 py-1 font-hand text-2xl leading-9 break-words ${struck ? "line-through decoration-2" : ""}`}><Rich text={todo.title} /></Fit>
+            <Fit as="h2" text={todo.title} dir="auto" className={`min-w-0 py-1 font-hand text-3xl leading-10 break-words ${struck ? "line-through decoration-2" : ""}`}><Rich text={todo.title} /></Fit>
           </InlineText>
           {fieldError?.field === "title" && <p role="alert" className="text-sm text-danger">{fieldError.message}</p>}
         </div>
@@ -280,8 +284,19 @@ function OpenTodo({
         </button>}
       </div>
 
+      {/* A date of a series is its own card: said plainly, so a change here isn't taken for a change to every date. */}
+      {todo.occurrenceDate && (
+        <p data-testid="occurrence-of" className={`-mt-2 flex items-center gap-2 ${cardSection} px-3 py-2 text-sm`}>
+          <Icon e="🔁" className="shrink-0" />
+          <span>{seriesT("oneDate", {
+            title: parent?.title ?? todo.title,
+            date: new Date(`${todo.occurrenceDate}T12:00:00Z`).toLocaleDateString(intlTag(locale), { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }),
+          })}</span>
+        </p>
+      )}
+
       {asking && mode === "view" && (
-        <div data-testid="email-step" className="note-drop -mt-2 flex items-center justify-between gap-2 rounded-xl border border-dashed border-foreground/30 bg-foreground/[0.03] py-1 pe-1 ps-4">
+        <div data-testid="email-step" className={`note-drop -mt-2 flex items-center justify-between gap-2 ${cardPanel} py-1 pe-1 ps-4`}>
           <span>{asking.question}</span>
           <span className="flex">
             <button type="button" className={iconButton} aria-label={t("yes")} data-tooltip={t("yes")} onClick={() => { clearStep(); if (asking.kind === "start") startTodo(); else toggle(todo); }}>
@@ -325,26 +340,26 @@ function OpenTodo({
           )}
         </div>
       </div>
-          <div dir={dir} className="-mt-4 flex items-center justify-between gap-3">
-            <div className="note-muted flex items-center text-sm">
+          <div dir={dir} className="-mt-4 flex flex-wrap items-center justify-between gap-x-3 border-b-2 border-foreground/20 pb-3">
+            <div className="flex shrink-0 items-center whitespace-nowrap text-base">
               {hasDate(todo.kind) && !todo.occurrenceDate && <DateField kind={todo.kind} status={todo.status} key={`${JSON.stringify(whenOf(todo))}:${fieldError?.field === "dueDate" ? fieldError.n : 0}`} name="dueDate" initial={whenOf(todo)} onChange={commitWhen} />}
-              <ReminderBell todo={todo} open={reminding} onToggle={() => setReminding(!reminding)} />
+              <ReminderBell todo={todo} open={reminding} onToggle={() => { setReminding(!reminding); setPeople(false); }} />
               {fieldError?.field === "dueDate" && <p role="alert" className="text-danger">{fieldError.message}</p>}
             </div>
-            <div className="flex min-w-0 items-center gap-1">
+            <div className="ms-auto flex min-w-0 items-center gap-1">
             {todo.assignees.length > 0 && (
               <span data-testid="assigned-summary" className="flex items-center">
                 {assignedToMe && <span aria-hidden data-testid="assigned-to-you" className="rounded-full border border-current/40 px-1.5 text-[11px] leading-4 whitespace-nowrap">{t("forYou")}</span>}
                 <span className="sr-only">{t("forNames", { names: todo.assignees.map((p) => (p.id === user.id ? t("you") : p.name)).join(", ") })}</span>
               </span>
             )}
-            <ul data-testid="people-section" aria-label={t("people")} className="flex min-w-0 flex-wrap justify-end ps-4">
+            <ul data-testid="people-section" aria-label={t("people")} className="flex min-w-0 justify-end ps-4">
               {todo.people.map((person, i) => {
                 const name = person.id === user.id ? t("You") : person.name;
                 const label = i === 0 ? t("ownerTip", { name }) : name;
                 return (
                   <li key={person.id} data-testid={i === 0 ? "owner" : "person"} className="-ms-4">
-                    <button type="button" className="relative flex h-11 w-9 items-center justify-center motion-safe:transition hover:z-10 hover:-translate-y-1 focus-visible:z-10 focus-visible:-translate-y-1" aria-label={label} aria-expanded={people} data-tooltip={label} onClick={() => setPeople(!people)}>
+                    <button type="button" className="relative flex h-11 w-9 items-center justify-center motion-safe:transition hover:z-10 hover:-translate-y-1 focus-visible:z-10 focus-visible:-translate-y-1" aria-label={label} aria-expanded={people} data-tooltip={label} onClick={() => { setPeople(!people); setReminding(false); }}>
                       <span className="flex rounded-full ring-2 ring-[var(--note)]"><Avatar name={person.name} url={person.avatar} /></span>
                       {todo.assignees.some((a) => a.id === person.id) && <Icon e="🎯" className="!absolute end-0 bottom-0.5 text-xs leading-none" />}
                     </button>
@@ -353,17 +368,18 @@ function OpenTodo({
               })}
             </ul>
             {manages && (
-              <button type="button" className={iconButton} aria-label={t("share")} aria-expanded={people} data-tooltip={t("share")} onClick={() => setPeople(!people)}>
+              <button type="button" className={`${iconButton} ${people ? "before:bg-foreground/15" : ""}`} aria-label={t("share")} aria-expanded={people} data-tooltip={t("share")} onClick={() => { setPeople(!people); setReminding(false); }}>
                 <UserPlusGlyph className="size-6" />
               </button>
             )}
             </div>
           </div>
 
-          {reminding && <RemindersPanel todo={todo} />}
+          {reminding && <RemindersPanel todo={todo} onClose={() => setReminding(false)} />}
 
           {people && (
-            <section aria-label={t("people")} className="note-drop rounded-xl border border-dashed border-foreground/30 bg-foreground/[0.03] p-3">
+            <section aria-label={t("people")} className={`note-drop relative ${cardPanel} p-3 pe-10`}>
+              <SheetCloseButton onClose={closePeople} className="!absolute end-0.5 top-0.5 !size-9 !text-base" />
               {manages ? (
                 <PeoplePanel todo={todo} userId={user.id} warning={sharingWarning(hasEarlierText(activity), activityT)} suggestions={suggestions} user={user.email} onClose={closePeople} />
               ) : (
@@ -385,16 +401,17 @@ function OpenTodo({
           </Timeline>
           </div>
 
-          <div className="flex items-center gap-1">
+          <div className="flex flex-wrap items-center justify-end gap-1">
             {mode === "view" && (
               <>
                 {movable && (
                   <BoardMenu todoId={todo.id} personalBoards={personalBoards} sharedBoards={sharedBoards} shownPlaceIds={shownPlaceIds} shownSharedIds={shownSharedIds} owner={owner} placeOn={placeOn} changeBoardCard={changeBoardCard} />
                 )}
                 {manages && !todo.occurrenceDate && (
-                  <button type="button" className={`${iconButton} ${movable ? "" : "ms-auto"}`} aria-label={hasStatus(todo.kind) ? t("makeNote") : t("makeTodo")} data-tooltip={hasStatus(todo.kind) ? t("makeNote") : t("makeTodo")} data-testid="kind-button" onClick={() => (hasStatus(todo.kind) ? setMode("kind") : changeKind("todo"))}>
-                    <Icon e={hasStatus(todo.kind) ? "📝" : "☑️"} />
-                  </button>
+                  <div className={movable ? "" : "ms-auto"}>
+                    <KindSwitch value={hasStatus(todo.kind) ? "todo" : "note"} testIds={(_, current) => (current ? "kind-current" : "kind-button")}
+                      onChange={(k) => (k === "note" ? setMode("kind") : changeKind("todo"))} />
+                  </div>
                 )}
                 {manages && <span aria-hidden className={toolDivider} />}
                 <StyleMenu todoId={todo.id} shown={shown} styleSaving={styleSaving} first={!(movable || manages)} recolor={owner && !parent} chooseLook={chooseLook} />

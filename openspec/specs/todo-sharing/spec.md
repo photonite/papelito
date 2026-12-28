@@ -258,7 +258,7 @@ The system SHALL let the owner remove any member at any time, ending that person
 - **THEN** the description and the activity, including their name, remain visible to those still involved
 
 ### Requirement: Leave a todo
-The system SHALL let a member leave a todo after confirming, ending their own access. Leaving does not block them from joining again later.
+The system SHALL let a member leave a todo after confirming, ending their own access. The confirmation SHALL say that they will stop seeing the todo and getting its updates. Leaving does not block them from joining again later.
 
 #### Scenario: Leave
 - **WHEN** a member leaves a todo
@@ -275,6 +275,10 @@ The system SHALL let a member leave a todo after confirming, ending their own ac
 #### Scenario: Owner
 - **WHEN** the owner requests to leave their own todo
 - **THEN** nothing changes
+
+#### Scenario: Told what leaving does
+- **WHEN** Sam chooses to leave a card Lena shared with him
+- **THEN** he is asked whether to leave it and told he'll stop seeing it and getting its updates
 
 ### Requirement: Member visibility
 The owner and members of a todo SHALL see the names of everyone currently involved in it. A member MUST NOT see other members' email addresses, or the todo's pending or declined invites. The owner MAY see the name and photo of an invitee whose verified account is uniquely matched to that todo's invitation.

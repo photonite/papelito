@@ -33,14 +33,30 @@ test("a person sets reminders on a shared card, is reminded, and nobody else see
     await panel.getByRole("button", { name: "1 hour before" }).focus();
     await lena.page.keyboard.press("Enter");
     await expect(panel.getByTestId("reminder")).toHaveText(/1 hour before each time/);
+    // One panel at a time: sharing closes the reminders, and the bell closes sharing.
+    await screen.getByRole("button", { name: "Share" }).click();
+    await expect(panel).toHaveCount(0);
+    await screen.getByTestId("reminders-button").click();
+    await expect(screen.getByRole("region", { name: "People" })).toHaveCount(0);
+    await expect(panel).toBeVisible();
+    // Each panel closes from its own button too.
+    await panel.getByRole("button", { name: "Close" }).click();
+    await expect(panel).toHaveCount(0);
+    await screen.getByRole("button", { name: "Share" }).click();
+    await screen.getByRole("region", { name: "People" }).getByRole("button", { name: "Close" }).click();
+    await expect(screen.getByRole("region", { name: "People" })).toHaveCount(0);
+    await screen.getByTestId("reminders-button").click();
 
     // A moment of her own, tomorrow at 9:00.
-    await panel.getByRole("button", { name: "Due date" }).click();
+    await panel.getByRole("button", { name: "Pick a time" }).click();
+    await panel.getByRole("button", { name: "When to remind you" }).click();
     const calendar = panel.getByTestId("calendar");
     await calendar.getByRole("button", { name: "Tomorrow" }).click();
-    await calendar.getByRole("button", { name: "Add a time" }).click();
+    // A moment always has a time: 9:00 unless another is set, and no past day can be picked.
+    await expect(calendar.getByRole("button", { name: "Add a time" })).toHaveCount(0);
     await calendar.getByRole("button", { name: "Done" }).click();
-    await panel.getByRole("button", { name: "Save reminder: At a moment" }).click();
+    // Closing the picker with a moment saves it: there is nothing else to press.
+    await expect(panel.getByRole("button", { name: "Save reminder: At a moment" })).toHaveCount(0);
     await expect(panel.getByTestId("reminder")).toHaveCount(2);
     await expect(panel.getByTestId("reminder").filter({ hasNotText: "each time" })).toContainText("09:00");
     expect(ok(await admin.from("reminders").select("mode").eq("card_id", id).order("created_at"))).toEqual([{ mode: "each_time" }, { mode: "once" }]);

@@ -4,7 +4,9 @@ import { useState, useSyncExternalStore, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { iconButton, quiet, secondary, smallIconButton } from "@/components/ui/buttons";
+import { cardPanel } from "@/components/ui/class-names";
 import { Icon } from "@/components/ui/icon";
+import { SheetCloseButton } from "@/components/ui/sheet";
 import { intlTag } from "@/i18n/translate";
 import { postTrackedSave } from "@/lib/form-operations/client-request";
 import { describeReminder, formatMoment, nextMoment, OFFSET_DAYS_MAX, OFFSET_MINUTES_MAX, REMINDERS_MAX, type ReminderFields } from "@/lib/todos/reminders";
@@ -15,13 +17,15 @@ import { deviceZone, toInstant, wallTime } from "@/lib/todos/zone";
 import { DateField, EMPTY_WHEN } from "./date-field";
 
 const field = "h-8 rounded-lg border border-foreground/25 bg-transparent px-2 max-sm:h-10";
-const chip = `${quiet} !min-h-8 max-sm:!min-h-11 text-sm`;
+// The panel reads in the plain face, like the dates it sets.
+const chip = `${quiet} !min-h-8 max-sm:!min-h-11 text-sm !font-sans`;
 const noop = () => () => {};
 // The minute, so the moment shown only moves once a minute.
 const thisMinute = () => Math.floor(Date.now() / 60_000) * 60_000;
 const BLANK = { at: null, first_date: null, first_time: null, repeat: null, offset_minutes: null, offset_days: null, time_of_day: null };
 type Fields = Partial<ReminderFields> & Pick<ReminderFields, "mode" | "zone">;
 type Unit = "minutes" | "hours" | "days";
+type Way = "quick" | "choose" | "eachTime";
 const UNIT: Record<Unit, number> = { minutes: 1, hours: 60, days: 1440 };
 
 async function token() {
@@ -74,8 +78,8 @@ export function ReminderBell({ todo, open, onToggle }: { todo: Todo; open: boole
   const next = now ? nextReminder(todo, now) : null;
   const text = next === "paused" ? t("bellPaused", { count }) : next ? t("bell", { count, when: formatMoment(next.at, zone, tag) }) : t("open");
   return (
-    <button type="button" data-testid="reminders-button" className={`${iconButton} ${count ? "" : "opacity-60"}`} aria-expanded={open} aria-label={text} data-tooltip={text} onClick={onToggle}>
-      <Icon e="🔔" className={count ? "" : "grayscale"} />
+    <button type="button" data-testid="reminders-button" className={`${iconButton} ${open ? "before:bg-foreground/15" : count ? "" : "opacity-60"}`} aria-expanded={open} aria-label={text} data-tooltip={text} onClick={onToggle}>
+      <Icon e="🔔" className={count || open ? "" : "grayscale"} />
     </button>
   );
 }
@@ -85,7 +89,7 @@ export function ReminderBell({ todo, open, onToggle }: { todo: Todo; open: boole
  * card's date, a moment with an optional rule, or before each time on a repeating card), change one or remove one.
  * Nobody else on the card sees any of it.
  */
-export function RemindersPanel({ todo }: { todo: Todo }) {
+export function RemindersPanel({ todo, onClose }: { todo: Todo; onClose: () => void }) {
   const t = useTranslations("reminders");
   const repeatT = useTranslations("repeat");
   const errorsT = useTranslations("errors");
@@ -98,7 +102,7 @@ export function RemindersPanel({ todo }: { todo: Todo }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState<Reminder | null>(null);
-  const [moment, setMoment] = useState<When>(EMPTY_WHEN);
+  const [picked, setPicked] = useState<Way | null>(null);
   const [offset, setOffset] = useState<{ n: number; unit: Unit; time: string }>({ n: 15, unit: "minutes", time: "09:00" });
   const mine = todo.reminders ?? [];
   const timed = !!todo.due_time && !!todo.time_zone;
@@ -112,7 +116,6 @@ export function RemindersPanel({ todo }: { todo: Todo }) {
       const res = access ? await postTrackedSave(path, access, locale, form) : null;
       if (res?.ok) {
         setEditing(null);
-        setMoment(EMPTY_WHEN);
         startRefresh(() => router.refresh());
         return;
       }
@@ -135,8 +138,9 @@ export function RemindersPanel({ todo }: { todo: Todo }) {
     form.set("id", r.id);
     return post(`/api/form-saves/todos/${todo.id}/reminders/remove`, form);
   }
-  function saveMoment() {
-    if (!moment.date) return setError(errorsT("reminder"));
+  // Picking the moment is the save: the picker gives it once, when it closes with a day.
+  function saveMoment(moment: When) {
+    if (!moment.date) return;
     const time = moment.time || "09:00", at = moment.zone || zone;
     save(moment.repeat
       ? { mode: "own_rule", zone: at, first_date: moment.date, first_time: time, repeat: moment.repeat }
@@ -149,7 +153,6 @@ export function RemindersPanel({ todo }: { todo: Todo }) {
   }
   function change(r: Reminder) {
     setEditing(r);
-    setMoment(whenOf(r));
     if (r.mode === "each_time") {
       const m = r.offset_minutes;
       setOffset(m !== null
@@ -160,8 +163,15 @@ export function RemindersPanel({ todo }: { todo: Todo }) {
 
   const quick = editing || !now ? [] : quickChoices(todo, zone, now, t);
   const full = !editing && mine.length >= REMINDERS_MAX;
+  // One way of adding at a time, so the choices don't pile up; a change opens the way its reminder was made.
+  const ways = ([quick.length > 0 && "quick", "choose", repeating && "eachTime"] as const).filter((w): w is Way => !!w);
+  const way: Way = editing ? (editing.mode === "each_time" ? "eachTime" : "choose") : picked && ways.includes(picked) ? picked : ways[0];
   return (
-        <section data-testid="reminders" aria-label={t("title")} className="note-drop rounded-xl border border-dashed border-foreground/30 bg-foreground/[0.03] p-3 text-sm text-foreground">
+        <section data-testid="reminders" aria-label={t("title")} className={`note-drop ${cardPanel} p-3 text-sm text-foreground`}>
+          <div className="-mt-1.5 -me-1.5 flex items-center justify-between">
+            <h3 className="font-medium">{t("open")}</h3>
+            <SheetCloseButton onClose={onClose} className="!size-9 !text-base" />
+          </div>
           {mine.length === 0 ? <p className="note-muted">{t("none")}</p> : (
             <ul className="flex flex-col">
               {mine.map((r) => {
@@ -170,13 +180,13 @@ export function RemindersPanel({ todo }: { todo: Todo }) {
                 return (
                   <li key={r.id} data-testid="reminder" className={`flex items-center gap-1 ${editing?.id === r.id ? "font-medium" : ""}`}>
                     <Icon e="🔔" className="shrink-0" />
-                    <span className="min-w-0 flex-1">
+                    <span className="flex min-w-0 flex-1 flex-col py-0.5">
                       <span>{words}</span>
-                      {m === "paused" && <span className="note-muted"> · {t("paused")}</span>}
-                      {m && m !== "paused" && r.mode !== "once" && <span className="note-muted"> · {t("next", { when: formatMoment(m.at, zone, tag) })}</span>}
+                      {m === "paused" && <span className="note-muted text-xs">{t("paused")}</span>}
+                      {m && m !== "paused" && r.mode !== "once" && <span className="note-muted text-xs">{t("next", { when: formatMoment(m.at, zone, tag).replace(/ /g, " ") })}</span>}
                     </span>
                     <button type="button" className={smallIconButton} disabled={busy} aria-label={`${t("change")}: ${words}`} data-tooltip={t("change")} onClick={() => change(r)}><Icon e="✏️" /></button>
-                    <button type="button" className={smallIconButton} disabled={busy} aria-label={`${t("remove")}: ${words}`} data-tooltip={t("remove")} onClick={() => remove(r)}><Icon e="✖️" /></button>
+                    <button type="button" className={smallIconButton} disabled={busy} aria-label={`${t("remove")}: ${words}`} data-tooltip={t("remove")} onClick={() => remove(r)}><Icon e="🗑️" /></button>
                   </li>
                 );
               })}
@@ -184,23 +194,28 @@ export function RemindersPanel({ todo }: { todo: Todo }) {
           )}
 
           {!full && (
-            <div className="mt-2 flex flex-col gap-2 border-t border-foreground/15 pt-2">
-              <p className="font-medium">{editing ? t("change") : t("add")}</p>
-              {quick.length > 0 && (
+            <div className="mt-3 flex flex-col gap-2 rounded-lg border border-foreground/15 bg-foreground/[0.05] p-2">
+              <h3 className="flex items-center gap-1 font-medium"><Icon e={editing ? "✏️" : "➕"} />{editing ? t("change") : t("add")}</h3>
+              {!editing && ways.length > 1 && (
+                <div className="flex gap-0.5 rounded-lg bg-foreground/[0.06] p-0.5">
+                  {ways.map((w) => (
+                    <button key={w} type="button" aria-pressed={way === w} data-tooltip={t(w)} onClick={() => setPicked(w)}
+                      className={`${chip} min-w-0 flex-1 justify-center !px-1.5 whitespace-nowrap max-sm:text-xs ${way === w ? "!bg-foreground/85 font-medium !text-[var(--note,var(--surface))]" : "!bg-transparent"}`}>{t(`${w}Tab`)}</button>
+                  ))}
+                </div>
+              )}
+              {way === "quick" && (
                 <div role="group" aria-label={t("quick")} className="flex flex-wrap gap-1">
-                  {quick.map((q) => <button key={q.label} type="button" className={chip} disabled={busy} onClick={() => save(q.fields)}>{q.label}</button>)}
+                  {quick.map((q) => <button key={q.label} type="button" className={`${chip} border border-foreground/20`} disabled={busy} onClick={() => save(q.fields)}>{q.label}</button>)}
                 </div>
               )}
-              {(!editing || editing.mode !== "each_time") && (
+              {way === "choose" && (
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="shrink-0">{t("choose")}</span>
-                  <DateField key={editing?.id ?? "new"} name="reminderDate" initial={whenOf(editing)} onChange={setMoment} />
-                  <button type="button" className={smallIconButton} disabled={busy || !moment.date} aria-label={`${t("save")}: ${t("choose")}`} data-tooltip={t("save")} onClick={saveMoment}><Icon e="✅" /></button>
+                  <DateField key={editing?.id ?? `new-${mine.length}`} name="reminderDate" ahead label={t("momentLabel")} placeholder={t("pickMoment")} initial={whenOf(editing)} onChange={saveMoment} />
                 </div>
               )}
-              {repeating && (!editing || editing.mode === "each_time") && (
+              {way === "eachTime" && (
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="shrink-0">{t("eachTime")}</span>
                   <input type="number" min={0} max={timed ? OFFSET_MINUTES_MAX : OFFSET_DAYS_MAX} aria-label={timed ? t("howLong") : t("daysBeforeLabel")} className={`${field} w-16 text-center`} value={offset.n}
                     onChange={(e) => { const n = Math.round(Number(e.target.value)); if (n >= 0) setOffset({ ...offset, n }); }} />
                   {timed ? (
@@ -216,8 +231,8 @@ export function RemindersPanel({ todo }: { todo: Todo }) {
                   <button type="button" className={smallIconButton} disabled={busy} aria-label={`${t("save")}: ${t("eachTime")}`} data-tooltip={t("save")} onClick={saveEachTime}><Icon e="✅" /></button>
                 </div>
               )}
-              {editing && <button type="button" className={`${secondary} self-start`} onClick={() => { setEditing(null); setMoment(EMPTY_WHEN); }}>{t("cancel")}</button>}
-              <p className="note-muted text-xs">{t("chooseHint")}</p>
+              {editing && <button type="button" className={`${secondary} self-start`} onClick={() => setEditing(null)}>{t("cancel")}</button>}
+              {way === "choose" && <p className="note-muted text-xs">{t("chooseHint")}</p>}
             </div>
           )}
           {error && <p role="alert" className="mt-1 text-danger">{error}</p>}

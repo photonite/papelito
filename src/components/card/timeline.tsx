@@ -21,6 +21,7 @@ import { iconButton, smallIconButton } from "@/components/ui/buttons";
 import { SendGlyph } from "@/components/ui/glyphs";
 import { Rich } from "@/components/ui/rich";
 import { MentionPicker, useMentionText } from "./mention-picker";
+import { cardSection } from "@/components/ui/class-names";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { RESET_TODO } from "./close-todo";
 import { useTodoComposerSave } from "./use-todo-composer-save";
@@ -193,8 +194,24 @@ function Comment({ comment, userId, owner, avatar, editing, onEditing }: { comme
             </div>
           </div>
         ) : (
-          <div className={`slip w-fit max-w-full px-3 py-2 text-base leading-6 ${mine ? "slip-mine ms-auto rtl:ms-0" : ""}`}>
-            <Body text={comment.body} />
+          // What can be done to a comment sits beside it, on the side away from its author, so it's at hand on a phone.
+          <div className={`flex items-center gap-1 ${mine ? "flex-row-reverse rtl:flex-row" : ""}`}>
+            <div className={`slip w-fit min-w-0 max-w-full px-3 py-2 text-base leading-6 ${mine ? "slip-mine" : ""}`}>
+              <Body text={comment.body} />
+            </div>
+            {mode === "view" && (mine || owner) && (
+              // With a mouse they wait until you reach for the comment. A touch screen has no hover, so there they stay.
+              <span data-testid="comment-actions" className="flex shrink-0 -space-x-2 motion-safe:transition-opacity pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:group-focus-within:opacity-100">
+                {mine && (
+                  <button type="button" className={smallIconButton} aria-label={t("editComment")} data-tooltip={t("edit")} onClick={() => { setDraft(mention.edit(comment.body)); action.clearError(); onEditing(true); }}>
+                    <Icon e="✏️" />
+                  </button>
+                )}
+                <button type="button" className={smallIconButton} aria-label={t("deleteComment")} data-tooltip={t("delete")} onClick={() => { action.clearError(); setDeleting(true); }}>
+                  <Icon e="🗑️" />
+                </button>
+              </span>
+            )}
           </div>
         )}
         <div className={`flex min-h-6 items-center gap-1 ${mine ? "flex-row-reverse rtl:flex-row" : ""}`}>
@@ -203,19 +220,6 @@ function Comment({ comment, userId, owner, avatar, editing, onEditing }: { comme
             <time className="note-muted ms-2 inline-block" dateTime={comment.created_at} suppressHydrationWarning>{when(comment.created_at, tag)}</time>
             {comment.edited_at && <span className="note-muted ms-1">{t("edited")}</span>}
           </p>
-          {mode === "view" && (mine || owner) && (
-            // With a mouse they wait until you reach for the comment. A touch screen has no hover, so there they stay.
-            <span data-testid="comment-actions" className="-my-1.5 flex -space-x-2 motion-safe:transition-opacity pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:group-focus-within:opacity-100">
-              {mine && (
-                <button type="button" className={smallIconButton} aria-label={t("editComment")} data-tooltip={t("edit")} onClick={() => { setDraft(mention.edit(comment.body)); action.clearError(); onEditing(true); }}>
-                  <Icon e="✏️" />
-                </button>
-              )}
-              <button type="button" className={smallIconButton} aria-label={t("deleteComment")} data-tooltip={t("delete")} onClick={() => { action.clearError(); setDeleting(true); }}>
-                <Icon e="🗑️" />
-              </button>
-            </span>
-          )}
           {mode === "delete" && (
             <span className="-my-1.5 flex items-center -space-x-2">
               <span className="pe-3 text-xs">{t("deleteAsk")}</span>
@@ -379,7 +383,8 @@ export function Timeline({
   const [shown, setShown] = useState(FIRST);
   const [editing, setEditing] = useState<number | null>(null);
   const list = useRef<HTMLOListElement>(null);
-  const [only, setOnly] = useState(false);
+  // The conversation first; the rest of the history is one tab away.
+  const [only, setOnly] = useState(true);
   const all = timeline(activity, comments);
   const said = all.filter((i) => i.type === "comment");
   // Worth offering only when there is both talk and other activity to hide.
@@ -404,15 +409,21 @@ export function Timeline({
     );
 
   return (
-    <section data-testid="activity" aria-label={t("activity")} className="rounded-xl bg-foreground/5 p-4 text-sm">
+    <section data-testid="activity" aria-label={t("activity")} className={`${cardSection} p-4 text-sm`}>
       {children}
       {mixed && (
-        <div role="group" aria-label={t("show")} className="-mt-2 mb-1 flex justify-end">
-          {([[false, "✨", t("allActivity")], [true, "💬", t("commentsOnly")]] as const).map(([value, icon, label]) => (
-            <button key={label} type="button" className={`${smallIconButton} max-sm:!size-11 max-sm:before:!inset-1.5 ${only === value ? "before:bg-foreground/10" : "opacity-50"}`} aria-label={label} aria-pressed={only === value} data-tooltip={label} onClick={() => setOnly(value)}>
-              {value ? <Icon e={icon} className="text-base" /> : (
-                <PaperArt.History className="size-[18px]" />
-              )}
+        <div role="tablist" aria-label={t("show")} className="-mt-1 mb-3 flex gap-1 border-b border-foreground/15">
+          {([[true, t("comments")], [false, t("allActivity")]] as const).map(([value, label]) => (
+            <button key={label} type="button" role="tab" aria-selected={only === value} tabIndex={only === value ? 0 : -1}
+              className={`-mb-px flex min-h-10 shrink-0 items-center gap-1.5 border-b-2 px-3 text-sm whitespace-nowrap max-sm:min-h-11 max-sm:px-2 ${only === value ? "border-foreground font-medium" : "border-transparent opacity-60 hover:opacity-100"}`}
+              onClick={() => setOnly(value)}
+              onKeyDown={(e) => {
+                if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+                setOnly(!value);
+                (e.currentTarget.parentElement?.querySelector(`[aria-selected="false"]`) as HTMLElement | null)?.focus();
+              }}>
+              {value ? <Icon e="💬" className="text-base" /> : <PaperArt.History className="size-[18px]" />}
+              {label}
             </button>
           ))}
         </div>

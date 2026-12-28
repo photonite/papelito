@@ -119,7 +119,7 @@
     "deleteNo": "Cancel",
     "leave": "Leave {title}",
     "leaveTip": "Leave",
-    "leaveAsk": "Leave {title}?",
+    "leaveAsk": "Leave {title}? You'll stop seeing it and getting its updates.",
     "leaveYes": "Yes, leave",
     "deleted": "Deleted {title}",
     "deleting": "Delete {title}",
@@ -186,6 +186,7 @@
     "color": "Color",
     "paper": "Paper",
     "size": "Size",
+    "sizeShown": "Shown {size} on the board.",
     "frame": "Frame",
     "style": "Style",
     "noFrame": "no frame",
@@ -322,7 +323,7 @@
     "people": "People",
     "share": "Share",
     "ownerTip": "{name} (owner)",
-    "leaveAsk": "Leave this card?",
+    "leaveAsk": "Leave this card? You'll stop seeing it and getting its updates, until someone adds you again.",
     "deleteSubs": "Delete this and its {count, plural, one {subtask} other {# subtasks}} permanently?",
     "deletePerm": "Delete permanently?",
     "yesDelete": "Yes, delete",
@@ -464,13 +465,13 @@
     "newSubtask": "New subtask",
     "writeComment": "Write a comment",
     "namePlaceholder": "Name the subtask…",
-    "writePlaceholder": "Write something…",
+    "writePlaceholder": "Type a comment…",
     "addSubtask": "Add subtask",
     "send": "Send",
     "activity": "Activity",
     "show": "Show",
     "allActivity": "All activity",
-    "commentsOnly": "Comments only",
+    "comments": "Comments",
     "showOlder": "Show {count} older",
     "showLess": "Show less",
     "none": "No activity yet",
@@ -616,6 +617,8 @@
   "date": {
     "label": "Due date",
     "add": "Add a due date",
+    "addDate": "Add a date",
+    "dateLabel": "Date",
     "prev": "Previous month",
     "next": "Next month",
     "today": "Today",
@@ -1111,6 +1114,7 @@
     "times": "{rule}, {count, plural, one {once} other {# times}}"
   },
   "series": {
+    "oneDate": "One date of “{title}”: {date}. Changes here are for this date only.",
     "occurrences": "Dates of this series",
     "prev": "Previous date",
     "next": "Next date",
@@ -1224,6 +1228,9 @@
     "save": "Save reminder",
     "none": "No reminders yet. Only you see yours.",
     "quick": "Quick choices",
+    "quickTab": "Quick",
+    "chooseTab": "Pick a time",
+    "eachTimeTab": "Each time",
     "hourBefore": "1 hour before",
     "dayBefore": "1 day before",
     "onTheDayAt": "On the day, {time}",
@@ -1242,6 +1249,8 @@
     "bell": "{count, plural, one {You have a reminder} other {You have # reminders}}: next {when}",
     "bellPaused": "{count, plural, one {Your reminder is} other {Your # reminders are}} paused while it’s done",
     "daysBeforeLabel": "Days before",
-    "atItsTimeEach": "At its time, each time"
+    "atItsTimeEach": "At its time, each time",
+    "momentLabel": "When to remind you",
+    "pickMoment": "Pick a day and time"
   }
 }

@@ -59,8 +59,11 @@ test("creates and changes notes, and filters notes", async ({ browser, baseURL }
 
     await page.getByTestId("kind-button").click();
     await expect(page.getByText(/It becomes a note/)).toBeVisible();
+    // The change shows at once and saves behind it: leaving before the save is answered could read the board first.
+    const saved = page.waitForResponse((r) => r.url().endsWith("/kind") && r.request().method() === "POST");
     await page.getByRole("button", { name: "Confirm" }).click();
     await expect(screen.getByRole("checkbox", { name: /Mark.*Browser note/i })).toHaveCount(0);
+    expect((await saved).ok()).toBe(true);
 
     await page.goto("/");
     // While the board streams in, its loading header is still on the page beside the real one.

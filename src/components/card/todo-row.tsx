@@ -25,6 +25,7 @@ import { Assignees, Count } from "./subtasks";
 import { useArranging, useCrossing, usePin } from "@/components/board/bricks";
 import { SearchLine } from "@/components/search/board-search";
 import { Fit } from "@/components/board/fit-title";
+import { LeaveGlyph } from "@/components/ui/glyphs";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { useTranslations } from "next-intl";
 import { smallCount } from "@/components/ui/class-names";
@@ -97,7 +98,7 @@ export function TodoNote({ todo: rawTodo, subtasks, comments, parentTitle, userI
   const departure = todo.role === "owner" ? "delete" : todo.members.some((m) => m.id === userId) ? "leave" : null;
   // Without a button the footer keeps its room, so the card is the same height for everyone on a shared board.
   const departureButton = (inFooter: boolean) => !departure ? (inFooter && <span aria-hidden className="size-8 shrink-0" />) : (
-    <button type="button" data-testid="delete" aria-label={t(departure === "delete" ? "delete" : "leave", { title: todo.title })} data-tooltip={t(departure === "delete" ? "deleteTip" : "leaveTip")} onClick={() => setAsking(true)} {...stopDrag} className={`${inFooter ? `relative -mx-1 shrink-0 ${todo.due_date ? "" : "ms-auto"} ${selecting ? "invisible" : ""}` : "absolute bottom-0 right-0 z-10"} grid size-8 place-items-center rounded-full opacity-0 motion-safe:transition hover:scale-110 focus-visible:opacity-100 group-hover/note:opacity-80 [@media(hover:none)]:opacity-70`}><Icon e={departure === "delete" ? "🗑️" : "👋"} className="text-base drop-shadow-sm" /></button>
+    <button type="button" data-testid="delete" aria-label={t(departure === "delete" ? "delete" : "leave", { title: todo.title })} data-tooltip={t(departure === "delete" ? "deleteTip" : "leaveTip")} onClick={() => setAsking(true)} {...stopDrag} className={`${inFooter ? `relative -mx-1 shrink-0 ${todo.due_date ? "" : "ms-auto"} ${selecting ? "invisible" : ""}` : "absolute bottom-0 right-0 z-10"} grid size-8 place-items-center rounded-full opacity-0 motion-safe:transition hover:scale-110 focus-visible:opacity-100 group-hover/note:opacity-80 [@media(hover:none)]:opacity-70`}>{departure === "delete" ? <Icon e="🗑️" className="text-base drop-shadow-sm" /> : <LeaveGlyph className="size-5 drop-shadow-sm rtl:-scale-x-100" />}</button>
   );
   // A note taken off the board (waiting for its Undo, or on its way out) is not drawn.
   if (deletion.hidden.has(todo.id) || selection.hidden.has(todo.id)) return null;

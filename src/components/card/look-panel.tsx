@@ -42,18 +42,24 @@ export function LookPanel({
               </button>
             ))}
           </div>
-          <span aria-hidden className="h-5 w-px bg-black/15" />
           </>
         )}
-        <div role="group" aria-label={look("size")} className="flex">
-          {([SIZES[0], null, SIZES[1]] as const).map((z) => (
-            <button key={z ?? "normal"} type="button" aria-label={look(z ?? "normal")} aria-pressed={z === size} data-tooltip={look(z ?? "normal")} onClick={() => onSize(z)} disabled={disabled} className="grid size-8 place-items-center rounded-md sm:size-9">
-              <span aria-hidden className={`grid size-7 place-items-center rounded-[4px] ${z === size ? "ring-2 ring-[#262420]" : ""}`}>
-                <span data-color={color} className={`block bg-[var(--note)] shadow-[0_0_0_1px_rgb(0_0_0/0.3)] ${z === "small" ? "h-2.5 w-3.5" : z === "large" ? "h-[18px] w-6" : "h-3.5 w-[18px]"}`} />
-              </span>
-            </button>
-          ))}
+      </div>
+      {/* A card's size only shows on the board, so each size is named and the choice is said back: changing it is never silent. */}
+      <div className="flex flex-col gap-1 border-t border-black/10 pt-1.5">
+        <div role="group" aria-label={look("size")} className="flex rounded-full bg-black/[0.06] p-0.5">
+          {([SIZES[0], null, SIZES[1]] as const).map((z) => {
+            const on = z === size;
+            return (
+              <button key={z ?? "normal"} type="button" aria-label={look(z ?? "normal")} aria-pressed={on} onClick={() => onSize(z)} disabled={disabled}
+                className={`flex min-h-9 flex-1 items-center justify-center gap-1.5 rounded-full px-2 text-sm capitalize ${on ? "bg-[#262420] font-medium text-white" : "hover:bg-black/[0.06]"}`}>
+                <span aria-hidden data-color={color} className={`block shrink-0 bg-[var(--note)] shadow-[0_0_0_1px_rgb(0_0_0/0.3)] ${z === "small" ? "h-2 w-3" : z === "large" ? "h-3.5 w-5" : "h-2.5 w-4"}`} />
+                <span aria-hidden>{look(z ?? "normal")}</span>
+              </button>
+            );
+          })}
         </div>
+        <p aria-live="polite" data-testid="size-said" className="px-1 text-xs opacity-70">{look("sizeShown", { size: look(size ?? "normal") })}</p>
       </div>
       {onPaper && (
       <div role="group" aria-label={look("paper")} className="grid grid-cols-8 border-t border-black/10 pt-1.5">

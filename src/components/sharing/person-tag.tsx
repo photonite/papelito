@@ -66,7 +66,7 @@ function TagShell({ children, label, index, testId, expanded, onClick, paper = P
         rotate: `${TILT[index % TILT.length]}deg`,
         backgroundColor: paper,
       }}
-      className={`relative flex flex-col items-center rounded-md p-1 shadow-md ring-1 ${action ? "ring-[#3b6fd4]/50 hover:ring-2" : "ring-black/10"} motion-safe:transition hover:-translate-y-0.5 hover:rotate-0 focus-visible:-translate-y-0.5 focus-visible:outline-2`}
+      className={`relative flex flex-col items-center rounded-md p-1 shadow-md ring-1 ${action ? "ring-[#3b6fd4]/50" : "ring-black/10"} motion-safe:transition hover:-translate-y-0.5 hover:rotate-0 focus-visible:-translate-y-0.5 focus-visible:outline-2`}
     >
       {/* The hook: a tab of the same paper, with a hole, whose outline carries on into the tag's. */}
       <span

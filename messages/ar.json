@@ -119,7 +119,7 @@
     "deleteNo": "إلغاء",
     "leave": "مغادرة {title}",
     "leaveTip": "مغادرة",
-    "leaveAsk": "مغادرة {title}؟",
+    "leaveAsk": "مغادرة {title}؟ لن تراها ولن تصلك تحديثاتها.",
     "leaveYes": "نعم، غادر",
     "deleted": "تم حذف {title}",
     "deleting": "حذف {title}",
@@ -186,6 +186,7 @@
     "color": "اللون",
     "paper": "الورق",
     "size": "الحجم",
+    "sizeShown": "الحجم على اللوحة: {size}.",
     "frame": "الإطار",
     "style": "النمط",
     "noFrame": "بلا إطار",
@@ -322,7 +323,7 @@
     "people": "الأشخاص",
     "share": "مشاركة",
     "ownerTip": "{name} (المالك)",
-    "leaveAsk": "مغادرة هذه البطاقة؟",
+    "leaveAsk": "مغادرة هذه البطاقة؟ لن تراها ولن تصلك تحديثاتها، حتى يضيفك أحد من جديد.",
     "deleteSubs": "حذف هذه المهمة و{count, plural, zero {مهامها الفرعية} one {مهمتها الفرعية} two {مهمتيها الفرعيتين} few {مهامها الفرعية الـ#} many {مهامها الفرعية الـ#} other {مهامها الفرعية الـ#}} نهائيًا؟",
     "deletePerm": "حذف نهائي؟",
     "yesDelete": "نعم، احذف",
@@ -464,13 +465,13 @@
     "newSubtask": "مهمة فرعية جديدة",
     "writeComment": "اكتب تعليقًا",
     "namePlaceholder": "اكتب اسم المهمة الفرعية…",
-    "writePlaceholder": "اكتب شيئًا…",
+    "writePlaceholder": "اكتب تعليقًا…",
     "addSubtask": "إضافة مهمة فرعية",
     "send": "إرسال",
     "activity": "النشاط",
     "show": "عرض",
     "allActivity": "كل النشاط",
-    "commentsOnly": "التعليقات فقط",
+    "comments": "التعليقات",
     "showOlder": "عرض {count} أقدم",
     "showLess": "عرض أقل",
     "none": "لا نشاط بعد",
@@ -616,6 +617,8 @@
   "date": {
     "label": "الموعد النهائي",
     "add": "إضافة موعد نهائي",
+    "addDate": "إضافة تاريخ",
+    "dateLabel": "التاريخ",
     "prev": "الشهر السابق",
     "next": "الشهر التالي",
     "today": "اليوم",
@@ -1111,6 +1114,7 @@
     "times": "{rule}، {count, plural, one {مرة واحدة} two {مرتين} few {# مرات} other {# مرة}}"
   },
   "series": {
+    "oneDate": "تاريخ واحد من «{title}»: {date}. ما تغيّره هنا لهذا التاريخ فقط.",
     "occurrences": "تواريخ هذه السلسلة",
     "prev": "التاريخ السابق",
     "next": "التاريخ التالي",
@@ -1224,6 +1228,9 @@
     "save": "حفظ التذكير",
     "none": "لا توجد تذكيرات بعد. أنت وحدك ترى تذكيراتك.",
     "quick": "اختيارات سريعة",
+    "quickTab": "سريع",
+    "chooseTab": "وقت محدد",
+    "eachTimeTab": "كل مرة",
     "hourBefore": "قبل ساعة",
     "dayBefore": "قبل يوم",
     "onTheDayAt": "في اليوم نفسه، {time}",
@@ -1242,6 +1249,8 @@
     "bell": "{count, plural, one {لديك تذكير} two {لديك تذكيران} few {لديك # تذكيرات} many {لديك # تذكيرًا} other {لديك # تذكير}}: التالي {when}",
     "bellPaused": "{count, plural, one {تذكيرك متوقف} two {تذكيراك متوقفان} few {تذكيراتك الـ# متوقفة} many {تذكيراتك الـ# متوقفة} other {تذكيراتك الـ# متوقفة}} ما دامت منتهية",
     "daysBeforeLabel": "أيام قبل",
-    "atItsTimeEach": "في موعده، كل مرة"
+    "atItsTimeEach": "في موعده، كل مرة",
+    "momentLabel": "متى نذكّرك",
+    "pickMoment": "اختر يومًا ووقتًا"
   }
 }

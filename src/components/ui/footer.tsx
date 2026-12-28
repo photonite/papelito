@@ -14,11 +14,12 @@ export async function Footer() {
   const t = await getTranslations("footer");
   const install = await getTranslations("install");
   return (
-    <footer className="site-footer mt-auto ms-[calc(50%-50vw)] w-screen self-start text-xs">
-      <div className="flex flex-wrap items-center justify-between gap-x-3 border-t border-foreground/15 px-4 sm:px-6">
-        <div className="flex items-center gap-3">
-          <span>{APP_NAME}</span>
-          <span aria-hidden>·</span>
+    <footer className="site-footer mt-auto ms-[calc(50%-50vw)] w-screen self-start overflow-clip text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-x-2 border-t sm:gap-x-3 border-foreground/15 px-4 sm:px-6">
+        <div className="flex items-center gap-2 sm:gap-3">
+          {/* A phone's footer keeps to one row; the name is in the header already. */}
+          <span className="max-sm:hidden">{APP_NAME}</span>
+          <span aria-hidden className="max-sm:hidden">·</span>
           <Link
             href="/privacy"
             className="flex min-h-11 items-center underline"

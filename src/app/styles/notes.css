@@ -14,6 +14,18 @@
   border-radius: 3px;
   box-shadow: var(--shadow-rest);
 }
+/* A panel or section on a card: solid, the paper's color lifted toward the surface. In dark mode the paper is deeper, so a panel keeps more of it and doesn't glare. */
+:root {
+  --panel-mix: 30%;
+}
+:root[data-theme="dark"] {
+  --panel-mix: 62%;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --panel-mix: 62%;
+  }
+}
 /* A note rests with a small flat shadow and, when lifted, throws a drop shadow straight down from the middle of its bottom edge: sharp close to the note and softer farther out. It is as wide as the note and a little beyond, deep and soft, as if the note is raised off the board; negative spreads keep it off the top. A dark board hides soft shadows, so --shade makes them stronger there. */
 :root {
   --shade: 1;

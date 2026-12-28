@@ -2,7 +2,7 @@
 
 import { LinkPending } from "@/components/saving/fetch-activity";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useId } from "react";
 import { PeopleList, type Lookup } from "./assign";
 import { useTranslations } from "next-intl";
 import { canAssign, hasStatus } from "@/lib/todos/kinds";
@@ -17,7 +17,7 @@ import { Rich } from "@/components/ui/rich";
 import { seedOf, type Seed } from "@/components/ui/seed";
 import { Icon } from "@/components/ui/icon";
 import { useTrackedAction } from "@/components/saving/use-tracked-action";
-import { smallCount } from "@/components/ui/class-names";
+import { smallCount, cardPanel, cardSection } from "@/components/ui/class-names";
 
 /** How many of a todo's direct subtasks are done. Nothing for a todo without any. */
 export function Count({ subtasks }: { subtasks: Todo["subtasks"] }) {
@@ -136,7 +136,7 @@ function Line({ todo, userId, lookup, parent, viewingBoard, canDelete }: { todo:
         </div>
       )}
       {assigning && (
-        <div className="note-drop mb-2 ms-11 rounded-xl border border-dashed border-foreground/30 bg-foreground/[0.03] p-2">
+        <div className={`note-drop mb-2 ms-11 ${cardPanel} p-2`}>
           <PeopleList todo={todo} userId={userId} lookup={lookup} assignOnly />
         </div>
       )}
@@ -147,9 +147,16 @@ function Line({ todo, userId, lookup, parent, viewingBoard, canDelete }: { todo:
 /** A todo's direct subtasks, one line each. New ones are written in the comment box. */
 export function Subtasks({ subtasks, userId, lookup, parent, viewingBoard, deletableIds }: { subtasks: Todo[]; userId: string; lookup: Lookup; parent: Seed["parent"]; viewingBoard: string | null; deletableIds: string[] }) {
   const t = useTranslations("subtasks");
+  const titleId = useId();
   if (!subtasks.length) return null;
+  const todos = subtasks.filter((s) => hasStatus(s.kind));
   return (
-    <section data-testid="subtasks" aria-label={t("section")} className="-mx-2 -mt-2">
+    <section data-testid="subtasks" aria-labelledby={titleId} className={`${cardSection} px-2 pb-1 pt-2`}>
+      <h3 className="flex items-center justify-between gap-2 px-1 pb-1 text-sm font-medium">
+        <span id={titleId}>{t("section")}</span>
+        {/* Counted as on the board: only todos, which can be done. */}
+        <Count subtasks={{ total: todos.length, done: todos.filter((s) => s.status === "done").length }} />
+      </h3>
       <ul className="flex flex-col">
         {subtasks.map((sub) => <Line key={sub.id} todo={sub} userId={userId} lookup={lookup} parent={parent} viewingBoard={viewingBoard} canDelete={deletableIds.includes(sub.id)} />)}
       </ul>

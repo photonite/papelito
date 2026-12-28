@@ -23,21 +23,31 @@ function render(node: React.ReactNode, locale: Locale = "en") {
 describe("the panel on the card's screen", () => {
   test("lists the viewer's reminders in words, each with a way to change and to remove it", () => {
     const standup = card({ due_date: "2027-01-04", due_time: "10:00", time_zone: "Europe/Madrid", repeat: { freq: "week", every: 1, weekdays: [1, 2, 3, 4, 5] }, reminders: [mondays, before] });
-    const html = render(<RemindersPanel todo={standup} />);
+    const html = render(<RemindersPanel todo={standup} onClose={() => {}} />);
     expect(html).toContain("Every week on Monday, 09:00");
     expect(html).toContain("15 minutes before each time");
     expect(html).toContain('aria-label="Remove reminder: 15 minutes before each time"');
     expect(html).toContain('aria-label="Change reminder: Every week on Monday, 09:00"');
     expect(html).toContain("Before each time");
+    // The moment picker speaks of a reminder, not of the card's due date.
+    expect(html).toContain('aria-label="When to remind you"');
+    expect(html).toContain("Pick a day and time");
+    expect(html).not.toContain("Add a due date");
+  });
+  test("shows one way of adding at a time, the others behind their switch", () => {
+    const html = render(<RemindersPanel todo={card({ due_date: "2027-01-04", repeat: { freq: "week", every: 1, weekdays: [1] } })} onClose={() => {}} />);
+    expect(html).toMatch(/aria-pressed="true"[^>]*>Pick a time</);
+    expect(html).toMatch(/aria-pressed="false"[^>]*>Each time</);
+    expect(html).not.toContain("Save reminder: Before each time");
   });
   test("with none, says that only the viewer sees theirs", () => {
-    expect(render(<RemindersPanel todo={card()} />)).toContain("No reminders yet. Only you see yours.");
+    expect(render(<RemindersPanel todo={card()} onClose={() => {}} />)).toContain("No reminders yet. Only you see yours.");
   });
   test("offers reminding before each time only on a repeating card", () => {
-    expect(render(<RemindersPanel todo={card({ due_date: "2027-01-04" })} />)).not.toContain("Before each time");
+    expect(render(<RemindersPanel todo={card({ due_date: "2027-01-04" })} onClose={() => {}} />)).not.toContain("Before each time");
   });
   test("in Spanish", () => {
-    expect(render(<RemindersPanel todo={card({ reminders: [mondays] })} />, "es")).toContain("Todas las semanas: lunes, 09:00");
+    expect(render(<RemindersPanel todo={card({ reminders: [mondays] })} onClose={() => {}} />, "es")).toContain("Todas las semanas: lunes, 09:00");
   });
 });
 

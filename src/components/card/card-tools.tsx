@@ -5,7 +5,7 @@ import type { Board } from "@/lib/todos/boards";
 import type { Color, Paper } from "@/lib/todos/notes";
 import type { Departure } from "@/lib/form-operations/todo-departure-client";
 import { LookNote } from "./frame";
-import { BrushGlyph, CheckGlyph, MinusGlyph, PlusGlyph } from "@/components/ui/glyphs";
+import { BrushGlyph, CheckGlyph, LeaveGlyph, MinusGlyph, PlusGlyph } from "@/components/ui/glyphs";
 import { LookPanel } from "./look-panel";
 import { BoardChoice } from "@/components/board/board-choice";
 import { iconButton } from "@/components/ui/buttons";
@@ -100,7 +100,7 @@ export function CardDeparture({ mode, below, departing, deletable, member, setMo
     </div>
   ) : deletable || member ? (
     <button type="button" className={iconButton} disabled={departing} aria-label={deletable ? t("deleteTodo") : t("leaveTodo")} data-tooltip={deletable ? t("deleteTodo") : t("leaveTodo")} onClick={() => setMode(deletable ? "delete" : "leave")}>
-      <Icon e={deletable ? "🗑️" : "👋"} />
+      {deletable ? <Icon e="🗑️" /> : <LeaveGlyph className="size-6 rtl:-scale-x-100" />}
     </button>
   ) : null;
 }
