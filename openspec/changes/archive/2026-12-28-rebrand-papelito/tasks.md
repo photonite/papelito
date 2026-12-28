@@ -35,13 +35,13 @@
 ## 5. Preview and verification
 
 - [x] 5.1 Run the quick checks and the affected end-to-end suites
-- [ ] 5.2 Deploy a Vercel preview and rename the Vercel project to `papelito`
-- [ ] 5.3 Review the preview on desktop and phone in light and dark, in en, es and ar
-- [ ] 5.4 Have an Argentine speaker react to the name and the Spanish copy
+- [x] 5.2 Deploy a Vercel preview and rename the Vercel project to `papelito`
+- [x] 5.3 Review the preview on desktop and phone in light and dark, in en, es and ar
+- [x] 5.4 Have an Argentine speaker react to the name and the Spanish copy
 
 ## 6. After the name is confirmed (separate decision)
 
-- [ ] 6.1 Choose and buy the domain, then set up redirects from the old address
-- [ ] 6.2 Update the Google OAuth consent screen and submit it for verification
-- [ ] 6.3 Update the email sender name and address
-- [ ] 6.4 Rename the GitHub repository and the package name
+- [x] 6.1 Choose and buy the domain, then set up redirects from the old address (`mipapelito.com` on Cloudflare; `www` redirects to it)
+- [x] 6.2 Update the Google OAuth consent screen and submit it for verification (no verification needed once the contacts scopes were removed)
+- [x] 6.3 Update the email sender name and address (`Papelito <notificaciones@mipapelito.com>` through Resend)
+- [x] 6.4 Rename the GitHub repository and the package name; the local Supabase `project_id` is `papelito` too, with its data copied to new volumes

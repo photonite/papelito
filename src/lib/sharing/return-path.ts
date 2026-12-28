@@ -1,4 +1,4 @@
-export const RETURN_COOKIE = "todo-max-return-to";
+export const RETURN_COOKIE = "papelito-return-to";
 
 // With the steps an email's buttons can ask for, and no other query.
 const SHARE_PATH = /^\/s\/[A-Za-z0-9_-]{43}(\?do=decline)?$/;

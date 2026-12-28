@@ -35,7 +35,7 @@ test("keeps cookie sessions, refresh, sign-out and invitation switching working"
       .select("id").single();
     if (boardError) throw boardError;
     const token = randomUUID();
-    execFileSync("docker", ["exec", "supabase_db_todo-max", "psql", "-U", "postgres", "-d", "postgres", "-v", "ON_ERROR_STOP=1", "-c",
+    execFileSync("docker", ["exec", "supabase_db_papelito", "psql", "-U", "postgres", "-d", "postgres", "-v", "ON_ERROR_STOP=1", "-c",
       `insert into public.board_invites (board_id, invited_email, token_hash) values ('${board.id}', '${emails[1]}', '${hashToken(token)}')`]);
     await page.goto(`/board-invite/${token}`);
     await page.getByRole("button", { name: "Switch account" }).click();

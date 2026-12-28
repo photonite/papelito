@@ -5,7 +5,7 @@ import { expect, test } from "@playwright/test";
 
 test.skip(process.env.RUN_LOCAL_BOARD_E2E !== "1", "Requires the local Supabase database.");
 
-const container = "supabase_db_todo-max";
+const container = "supabase_db_papelito";
 const args = ["exec", "-i", container, "psql", "-X", "-U", "postgres", "-d", "postgres", "-v", "ON_ERROR_STOP=1", "-qAt"];
 
 function query(sql: string) {

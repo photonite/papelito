@@ -11,7 +11,7 @@ export function localAccessToken(url: string, userId: string, email: string, exp
   if (!["127.0.0.1", "localhost"].includes(parsed.hostname) || parsed.port !== "54321") {
     throw new Error("A local Supabase URL on port 54321 is required.");
   }
-  const jwtSecret = execFileSync("docker", ["exec", "supabase_auth_todo-max", "printenv", "GOTRUE_JWT_SECRET"], { encoding: "utf8" }).trim();
+  const jwtSecret = execFileSync("docker", ["exec", "supabase_auth_papelito", "printenv", "GOTRUE_JWT_SECRET"], { encoding: "utf8" }).trim();
   const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString("base64url");
   const now = Math.floor(Date.now() / 1000);
   const payload = `${encode({ alg: "HS256", typ: "JWT" })}.${encode({ aud: "authenticated", role: "authenticated", sub: userId, email, iat: now + Math.min(expiresIn - 1, 0), exp: now + expiresIn })}`;

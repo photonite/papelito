@@ -103,7 +103,7 @@ describe("searchContacts", () => {
     expect(mod.hasAccess("alice@x.test")).toBe(false);
   });
 
-  test("access does not carry over to another todo-max user", async () => {
+  test("access does not carry over to another Papelito user", async () => {
     await connect();
     expect(mod.hasAccess("bob@x.test")).toBe(false);
   });

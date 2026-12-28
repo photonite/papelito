@@ -6,7 +6,7 @@ import { matchRanges, searchBoard, type BoardCard, type BoardHits } from "@/lib/
 import { Rich } from "@/components/ui/rich";
 
 // The words typed belong to the board they were typed on, for the tab: they survive opening a note and reloading, not another board.
-const KEY = "todo-max:search";
+const KEY = "papelito:search";
 export type SavedSearch = { board: string; text: string } | null;
 let saved: SavedSearch | undefined;
 const listeners = new Set<() => void>();

@@ -25,7 +25,7 @@ it("exchanges an OAuth code and returns to an invitation using the existing cook
   mocks.createServerClient.mockReturnValue({ auth: { exchangeCodeForSession: mocks.exchange } });
   const path = `/board-invite/${"a".repeat(43)}`;
   const request = new NextRequest("https://example.test/auth/callback?code=example", {
-    headers: { cookie: `todo-max-return-to=${path}` },
+    headers: { cookie: `papelito-return-to=${path}` },
   });
   const response = await GET(request);
   expect(mocks.createServerClient).toHaveBeenCalledWith(

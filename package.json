@@ -1,5 +1,5 @@
 {
-  "name": "todo-max",
+  "name": "papelito",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -9,7 +9,7 @@
     "lint": "eslint",
     "test": "vitest run",
     "test:db": "supabase test db",
-    "test:db:noise": "docker exec -i supabase_db_todo-max psql -U postgres -v ON_ERROR_STOP=1 -q < supabase/noise.sql",
+    "test:db:noise": "docker exec -i supabase_db_papelito psql -U postgres -v ON_ERROR_STOP=1 -q < supabase/noise.sql",
     "test:e2e": "playwright test",
     "test:e2e:full": "next build && E2E_PROD=1 playwright test"
   },
