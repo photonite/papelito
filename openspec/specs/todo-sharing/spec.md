@@ -11,7 +11,7 @@ The system MUST NOT reveal anything about the todo behind an invite-mode URL unt
 
 #### Scenario: Signed-out visitor opens an invite
 - **WHEN** a signed-out visitor opens an invite-mode URL
-- **THEN** they see only that they have been invited and a prompt to continue with Google
+- **THEN** they see only that they have been invited and a prompt to sign in with Google or by email
 
 #### Scenario: Wrong account
 - **WHEN** a signed-in user whose verified email differs from the invited address opens the URL
@@ -20,6 +20,10 @@ The system MUST NOT reveal anything about the todo behind an invite-mode URL unt
 #### Scenario: Invited account
 - **WHEN** a user with the invited, verified address opens the URL signed in
 - **THEN** they see the title, the sender's name, the description and due date if set, and buttons to accept or reject
+
+#### Scenario: Invited person without a Google account
+- **WHEN** `sam@work.com` is invited, has no Google account, and signs in by email with `sam@work.com` from the invite URL
+- **THEN** after giving his name he is back on the invite URL and can accept it
 
 ### Requirement: Reject a share
 The system SHALL let a signed-in user who is eligible to accept a share reject it instead, after confirming. A user who rejected a share MUST NOT be able to accept it through the same URL. Rejecting does not change the todo's status.
@@ -151,7 +155,7 @@ The system SHALL show anyone opening an active link the todo's title and the own
 
 #### Scenario: Signed-out visitor
 - **WHEN** a signed-out visitor opens an active link
-- **THEN** they see the title, the owner's name and a prompt to continue with Google
+- **THEN** they see the title, the owner's name and a prompt to sign in with Google or by email
 
 #### Scenario: Signed-in user
 - **WHEN** a signed-in user who is not involved in the todo opens an active link

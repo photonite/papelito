@@ -2,6 +2,10 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { isTodoPath, safeReturnPath } from "@/lib/sharing/return-path";
 import { supabaseKey, supabaseUrl } from "@/lib/supabase/env";
+import { hasName } from "@/lib/user-name";
+
+// What someone without a name yet can still open: the name step itself, sign-in, the privacy policy and the app manifest.
+const NAMELESS_OK = /^\/(welcome|privacy|auth\/|api\/|manifest\.webmanifest)/;
 
 // Refreshes the session cookies. Authorization happens in requireUser() and in RLS.
 export async function proxy(request: NextRequest) {
@@ -33,8 +37,19 @@ export async function proxy(request: NextRequest) {
     return redirect;
   }
 
-  // A signed-out visitor following a todo link: carry the path through sign-in.
+  // Someone who signed in by email and has no name yet is asked for one first, then goes on.
   const { pathname } = request.nextUrl;
+  if (user && request.method === "GET" && !hasName(user.user_metadata) && !NAMELESS_OK.test(pathname)) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/welcome";
+    const next = safeReturnPath(pathname + request.nextUrl.search);
+    url.search = next === "/" ? "" : `?next=${encodeURIComponent(next)}`;
+    const redirect = NextResponse.redirect(url);
+    response.cookies.getAll().forEach((c) => redirect.cookies.set(c));
+    return redirect;
+  }
+
+  // A signed-out visitor following a todo link: carry the path through sign-in.
   if (!user && request.method === "GET" && isTodoPath(pathname)) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
@@ -49,5 +64,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!api/form-saves/|sw\\.js$|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)"],
+  matcher: ["/((?!api/form-saves/|api/auth/|sw\\.js$|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)"],
 };

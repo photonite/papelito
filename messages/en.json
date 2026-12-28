@@ -566,7 +566,12 @@
     "openApp": "Open {app}",
     "unsubscribe": "Stop emails like this",
     "reminderFooter": "You're getting this because you set this reminder in {app}.",
-    "remindersSubject": "{count} reminders in {app}"
+    "remindersSubject": "{count} reminders in {app}",
+    "signInSubject": "Your {app} sign-in code: {code}",
+    "signInHeading": "Your sign-in code",
+    "signInBody": "Enter this code in {app}, or use the button. Both work once, for 1 hour.",
+    "signInButton": "Sign in to {app}",
+    "signInIgnore": "If you didn't ask to sign in, you can ignore this email: no one can sign in without it."
   },
   "boardInvite": {
     "loadFail": "Couldn't load the board invitation.",
@@ -717,9 +722,22 @@
     "demoCTitle": "Snacks",
     "demoCText": "Lena is on it.",
     "extraFree": "Free to use",
-    "privacyNote": "You sign in with Google. If you want, {app} can also search your Google contacts while you type an invite, and only when you ask it to.",
+    "privacyNote": "You sign in with Google or with a code we email you. If you want, {app} can also search your Google contacts while you type an invite, and only when you ask it to.",
     "continue": "Continue with Google",
-    "googleFailed": "Couldn't reach Google sign-in. Please try again."
+    "googleFailed": "Couldn't reach Google sign-in. Please try again.",
+    "or": "or",
+    "emailLabel": "Your email",
+    "emailSubmit": "Email me a sign-in code",
+    "codeSent": "We sent a code to <b>{email}</b>. Enter it here, or use the button in the email.",
+    "codeLabel": "6-digit code",
+    "codeSubmit": "Sign in",
+    "codeAgain": "Send a new code",
+    "codeResent": "We sent a new code.",
+    "otherEmail": "Use another email",
+    "emailInvalid": "That doesn't look like an email address.",
+    "emailSendFailed": "We couldn't send the email. Please try again in a minute.",
+    "codeWrong": "That code is wrong or has expired. Check it, or send a new one.",
+    "linkFailed": "That sign-in link has expired or was already used. Ask for a new one below."
   },
   "respond": {
     "rejectAsk": "Reject this card? You won't be able to accept it from this link.",
@@ -750,7 +768,7 @@
   },
   "privacy": {
     "s1": "What {app} stores",
-    "s1i1": "From your Google account when you sign in: your name, email address and the address of your profile photo.",
+    "s1i1": "From your Google account when you sign in with Google: your name, email address and the address of your profile photo. When you sign in by email: the address you type and the name you give.",
     "s1i2": "What you write: todo titles, descriptions, comments, due dates, and each note's color and paper.",
     "s1i3": "What happens on a todo: its status, who is on it, who it is assigned to, its subtasks, what you have pinned, and notifications for you.",
     "s1i4": "What you attach to a todo: the name and the web address. {app} does not copy, open or store the file itself.",
@@ -771,7 +789,7 @@
     "s3i2": "Notifications keep the todo's title and the name of the person who acted, as they were at the time, even after the todo is renamed or deleted.",
     "s3i3": "Addresses you have invited are remembered so they can be suggested to you next time, including after the todo is deleted. You can remove any of them from the suggestions.",
     "s4": "Google",
-    "s4i1": "Sign-in is handled with Google.",
+    "s4i1": "Signing in with Google is handled by Google. Signing in by email doesn't involve Google: Papelito sends the sign-in email itself, through its email provider, and the code in it works once, for 1 hour.",
     "s4i2": "Profile photos are loaded by your browser directly from Google, which means Google receives the usual information a web request carries, such as your IP address.",
     "s4i3": "Searching your Google contacts is optional and asks for your permission first. Your browser asks Google directly. Your contacts and the access token are not sent to or stored by {app}; only an address you choose to invite is.",
     "s4i4": "Attaching a file from Google Drive is optional and asks for your permission first. Google's file picker runs in your browser and gives {app} access only to the files you pick. Only their names and links are stored; the access token is not sent to or stored by {app}.",
@@ -1265,5 +1283,14 @@
     "atItsTimeEach": "At its time, each time",
     "momentLabel": "When to remind you",
     "pickMoment": "Pick a day and time"
+  },
+  "welcome": {
+    "title": "What should we call you?",
+    "label": "Your name",
+    "hint": "People on your boards and cards will see it.",
+    "submit": "Continue",
+    "nameRequired": "Write your name.",
+    "nameTooLong": "A name can be at most 60 characters.",
+    "nameFailed": "Couldn't save your name. Please try again."
   }
 }

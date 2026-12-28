@@ -161,7 +161,7 @@ test("shares an existing board, joins by link, and manages members", async ({ br
     const emailToken = randomUUID();
     const boardId = new URL(boardUrl).pathname.split("/").at(-1)!;
     const tokenHash = createHash("sha256").update(emailToken).digest("hex");
-    execFileSync("docker", ["exec", "supabase_db_todo-max", "psql", "-U", "postgres", "-d", "postgres", "-v", "ON_ERROR_STOP=1", "-c",
+    execFileSync("docker", ["exec", "supabase_db_papelito", "psql", "-U", "postgres", "-d", "postgres", "-v", "ON_ERROR_STOP=1", "-c",
       `insert into public.board_invites (board_id, invited_email, token_hash) values ('${boardId}', '${emails[1]}', '${tokenHash}')`]);
     const emailLink = `/board-invite/${emailToken}`;
     await member.goto(emailLink);
@@ -208,7 +208,7 @@ test("shares an existing board, joins by link, and manages members", async ({ br
 
     const todoId = new URL((await card.getByTestId("note-link").getAttribute("href"))!, boardUrl).pathname.split("/").at(-1)!;
     const todoInvite = randomUUID();
-    execFileSync("docker", ["exec", "supabase_db_todo-max", "psql", "-U", "postgres", "-d", "postgres", "-v", "ON_ERROR_STOP=1", "-c",
+    execFileSync("docker", ["exec", "supabase_db_papelito", "psql", "-U", "postgres", "-d", "postgres", "-v", "ON_ERROR_STOP=1", "-c",
       `select set_config('request.jwt.claims', '{"sub":"${ids[0]}","role":"authenticated"}', false);
        insert into public.todo_invites (id, todo_id, invited_email, token_hash)
        values ('${todoInvite}', '${todoId}', '${emails[1]}', '${createHash("sha256").update(randomUUID()).digest("hex")}')`]);

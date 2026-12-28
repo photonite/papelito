@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
-import { GoogleButton } from "@/app/login/google-button";
+import { SignInOptions } from "@/app/login/sign-in-options";
 import { directionOf } from "@/i18n/locales";
 import { createClient } from "@/lib/supabase/server";
 import { isBoardId } from "@/lib/todos/boards";
@@ -38,7 +38,7 @@ export default async function BoardInvitation({ params }: Props) {
   );
   const path = `/board-invite/${encodeURIComponent(token)}`;
   if (data.state === "signed_out") {
-    return shell(<><p>{t("signedOut")}</p><GoogleButton returnTo={path} /></>);
+    return shell(<><p>{t("signedOut")}</p><SignInOptions returnTo={path} /></>);
   }
   if (data.state === "wrong_account") {
     return shell(<><p>{t("wrongAccount")}</p><AccountTransitionForm action={switchBoardAccount.bind(null, token)} transition="switch-board" token={token} className={primary}>{t("switch")}</AccountTransitionForm></>);

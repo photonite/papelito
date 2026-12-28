@@ -4,7 +4,7 @@
   // https://supabase.com/docs/guides/local-development/cli/config
   // A string used to distinguish different Supabase projects on the same host. Defaults to the
   // working directory name when running `supabase init`.
-  "project_id": "todo-max",
+  "project_id": "papelito",
 
   "api": {
     "enabled": true,
@@ -190,7 +190,7 @@
     // The public URL that Auth serves on. Defaults to the API external URL with `/auth/v1` appended.
     // "external_url": "",
     // A list of *exact* URLs that auth providers are permitted to redirect to post authentication.
-    "additional_redirect_urls": ["http://localhost:3000/auth/callback", "http://localhost:3100/auth/callback"],
+    "additional_redirect_urls": ["http://localhost:3000/auth/callback", "http://localhost:3100/auth/callback", "http://localhost:3000/auth/confirm**", "http://localhost:3100/auth/confirm**"],
     // How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
     "jwt_expiry": 3600,
     // JWT issuer URL. If not set, defaults to auth.external_url.
@@ -253,8 +253,8 @@
     "email": {
       // Allow/disallow the email provider. When false, users can't sign up or sign in with email.
       // To block new signups only, set enable_signup = false under [auth] instead.
-      // Disabled: Google is the only sign-in method in the app.
-      "enabled": false,
+      // Sign-in by email link or code, beside Google. Papelito sends the email (see "hook" below).
+      "enabled": true,
       // If enabled, a user will be required to confirm any email change on both the old, and new email
       // addresses. If disabled, only the new email is required to confirm.
       "double_confirm_changes": true,
@@ -335,6 +335,15 @@
     //   // Force log out if the user has been inactive longer than the specified duration.
     //   "inactivity_timeout": "8h"
     // },
+
+    // Papelito sends the sign-in email itself, in the visitor's language. The app must be on port 3000.
+    "hook": {
+      "send_email": {
+        "enabled": true,
+        "uri": "http://host.docker.internal:3000/api/auth/send-email",
+        "secrets": "env(SEND_EMAIL_HOOK_SECRET)"
+      }
+    },
 
     // This hook runs before a new user is created and allows developers to reject the request based on the incoming user object.
     // "hook": {

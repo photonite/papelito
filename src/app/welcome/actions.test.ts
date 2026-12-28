@@ -1,0 +1,57 @@
+import { beforeEach, describe, expect, test, vi } from "vitest";
+
+const mocks = vi.hoisted(() => ({ updateUser: vi.fn(), refreshSession: vi.fn(), redirect: vi.fn() }));
+vi.mock("@/lib/auth", () => ({ requireUser: async () => ({ supabase: { auth: { updateUser: mocks.updateUser, refreshSession: mocks.refreshSession } }, user: { id: "u1" } }) }));
+vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
+
+import { saveName } from "./actions";
+import { hasName } from "@/lib/user-name";
+
+const share = `/s/${"a".repeat(43)}`;
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  mocks.updateUser.mockResolvedValue({ error: null });
+  mocks.refreshSession.mockResolvedValue({ error: null });
+});
+
+describe("saveName", () => {
+  test("saves the trimmed name, refreshes the session and goes on", async () => {
+    await saveName("  Mia  ", share);
+    expect(mocks.updateUser).toHaveBeenCalledWith({ data: { full_name: "Mia" } });
+    expect(mocks.refreshSession).toHaveBeenCalled();
+    expect(mocks.redirect).toHaveBeenCalledWith(share);
+  });
+
+  test("refuses a blank name", async () => {
+    expect(await saveName("   ", share)).toEqual({ error: "nameRequired" });
+    expect(mocks.updateUser).not.toHaveBeenCalled();
+  });
+
+  test("refuses more than 60 characters", async () => {
+    expect(await saveName("a".repeat(61))).toEqual({ error: "nameTooLong" });
+    await saveName("é".repeat(60));
+    expect(mocks.updateUser).toHaveBeenCalledOnce();
+  });
+
+  test("ignores a return address outside Papelito", async () => {
+    await saveName("Mia", "https://evil.test");
+    expect(mocks.redirect).toHaveBeenCalledWith("/");
+  });
+
+  test("says when it couldn't save", async () => {
+    mocks.updateUser.mockResolvedValue({ error: { message: "down" } });
+    expect(await saveName("Mia")).toEqual({ error: "nameFailed" });
+    expect(mocks.redirect).not.toHaveBeenCalled();
+  });
+});
+
+describe("hasName", () => {
+  test("a Google name or a saved one counts; nothing or spaces don't", () => {
+    expect(hasName({ full_name: "Alice" })).toBe(true);
+    expect(hasName({ name: "Alice" })).toBe(true);
+    expect(hasName({ full_name: "  " })).toBe(false);
+    expect(hasName({})).toBe(false);
+    expect(hasName(undefined)).toBe(false);
+  });
+});

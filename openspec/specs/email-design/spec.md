@@ -6,7 +6,7 @@ Defines how the emails Papelito sends look and degrade, so that they read as par
 ## Requirements
 
 ### Requirement: Emails look like the todo
-Every email SHALL present its todo as a sticky note with its title. Notification emails SHALL use the todo's color; the invitation SHALL use the default color. The layout SHALL be readable on a 320px-wide screen without horizontal scrolling and MUST NOT depend on web fonts, scripts or external stylesheets.
+Every email about a todo SHALL present its todo as a sticky note with its title. Notification emails SHALL use the todo's color; the invitation SHALL use the default color. The sign-in email SHALL present its code on a sticky note in the default color. The layout SHALL be readable on a 320px-wide screen without horizontal scrolling and MUST NOT depend on web fonts, scripts or external stylesheets.
 
 #### Scenario: A blue todo
 - **WHEN** an email about a blue todo is delivered
@@ -15,6 +15,10 @@ Every email SHALL present its todo as a sticky note with its title. Notification
 #### Scenario: On a phone
 - **WHEN** an email with a long title and description is viewed 320px wide
 - **THEN** the text wraps and nothing scrolls sideways
+
+#### Scenario: Sign-in email
+- **WHEN** a sign-in email is delivered
+- **THEN** its code is shown on a default-color note
 
 ### Requirement: Illustrations
 The invitation, assignment, completion and subtask completion emails SHALL show a hand-drawn illustration. Other emails SHALL NOT. Illustrations SHALL be carried in the message itself and MUST NOT be loaded from a server. An email MUST remain understandable with its images hidden.
@@ -44,3 +48,18 @@ Every email SHALL include a plain-text part with the same information and the sa
 #### Scenario: Text-only client
 - **WHEN** a comment email is read as plain text
 - **THEN** it shows who commented, the todo's title, the comment text and the Reply link
+
+### Requirement: Sign-in email
+The sign-in email SHALL carry both a sign-in button and its 6-digit code, say how long they stay valid, and say that it can be ignored by someone who did not ask for it. It SHALL be written in the language the visitor was using when they asked for it.
+
+#### Scenario: Spanish visitor
+- **WHEN** a visitor using Papelito in Spanish asks for a sign-in email
+- **THEN** the email is in Spanish, with the button and the code
+
+#### Scenario: Arabic visitor
+- **WHEN** a visitor using Papelito in Arabic asks for a sign-in email
+- **THEN** the email is in Arabic and reads right to left, with the code shown left to right
+
+#### Scenario: Plain text
+- **WHEN** a sign-in email is read as plain text
+- **THEN** it shows the code and the sign-in link

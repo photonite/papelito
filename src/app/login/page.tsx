@@ -4,7 +4,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { directionOf } from "@/i18n/locales";
 import { safeReturnPath } from "@/lib/sharing/return-path";
 import { Footer } from "@/components/ui/footer";
-import { GoogleButton } from "./google-button";
+import { SignInOptions } from "./sign-in-options";
 import { Intro } from "./intro";
 import { Wordmark } from "@/components/ui/wordmark";
 import Link from "next/link";
@@ -20,10 +20,10 @@ async function SignIn({ searchParams }: { searchParams: Params }) {
     <>
       {error && (
         <p role="alert" className="text-sm text-danger">
-          {t("cancelled")}
+          {t(error === "link" ? "linkFailed" : "cancelled")}
         </p>
       )}
-      <GoogleButton returnTo={path === "/" ? undefined : path} />
+      <SignInOptions returnTo={path === "/" ? undefined : path} />
     </>
   );
 }

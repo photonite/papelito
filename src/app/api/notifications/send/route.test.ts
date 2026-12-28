@@ -30,7 +30,7 @@ beforeEach(() => {
   chosen.mockReturnValue([]);
   vi.stubEnv("NOTIFICATIONS_SECRET", "s3cret");
   vi.stubEnv("SMTP_URL", "smtp://127.0.0.1:1025");
-  vi.stubEnv("MAIL_FROM", "todo-max@localhost");
+  vi.stubEnv("MAIL_FROM", "papelito@localhost");
   vi.stubEnv("APP_URL", "http://localhost:3000");
   vi.stubEnv("SUPABASE_SECRET_KEY", "key");
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "http://db");

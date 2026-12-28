@@ -6,7 +6,7 @@ The name "todo-max" appears in about 20 files: the page title, login heading, fo
 
 **D1. Name: Papelito.** Chosen for its warmth and because it names the object (a small piece of paper) in the language the app leans on. Known risks, accepted for the test phase:
 - A Brazilian rolling-paper brand uses the name, so searches will mix results.
-- "Papelito" is slang for a drug wrap in parts of Latin America; confirm with an Argentine speaker.
+- "Papelito" is slang for a drug wrap in parts of Latin America. An Argentine speaker found the name fine and validated the Spanish copy.
 - The app Papelzinho (Portuguese) is nearly identical.
 Fallbacks if the preview feels wrong: Fijate, Anota, Recado.
 
@@ -14,12 +14,13 @@ Fallbacks if the preview feels wrong: Fijate, Anota, Recado.
 
 **D3. Logo.** A smiling yellow sticky note with an orange header band and a curled corner, pinned with a red pin, with a blue and a pink note stacked behind it (the same three colors as the sign-in page). It follows the reference the user supplied, minus its checkmark: the smile stays, the check goes, so the mark does not read as a todo list. The favicon's viewBox is cropped to the drawing so it fills a tab. The wordmark is the mark beside the name in the existing hand font. Tab, apple-touch icon and the sign-in and invitation pages draw the same shape; emails keep a text wordmark for now (see tasks).
 
-**D4. Preview-first rollout.** Work on a branch, deploy a Vercel preview, and use `papelito.vercel.app` by renaming the Vercel project. No push to `main`, no new domain, no migration. Production keeps the old name until the name is confirmed.
+**D4. Preview-first rollout.** Work on a branch, deploy a Vercel preview, and use `papelito.vercel.app` by renaming the Vercel project. No push to `main`, no new domain, no migration. Production keeps the old name until the name is confirmed. Outcome: production now runs at `mipapelito.com` (see D5).
 
 **D5. What waits for confirmation.**
-- Custom domain (`.io` or `.co` looked free; `.app` and `.com` are taken). Invitation links are token-based, so old links keep working when the domain changes if the old one keeps redirecting.
-- Google OAuth consent screen: the app name change triggers re-verification, so submit it only once.
-- Sender name and address for emails, GitHub repository, `package.json` name, Supabase `project_id`.
+- Custom domain. Decided: `mipapelito.com`, registered on Cloudflare at $11.17 a year. `papelito.com` belongs to the rolling-paper brand, `papelito.app` is listed at $25,000, `papelito.co` costs $100 a year and `papelito.io` $50 a year at renewal. The domain was misused as a gambling redirect in 2022; before buying, Spamhaus, Google Safe Browsing and VirusTotal showed nothing, and the Wayback Machine had nothing after 2022. `www` redirects to the bare domain. Invitation links are token-based, so old links keep working when the domain changes if the old one keeps redirecting.
+- Google OAuth consent screen. Done: renamed to Papelito with `hola@mipapelito.com` as the support email. With the two contacts scopes removed, Google requires no verification, since `drive.file` is not sensitive. Contact search stays off until those scopes pass Google's sensitive-scope review.
+- Sender name and address for emails. Done: `Papelito <notificaciones@mipapelito.com>` through Resend, with SPF, DKIM and DMARC (`p=none`); `hola@` forwards through Cloudflare Email Routing.
+- Done: GitHub repository `photonite/papelito`, package `papelito` and local Supabase `project_id` `papelito`. Internal Postgres setting names (`todo_max.handover`, `todo_max.kind_change`) stay, since they live in applied migrations.
 
 **D6. Positioning copy.** From "a todo list" to "boards of notes and todos you keep for yourself and share with people". Final taglines for en/es/ar are drafted in the tasks and reviewed by the user.
 
@@ -29,7 +30,6 @@ Fallbacks if the preview feels wrong: Fijate, Anota, Recado.
 
 ## Risks / Trade-offs
 
-- The Google consent screen keeps showing the old name until it is changed, so the preview is only partly rebranded at sign-in.
 - Search visibility starts low and the rolling-paper results will compete.
 - A rename of messages in three languages needs a native read, especially the Arabic text around a Latin-script name.
 - Some existing tests assert the old name; they are updated with the rename.
@@ -38,4 +38,3 @@ Fallbacks if the preview feels wrong: Fijate, Anota, Recado.
 
 - Final tagline wording in en/es/ar.
 - Whether to show the mark in emails as an attached image.
-- Whether to ship the preview to a few people before choosing a domain.

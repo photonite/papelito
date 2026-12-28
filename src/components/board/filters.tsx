@@ -12,7 +12,7 @@ import { useAllBoards, useEverywhere, useSwitchEverywhere } from "@/components/s
 import { useEverywhereFound } from "@/components/search/search-page";
 
 // The selection belongs to the tab: it survives opening a todo and reloading, and a new visit starts unfiltered.
-const KEY = "todo-max:filters";
+const KEY = "papelito:filters";
 let selection: Selection | null = null;
 const listeners = new Set<() => void>();
 

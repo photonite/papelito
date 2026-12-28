@@ -28,7 +28,7 @@ declare global {
   }
 }
 
-/** `user` ties access to the signed-in todo-max user, so it can't carry over to the next one. */
+/** `user` ties access to the signed-in Papelito user, so it can't carry over to the next one. */
 let access: { user: string; token: string; expiresAt: number; paths: string[] } | null = null;
 let loading: Promise<Gis> | null = null;
 
