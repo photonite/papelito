@@ -31,7 +31,7 @@ export async function markCommentsReadMutation(todoId: string, { supabase }: Act
   if (!error && data) revalidatePath("/", "layout");
 }
 
-const CATEGORIES = ["for_you", "comments", "progress", "people", "invitations"];
+const CATEGORIES = ["for_you", "comments", "progress", "people", "invitations", "reminders"];
 
 export async function saveNotificationChannelMutation(category: string, channel: string, on: boolean, { supabase }: Actor) {
   if (!CATEGORIES.includes(category) || (channel !== "push" && channel !== "email") || (category === "invitations" && channel === "email"))

@@ -25,7 +25,7 @@ test("a note gets a weekly time and keeps it after a reload", async ({ browser, 
     const id = ok(await admin.from("todos").insert({ owner_id: sam.id, title: `Standing agenda ${run}`, kind: "note" }).select("id").single()).id;
     await sam.page.goto(`/t/${id}`);
     const screen = sam.page.getByTestId("todo-screen");
-    await screen.getByRole("button", { name: "Due date" }).click();
+    await screen.getByRole("button", { name: "Date" }).click();
     const calendar = screen.getByTestId("calendar");
     // A picked day keeps the calendar open for a time and a rule.
     await calendar.getByRole("button", { name: "Today" }).click();
@@ -59,7 +59,7 @@ test("a time is shown in the viewer's zone with the card's own alongside", async
     const card = mia.page.getByTestId("todo").filter({ hasText: `Call ${run}` });
     await expect(card).toContainText("06:00 (10:00 Madrid)");
     await card.getByTestId("note-link").click();
-    await expect(mia.page.getByTestId("todo-screen").getByRole("button", { name: "Due date" })).toContainText("06:00 (10:00 Madrid)");
+    await expect(mia.page.getByTestId("todo-screen").getByRole("button", { name: "Date" })).toContainText("06:00 (10:00 Madrid)");
   } finally {
     await cleanup();
   }

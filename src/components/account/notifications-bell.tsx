@@ -25,7 +25,7 @@ import { releaseForeignSubscription, showUnreadOnIcon } from "@/lib/push-client"
 /** Sent by the account menu to open the notification settings. */
 export const OPEN_NOTIFICATION_SETTINGS = "open-notification-settings";
 
-function Body({ notification: n, unread, action }: { notification: Notification; unread: boolean; action?: React.ReactNode }) {
+export function Body({ notification: n, unread, action }: { notification: Notification; unread: boolean; action?: React.ReactNode }) {
   const t = useTranslations("notifications");
   const tag = intlTag(useLocale());
   // The todo's title is set in the same hand as on its note.
@@ -40,7 +40,8 @@ function Body({ notification: n, unread, action }: { notification: Notification;
   const now = new Date();
   return (
     <span dir={directionOf(locale)} className="flex items-start gap-2.5">
-      <Avatar name={n.actor_name} url={n.avatar ?? null} size={30} />
+      {/* A reminder is the viewer's own: it has a bell where others have the face of who acted. */}
+      {n.kind === "reminder" ? <span className="flex size-[30px] shrink-0 items-center justify-center text-xl"><Icon e="🔔" /></span> : <Avatar name={n.actor_name} url={n.avatar ?? null} size={30} />}
       <span className="min-w-0 flex-1">
         <span className="block break-words leading-5">
           {at < 0 ? <Rich text={sentence} /> : <><Rich text={sentence.slice(0, at)} /><span className="font-hand text-base"><Rich text={quoted} /></span><Rich text={sentence.slice(at + quoted.length)} /></>}

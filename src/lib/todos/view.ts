@@ -2,6 +2,7 @@ import type { Color, Frame, Paper, Size } from "./notes";
 import type { Translate } from "@/i18n/translate";
 import { hasStatus, type Kind } from "./kinds";
 import type { OccurrenceState, Repeat } from "./repeat";
+import type { ReminderFields } from "./reminders";
 
 export type Person = { id: string; name: string; avatar: string | null };
 export type Profiles = Map<string, { name: string; avatar: string | null }>;
@@ -44,6 +45,8 @@ export type TodoRow = {
   /** RLS returns these to people who manage the todo only. */
   todo_invite_assignees?: { invite_id: string }[];
   todo_attachments?: { id: string; name: string; url: string; added_by: string | null; created_at: string }[];
+  /** RLS returns the caller's own only. Times are HH:MM:SS. */
+  reminders?: (ReminderFields & { id: string })[];
 };
 
 /** A row of `todo_overview()`: what RLS alone can't say about a todo. */
@@ -103,7 +106,11 @@ export type Todo = {
   invitees: { id: string; email: string; assigned: boolean }[];
   /** Direct subtasks. */
   subtasks: { done: number; total: number };
+  /** The viewer's own reminders on it. */
+  reminders?: Reminder[];
 };
+
+export type Reminder = ReminderFields & { id: string };
 
 export function toTodos(rows: TodoRow[], overview: OverviewRow[], userId: string, profiles: Profiles): Todo[] {
   const byId = new Map(overview.map((o) => [o.todo_id, o]));
@@ -179,6 +186,7 @@ export function toTodo(row: TodoRow, userId: string, profiles: Profiles, overvie
       .filter((i) => !i.accepted_at && !i.revoked_at)
       .map((i) => ({ id: i.id, email: i.invited_email, declined: !!i.declined_at })),
     linkOn: row.todo_links.some((l) => !l.revoked_at),
+    reminders: (row.reminders ?? []).map((r) => ({ ...r, first_time: r.first_time?.slice(0, 5) ?? null, time_of_day: r.time_of_day?.slice(0, 5) ?? null })),
   };
 }
 

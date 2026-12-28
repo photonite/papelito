@@ -59,21 +59,21 @@ describe("authorization", () => {
 
 test("sends what it claims and responds with counts only", async () => {
   const response = await call("Bearer s3cret");
-  expect(await response.json()).toEqual({ sent: 1, failed: 0, pushed: 0, pushFailed: 0 });
+  expect(await response.json()).toEqual({ sent: 1, failed: 0, pushed: 0, pushFailed: 0, reminded: 0 });
   expect(sendMail).toHaveBeenCalledWith(expect.objectContaining({ to: "a@b.test" }));
   expect(rpc).toHaveBeenCalledWith("mark_email_sent", { p_id: 7 });
 });
 
 test("an SMTP failure leaves the row retryable", async () => {
   sendMail.mockRejectedValue(new Error("connection refused"));
-  expect(await (await call("Bearer s3cret")).json()).toEqual({ sent: 0, failed: 1, pushed: 0, pushFailed: 0 });
+  expect(await (await call("Bearer s3cret")).json()).toEqual({ sent: 0, failed: 1, pushed: 0, pushFailed: 0, reminded: 0 });
   expect(rpc).toHaveBeenCalledWith("mark_email_failed", { p_id: 7 });
   expect(rpc).not.toHaveBeenCalledWith("mark_email_sent", expect.anything());
 });
 
 test("with SMTP_URL unset nothing is claimed or sent", async () => {
   vi.stubEnv("SMTP_URL", "");
-  expect(await (await call("Bearer s3cret")).json()).toEqual({ sent: 0, failed: 0, pushed: 0, pushFailed: 0 });
+  expect(await (await call("Bearer s3cret")).json()).toEqual({ sent: 0, failed: 0, pushed: 0, pushFailed: 0, reminded: 0 });
   expect(rpc).not.toHaveBeenCalledWith("claim_due_emails");
   expect(sendMail).not.toHaveBeenCalled();
 });
@@ -142,6 +142,22 @@ describe("pushes", () => {
     expect(rpc).toHaveBeenCalledWith("mark_push_delivered", { p_ids: [1, 2, 3, 4] });
   });
 
+  test("a reminder says so, names no one, and is never folded into a burst or replaced", async () => {
+    pushes = [1, 2, 3, 4].map((i) => due(i)).concat(due(9, { kind: "reminder", actor_name: "", todo_id: "todo-1", todo_title: "book flights" }));
+    await call("Bearer s3cret");
+    expect(sendNotification).toHaveBeenCalledTimes(2);
+    const sent = sendNotification.mock.calls.map(([, body]) => JSON.parse(body));
+    expect(sent).toContainEqual({ title: "Reminder: “book flights”", body: "", url: "/t/todo-1?from=push", tag: "reminder-9", unread: 2 });
+    expect(sent).toContainEqual(expect.objectContaining({ tag: "summary", title: "4 updates from Sam" }));
+  });
+
+  test("a reminder push is in the person's language", async () => {
+    chosen.mockReturnValue([{ user_id: "u1", locale: "es" }]);
+    pushes = [due(9, { kind: "reminder", actor_name: "", todo_title: "regar · 2027-03-07" })];
+    await call("Bearer s3cret");
+    expect(JSON.parse(sendNotification.mock.calls[0][1]).title).toBe("Recordatorio: “regar · 2027-03-07”");
+  });
+
   test("three todos are pushed one by one", async () => {
     pushes = [1, 2, 3].map((i) => due(i));
     await call("Bearer s3cret");
@@ -164,5 +180,43 @@ describe("pushes", () => {
     expect(rpc).toHaveBeenCalledWith("claim_due_pushes");
     expect(sendNotification).not.toHaveBeenCalled();
     expect(rpc).not.toHaveBeenCalledWith("mark_push_delivered", expect.anything());
+  });
+});
+
+describe("reminders", () => {
+  const stale = { id: "r1", version: 3, mode: "once", zone: "Europe/Madrid", at: "2999-01-01T08:00:00Z", first_date: null, first_time: null, repeat: null,
+    offset_minutes: null, offset_days: null, time_of_day: null, fired_at: null, due_date: null, due_time: null, time_zone: null, card_repeat: null,
+    status: "open", occurrences: [] };
+
+  test("works out a moved reminder's moment and fires the due ones, before pushing", async () => {
+    rpc.mockImplementation(async (fn: string) =>
+      fn === "claim_stale_reminders" ? { data: [stale], error: null } : fn === "fire_due_reminders" ? { data: 2, error: null }
+        : fn === "claim_due_emails" ? { data: [], error: null } : fn === "claim_due_pushes" ? { data: [], error: null } : { error: null },
+    );
+    expect(await (await call("Bearer s3cret")).json()).toMatchObject({ reminded: 2 });
+    expect(rpc).toHaveBeenCalledWith("set_reminder_moments", { p_rows: [{ id: "r1", version: 3, next_at: "2999-01-01T08:00:00.000Z", next_date: null, gone: false }] });
+    const order = rpc.mock.calls.map(([fn]) => fn);
+    expect(order.indexOf("claim_stale_reminders")).toBeLessThan(order.indexOf("set_reminder_moments"));
+    expect(order.indexOf("fire_due_reminders")).toBeLessThan(order.indexOf("claim_due_pushes"));
+  });
+
+  test("a reminder that will never fire again is let go of", async () => {
+    rpc.mockImplementation(async (fn: string) =>
+      fn === "claim_stale_reminders" ? { data: [{ ...stale, at: "2000-01-01T08:00:00Z" }], error: null } : { data: [], error: null },
+    );
+    await call("Bearer s3cret");
+    expect(rpc).toHaveBeenCalledWith("set_reminder_moments", { p_rows: [expect.objectContaining({ id: "r1", gone: true })] });
+  });
+
+  test("a reminder that can't be worked out is let go of, and a failing reminder step holds back nothing else", async () => {
+    rpc.mockImplementation(async (fn: string) =>
+      fn === "claim_stale_reminders" ? { data: [{ ...stale, zone: "posix/Asia/Tokyo", mode: "own_rule", at: null, first_date: "2027-01-04", first_time: "09:00", repeat: { freq: "day", every: 1 } }], error: null }
+        : fn === "fire_due_reminders" ? { data: null, error: { message: "boom" } }
+        : fn === "claim_due_emails" ? { data: emails, error: null } : fn === "claim_due_pushes" ? { data: [], error: null } : { error: null },
+    );
+    const res = await call("Bearer s3cret");
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ sent: 1, reminded: 0 });
+    expect(rpc).toHaveBeenCalledWith("set_reminder_moments", { p_rows: [expect.objectContaining({ id: "r1", gone: true })] });
   });
 });

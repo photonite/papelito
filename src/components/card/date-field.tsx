@@ -2,7 +2,8 @@
 
 import { quiet, smallIconButton } from "@/components/ui/buttons";
 
-const chip = `${quiet} !min-h-8 max-sm:!min-h-11`;
+// Dates read in the plain face, not the handwriting.
+const chip = `${quiet} !min-h-8 max-sm:!min-h-11 !font-sans`;
 const tool = `${smallIconButton} max-sm:!size-11 max-sm:before:!inset-1.5 !text-lg`;
 const arrow = `${tool} rtl:rotate-180`;
 const field = "h-8 rounded-lg border border-foreground/25 bg-transparent px-2 max-sm:h-10";
@@ -39,6 +40,19 @@ const zones = () => { try { return Intl.supportedValuesOf("timeZone"); } catch {
 export const EMPTY_WHEN: When = { date: "", time: "", zone: "", repeat: null };
 
 /**
+ * A moment that must be ahead (a reminder's): a day always has a time, 09:00 unless one was set, and today's time is
+ * moved to the next hour once it has passed.
+ */
+// shortcut: "now" is the device's, so a moment set in another zone is only checked on the server; fine while reminders default to the device zone.
+export function aheadOf(v: When, now: Date, zone: string): When {
+  if (!v.date) return v;
+  const next = { ...v, date: v.date < iso(now) ? iso(now) : v.date, time: v.time || "09:00", zone: v.zone || zone };
+  const clock = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+  if (next.date === iso(now) && next.time <= clock) next.time = now.getHours() < 23 ? `${pad(now.getHours() + 1)}:00` : "23:59";
+  return next;
+}
+
+/**
  * A card's date written on the note: pick a day from a small calendar or one of the usual answers, and, once there is a
  * day, a time in a zone and a repeat rule. Changes are given to `onChange` when the popup closes, all at once.
  */
@@ -47,8 +61,13 @@ export const EMPTY_WHEN: When = { date: "", time: "", zone: "", repeat: null };
 let refocus: { name: string; until: number } | null = null;
 const returnFocusTo = (name: string) => { refocus = { name, until: Date.now() + 3000 }; };
 
-export function DateField({ name, initial, kind, status, onChange }: {
+export function DateField({ name, initial, kind, status, onChange, label, placeholder, ahead = false }: {
   name: string;
+  /** A moment still to come, as a reminder's: no past day, and always a time. */
+  ahead?: boolean;
+  /** What the button is called and says while empty, when it is not the card's own date (a reminder's moment). */
+  label?: string;
+  placeholder?: string;
   initial: When;
   kind?: Kind;
   /** Given for a card that can be late: an unfinished one past its date is marked, in words too. A series is not marked here. */
@@ -101,6 +120,7 @@ export function DateField({ name, initial, kind, status, onChange }: {
       if (next.date && v.repeat?.freq === "week" && v.date && v.repeat.weekdays?.length === 1 && v.repeat.weekdays[0] === weekday(v.date))
         merged.repeat = { ...v.repeat, weekdays: [weekday(next.date)] };
       if (merged.repeat?.until && merged.repeat.until < merged.date) merged.repeat = { ...merged.repeat, until: merged.date };
+      if (ahead) merged = aheadOf(merged, new Date(), deviceZone());
     }
     latest.current = merged;
     setValue(merged);
@@ -135,6 +155,8 @@ export function DateField({ name, initial, kind, status, onChange }: {
   const ruleText = rule ? describeRepeat(rule, repeatT, plain) : "";
   const weekdayName = (w: number, style: "long" | "narrow") => new Intl.DateTimeFormat(plain, { weekday: style, timeZone: "UTC" }).format(new Date(Date.UTC(2024, 0, w)));
   const end = rule?.until ? "until" : rule?.count ? "count" : "never";
+  // A note's date is only a date: nothing is due on it.
+  const plainDate = !!kind && !hasDeadline(kind);
 
   return (
     <div>
@@ -142,11 +164,11 @@ export function DateField({ name, initial, kind, status, onChange }: {
       <input type="hidden" name="dueTime" value={value.date ? value.time : ""} />
       <input type="hidden" name="timeZone" value={value.date && value.time ? value.zone : ""} />
       <input type="hidden" name="repeat" value={value.date && rule ? JSON.stringify(rule) : ""} />
-      <button ref={button} type="button" popoverTarget={id} aria-expanded={open} aria-label={t("label")} className={`${chip} -ms-3 gap-2 text-start ${late ? "text-danger" : ""}`}>
+      <button ref={button} type="button" popoverTarget={id} aria-expanded={open} aria-label={label ?? t(plainDate ? "dateLabel" : "label")} className={`${chip} -ms-3 gap-2 text-start ${late ? "text-danger" : ""}`}>
         <Icon e={late ? "⚠️" : "📅"} />
-        <span data-testid={late ? "overdue" : undefined} className={`font-hand text-lg ${value.date ? "" : "opacity-60"} ${late ? "font-medium" : ""}`}>
+        <span data-testid={late ? "overdue" : undefined} className={`${value.date ? "text-base" : "text-sm opacity-60"} ${late ? "font-medium" : ""}`}>
           {late && due("overdue")}
-          {value.date ? parse(shifted?.date ?? value.date).toLocaleDateString(tag, { weekday: "short", day: "numeric", month: "short", year: "numeric" }) : t("add")}
+          {value.date ? parse(shifted?.date ?? value.date).toLocaleDateString(tag, { weekday: "short", day: "numeric", month: "short", year: "numeric" }) : placeholder ?? t(plainDate ? "addDate" : "add")}
           {value.date && value.time && <> · {shifted?.time ?? value.time}</>}
           {shifted && <span className="opacity-70"> ({value.time} {city(value.zone)})</span>}
         </span>
@@ -171,8 +193,8 @@ export function DateField({ name, initial, kind, status, onChange }: {
         className="fixed inset-auto m-0 w-68 max-w-[calc(100vw-16px)] rounded-xl border border-foreground/20 bg-[var(--note,var(--surface))] p-2.5 text-inherit shadow-[3px_6px_16px_rgb(0_0_0/0.25)] max-sm:!top-auto max-sm:!bottom-0 max-sm:!start-0 max-sm:!w-full max-sm:!max-w-none max-sm:rounded-b-none max-sm:rounded-t-2xl max-sm:px-3 max-sm:pt-3 max-sm:pb-[max(1rem,env(safe-area-inset-bottom))] max-sm:backdrop:bg-black/35"
       >
           <div className="flex items-center justify-between">
-            <button type="button" className={arrow} aria-label={t("prev")} data-tooltip={t("prev")} onClick={() => shift(-1)}>‹</button>
-            <p className="font-hand text-lg" aria-live="polite">{month.toLocaleDateString(tag, { month: "long", year: "numeric" })}</p>
+            <button type="button" className={arrow} disabled={ahead && iso(first) <= today} aria-label={t("prev")} data-tooltip={t("prev")} onClick={() => shift(-1)}>‹</button>
+            <p className="font-medium" aria-live="polite">{month.toLocaleDateString(tag, { month: "long", year: "numeric" })}</p>
             <button type="button" className={arrow} aria-label={t("next")} data-tooltip={t("next")} onClick={() => shift(1)}>›</button>
           </div>
           <div className="grid grid-cols-7 justify-items-center text-sm">
@@ -189,8 +211,9 @@ export function DateField({ name, initial, kind, status, onChange }: {
                   type="button"
                   aria-label={date.toLocaleDateString(tag, { day: "numeric", month: "long", year: "numeric" })}
                   aria-pressed={key === value.date}
+                  disabled={ahead && key < today}
                   onClick={() => pick(key)}
-                  className={`flex size-8 max-sm:size-10 items-center justify-center rounded-[50%_45%_55%_48%] ${key === value.date ? "bg-foreground/85 text-[var(--note)]" : "hover:bg-foreground/10"} ${key === today && key !== value.date ? "border border-current/50" : ""}`}
+                  className={`flex size-8 max-sm:size-10 items-center justify-center rounded-[50%_45%_55%_48%] ${key === value.date ? "bg-foreground/85 text-[var(--note)]" : "hover:bg-foreground/10 disabled:opacity-30 disabled:hover:bg-transparent"} ${key === today && key !== value.date ? "border border-current/50" : ""}`}
                 >
                   {i + 1}
                 </button>
@@ -204,17 +227,17 @@ export function DateField({ name, initial, kind, status, onChange }: {
           </div>
             <div className="mt-1.5 flex flex-col gap-1.5 border-t border-foreground/15 pt-1.5 text-sm">
               <div className="flex items-center gap-1">
-                <button type="button" className={`${tool} ${value.time ? on : ""}`} aria-pressed={!!value.time} aria-label={value.time ? t("removeTime") : t("addTime")} data-tooltip={value.time ? t("removeTime") : t("addTime")}
+                {!ahead && <button type="button" className={`${tool} ${value.time ? on : ""}`} aria-pressed={!!value.time} aria-label={value.time ? t("removeTime") : t("addTime")} data-tooltip={value.time ? t("removeTime") : t("addTime")}
                   onClick={() => { if (value.time) change({ time: "", zone: "" }); else { withDay(); change({ time: "09:00", zone: value.zone || deviceZone() }); } }}>
                   <Icon e="🕘" />
-                </button>
+                </button>}
                 <button type="button" className={`${tool} ${rule ? on : ""}`} aria-pressed={!!rule} aria-label={rule ? t("removeRepeat") : t("addRepeat")} data-tooltip={rule ? t("removeRepeat") : t("addRepeat")}
                   onClick={() => setRule(rule ? null : {})}>
                   <Icon e="🔁" />
                 </button>
                 {value.date && (
                   <button type="button" className={`${tool} ms-auto`} aria-label={t("clear")} data-tooltip={t("clear")} onClick={() => pick("")}>
-                    <Icon e="✖️" />
+                    <Icon e="🗑️" />
                   </button>
                 )}
                 <button type="button" className={`${tool} ${value.date ? "" : "ms-auto"}`} aria-label={t("done")} data-tooltip={t("done")} onClick={() => popup.current?.hidePopover()}>

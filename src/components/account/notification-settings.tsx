@@ -11,7 +11,7 @@ import { postTrackedSave } from "@/lib/form-operations/client-request";
 import { currentSubscription, deviceForm, pushSupport, subscribe, type PushSupport } from "@/lib/push-client";
 
 export type Channels = { category: Category; push: boolean; email: boolean }[];
-type Category = "for_you" | "comments" | "progress" | "people" | "invitations";
+type Category = "for_you" | "comments" | "progress" | "people" | "invitations" | "reminders";
 
 async function token() {
   const { createClient } = await import("@/lib/supabase/client");

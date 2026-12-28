@@ -157,7 +157,7 @@ The field for writing a comment SHALL use the width of the open note on a narrow
 
 #### Scenario: Writing on a phone
 - **WHEN** Ana opens a note on a 320px phone and looks at the comment field
-- **THEN** the field spans the note and "Write something…" is on one line
+- **THEN** the field spans the note and "Type a comment…" is on one line
 
 ### Requirement: Mentions in comments
 A comment SHALL be able to hold mentions of people and cards, as the `mentions` capability describes, when it is posted or edited. Each mention SHALL count as one character toward the 2000-character limit, and a comment SHALL hold at most 50 mentions. A comment made only of mentions is not empty.

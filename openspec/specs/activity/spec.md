@@ -223,11 +223,11 @@ The system SHALL record in a todo's activity who attached and who removed an att
 - **THEN** the activity says Sam attached a file and Lena removed an attachment, and "Budget 2027" appears in neither
 
 ### Requirement: Comments only
-When a todo has both comments and other activity, its screen SHALL offer showing all activity or only the comments. All is the default.
+When a todo has both comments and other activity, its screen SHALL offer two tabs: the comments, and all activity. The comments tab SHALL be the default.
 
 #### Scenario: Only the conversation
-- **WHEN** a user selects comments only on a todo with comments and status changes
-- **THEN** only the comments are listed, and selecting all activity brings the rest back
+- **WHEN** a user opens a todo with comments and status changes
+- **THEN** only the comments are listed, and selecting the all activity tab brings the rest back
 
 ### Requirement: Shared pinning is recorded
 The system SHALL record in a card's activity when a member pins or unpins it for everyone on a shared board with shared ordering enabled, saying who did it, and SHALL record it once per change. Pinning on a person's own board, which only they see, SHALL NOT be recorded.

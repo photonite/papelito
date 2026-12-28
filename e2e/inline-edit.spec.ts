@@ -190,7 +190,8 @@ localTest("Enter sticks a card and stays on the board, Ctrl+Enter writes another
   await expect(page.getByRole("dialog").getByRole("button", { name: /^(Close|Cancel)$/ })).toHaveCount(1);
   for (const name of ["Open it once stuck", "Write another once stuck", "Stick it"]) {
     await expect(form.getByRole("button", { name, exact: true })).toBeVisible();
-    await expect(form.getByRole("button", { name, exact: true })).toHaveText(/^$/);
+    // Icons only: no words on the buttons, only their names.
+    await expect(form.getByRole("button", { name, exact: true })).not.toHaveText(/\p{L}/u);
     await expect(form.getByRole("button", { name, exact: true }).locator("svg")).toBeVisible();
   }
   await expect(form.getByTestId("after-create-hint")).toHaveCount(0);

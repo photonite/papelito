@@ -36,6 +36,11 @@ it("saves one cell", async () => {
   expect(mocks.rpc).toHaveBeenCalledWith("set_notification_channel", { p_category: "comments", p_channel: "email", p_on: false });
 });
 
+it("saves the Reminders row", async () => {
+  expect((await saveChannel(request("/api/form-saves/account/notifications", { category: "reminders", channel: "email", on: "0" }))).status).toBe(200);
+  expect(mocks.rpc).toHaveBeenCalledWith("set_notification_channel", { p_category: "reminders", p_channel: "email", p_on: false });
+});
+
 it.each([
   { category: "invitations", channel: "email", on: "1" },
   { category: "everything", channel: "push", on: "1" },

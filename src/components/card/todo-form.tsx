@@ -5,12 +5,12 @@ import { useId, useLayoutEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { iconButton, primary, quiet, secondary } from "@/components/ui/buttons";
+import { KindSwitch } from "./kind-switch";
 import { DateField, EMPTY_WHEN } from "./date-field";
 import { EmojiPicker } from "./emoji-picker";
 import { FrameMark, LookNote } from "./frame";
 import { LookPanel } from "./look-panel";
-import { AnotherGlyph, BrushGlyph, OpenGlyph, StickGlyph } from "@/components/ui/glyphs";
-import { Icon } from "@/components/ui/icon";
+import { BrushGlyph, SaveGlyph, SaveNewGlyph, SaveOpenGlyph } from "@/components/ui/glyphs";
 import { Rich } from "@/components/ui/rich";
 import { useUnsaved } from "@/components/saving/unsaved";
 import { hasDate, type Kind } from "@/lib/todos/kinds";
@@ -237,21 +237,8 @@ export function TodoForm({
           {chooseKind && (
             <>
               <input type="hidden" name="kind" value={chosen} />
-              <div role="group" aria-label={t("kind")} data-testid="kind-choice" className="flex gap-0.5">
-            {(["todo", "note"] as const).map((k) => (
-              <button
-                key={k}
-                type="button"
-                aria-label={t(k === "todo" ? "kindTodo" : "kindNote")}
-                aria-pressed={chosen === k}
-                data-tooltip={t(k === "todo" ? "kindTodo" : "kindNote")}
-                data-testid={`kind-${k}`}
-                onClick={() => setChosen(k)}
-                className={`${iconButton} aria-pressed:before:bg-foreground/12 aria-pressed:ring-2 aria-pressed:ring-current/40`}
-              >
-                <Icon e={k === "todo" ? "☑️" : "📝"} className={k === "note" ? "text-[15px]" : ""} />
-              </button>
-            ))}
+              <div data-testid="kind-choice">
+                <KindSwitch value={chosen} onChange={setChosen} testIds={(k) => `kind-${k}`} />
               </div>
             </>
           )}
@@ -306,8 +293,9 @@ export function TodoForm({
       {pending && !trackedError && <p role="status" className="text-sm">{operationsText("pending")}</p>}
       <div className={`flex gap-2 ${pickers && !descriptionOnly ? "flex-row-reverse" : ""} ${creating ? "items-center" : ""}`}>
         {creating ? (
+          // Every way of saving is the same disk: alone it saves, with a plus it saves and starts another, with an eye it saves and opens.
           <button disabled={pending} data-mode="stay" data-testid="stick" aria-label={submitLabel} data-tooltip={submitLabel} className={`${iconButton} !size-12`}>
-            <StickGlyph className="size-11" />
+            <SaveGlyph className="size-11" />
           </button>
         ) : (
           <button disabled={pending} data-mode="stay" className={primary}>
@@ -318,10 +306,10 @@ export function TodoForm({
         {creating && (
           <>
             <button ref={again} disabled={pending} data-mode="again" data-testid="stick-again" aria-label={t("stickAgain")} data-tooltip={t("stickAgain")} className={iconButton}>
-              <AnotherGlyph />
+              <SaveNewGlyph className="size-9" />
             </button>
             <button disabled={pending} data-mode="open" data-testid="stick-open" aria-label={t("stickOpen")} data-tooltip={t("stickOpen")} className={iconButton}>
-              <OpenGlyph />
+              <SaveOpenGlyph className="size-9" />
             </button>
           </>
         )}

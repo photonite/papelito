@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { cardSection } from "@/components/ui/class-names";
 import { intlTag } from "@/i18n/translate";
 import { occurrenceScope, sendOccurrence, sendOccurrenceCard } from "@/lib/form-operations/todo-status-client";
 import { hasStatus } from "@/lib/todos/kinds";
@@ -11,7 +12,10 @@ import { currentDate, serverToday } from "@/lib/todos/order";
 import { addDays, describeRepeat, fallsOn, nextOn, prevOn, type OccurrenceState } from "@/lib/todos/repeat";
 import type { Todo } from "@/lib/todos/view";
 import { useBackgroundSave } from "@/components/saving/use-background-save";
-import { iconButton } from "@/components/ui/buttons";
+import { smallIconButton } from "@/components/ui/buttons";
+
+// Small on a wide screen, still a full touch target on a phone.
+const step = `${smallIconButton} max-sm:!size-11 max-sm:before:!inset-1.5`;
 import { Icon } from "@/components/ui/icon";
 import { Rich } from "@/components/ui/rich";
 
@@ -70,38 +74,38 @@ export function SeriesStepper({ todo, kept }: { todo: Todo; kept: KeptOccurrence
 
   const status = state === "done" ? t("done") : state === "skipped" ? t("skipped") : card ? t("written") : t("untouched");
   return (
-    <section data-testid="series" aria-label={t("occurrences")} className="flex flex-col gap-2 rounded-xl border border-dashed border-foreground/25 p-2">
-      <p className="flex items-center gap-2 text-sm opacity-80"><Icon e="🔁" /><span>{describeRepeat(rule, repeatT, tag)}</span></p>
-      <div className="flex items-center justify-between gap-2">
-        <button type="button" className={`${iconButton} rtl:rotate-180`} disabled={!before} aria-label={t("prev")} data-tooltip={t("prev")} onClick={() => before && setSelected(before)}>
+    <section data-testid="series" aria-label={t("occurrences")} className={`flex flex-col gap-0.5 ${cardSection} px-2 py-1.5 text-sm`}>
+      <p className="flex items-center gap-1.5 text-xs opacity-80"><Icon e="🔁" /><span>{describeRepeat(rule, repeatT, tag)}</span></p>
+      <div className="flex flex-wrap items-center gap-1">
+        <button type="button" className={`${step} rtl:rotate-180`} disabled={!before} aria-label={t("prev")} data-tooltip={t("prev")} onClick={() => before && setSelected(before)}>
           <Icon e="◀️" />
         </button>
-        <p aria-live="polite" className="flex flex-col items-center text-center">
-          <span data-testid="occurrence-date" className="font-hand text-xl">{day(selected)}</span>
-          <span data-testid="occurrence-state" className="text-sm opacity-70">{status}{!onRule && ` · ${t("notOnRule")}`}</span>
+        <p aria-live="polite" className="flex min-w-0 flex-1 flex-wrap items-baseline justify-center gap-x-2 text-center">
+          <span data-testid="occurrence-date" className="text-sm font-medium">{day(selected)}</span>
+          <span data-testid="occurrence-state" className="text-xs opacity-70">{status}{!onRule && ` · ${t("notOnRule")}`}</span>
         </p>
-        <button type="button" className={`${iconButton} rtl:rotate-180`} disabled={!after} aria-label={t("next")} data-tooltip={t("next")} onClick={() => after && setSelected(after)}>
+        <button type="button" className={`${step} rtl:rotate-180`} disabled={!after} aria-label={t("next")} data-tooltip={t("next")} onClick={() => after && setSelected(after)}>
           <Icon e="▶️" />
         </button>
-      </div>
-      <div className="flex flex-wrap items-center justify-center gap-1">
+        <span className="flex items-center border-s border-foreground/15 ps-1">
         {hasStatus(todo.kind) && (onRule || state === "done") && (
-          <button type="button" className={`${iconButton} ${state === "done" ? "before:bg-foreground/10" : ""}`} aria-pressed={state === "done"} disabled={!!pending}
+          <button type="button" className={`${step} ${state === "done" ? "before:bg-foreground/10" : ""}`} aria-pressed={state === "done"} disabled={!!pending}
             aria-label={state === "done" ? t("undoDone") : t("markDone")} data-tooltip={state === "done" ? t("undoDone") : t("markDone")} onClick={() => mark(state === "done" ? null : "done")}>
             <Icon e="✅" />
           </button>
         )}
         {(onRule || state === "skipped") && (
-          <button type="button" className={`${iconButton} ${state === "skipped" ? "before:bg-foreground/10" : ""}`} aria-pressed={state === "skipped"} disabled={!!pending}
+          <button type="button" className={`${step} ${state === "skipped" ? "before:bg-foreground/10" : ""}`} aria-pressed={state === "skipped"} disabled={!!pending}
             aria-label={state === "skipped" ? t("unskip") : t("skip")} data-tooltip={state === "skipped" ? t("unskip") : t("skip")} onClick={() => mark(state === "skipped" ? null : "skipped")}>
             <Icon e="⏭️" />
           </button>
         )}
         {card ? (
-          <Link href={`/t/${card.id}`} className={iconButton} aria-label={t("open")} data-tooltip={t("open")}><Icon e="📝" /></Link>
+          <Link href={`/t/${card.id}`} className={step} aria-label={t("open")} data-tooltip={t("open")}><Icon e="📝" /></Link>
         ) : onRule && (
-          <button type="button" className={iconButton} disabled={!!pending} aria-label={t("write")} data-tooltip={t("write")} onClick={write}><Icon e="✏️" /></button>
+          <button type="button" className={step} disabled={!!pending} aria-label={t("write")} data-tooltip={t("write")} onClick={write}><Icon e="✏️" /></button>
         )}
+        </span>
       </div>
       {card && (card.description || card.items.length > 0) && (
         <div data-testid="occurrence-content" className="flex flex-col gap-1 border-t border-foreground/15 pt-2">

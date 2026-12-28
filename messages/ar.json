@@ -119,7 +119,7 @@
     "deleteNo": "إلغاء",
     "leave": "مغادرة {title}",
     "leaveTip": "مغادرة",
-    "leaveAsk": "مغادرة {title}؟",
+    "leaveAsk": "مغادرة {title}؟ لن تراها ولن تصلك تحديثاتها.",
     "leaveYes": "نعم، غادر",
     "deleted": "تم حذف {title}",
     "deleting": "حذف {title}",
@@ -186,6 +186,7 @@
     "color": "اللون",
     "paper": "الورق",
     "size": "الحجم",
+    "sizeShown": "الحجم على اللوحة: {size}.",
     "frame": "الإطار",
     "style": "النمط",
     "noFrame": "بلا إطار",
@@ -322,7 +323,7 @@
     "people": "الأشخاص",
     "share": "مشاركة",
     "ownerTip": "{name} (المالك)",
-    "leaveAsk": "مغادرة هذه البطاقة؟",
+    "leaveAsk": "مغادرة هذه البطاقة؟ لن تراها ولن تصلك تحديثاتها، حتى يضيفك أحد من جديد.",
     "deleteSubs": "حذف هذه المهمة و{count, plural, zero {مهامها الفرعية} one {مهمتها الفرعية} two {مهمتيها الفرعيتين} few {مهامها الفرعية الـ#} many {مهامها الفرعية الـ#} other {مهامها الفرعية الـ#}} نهائيًا؟",
     "deletePerm": "حذف نهائي؟",
     "yesDelete": "نعم، احذف",
@@ -464,13 +465,13 @@
     "newSubtask": "مهمة فرعية جديدة",
     "writeComment": "اكتب تعليقًا",
     "namePlaceholder": "اكتب اسم المهمة الفرعية…",
-    "writePlaceholder": "اكتب شيئًا…",
+    "writePlaceholder": "اكتب تعليقًا…",
     "addSubtask": "إضافة مهمة فرعية",
     "send": "إرسال",
     "activity": "النشاط",
     "show": "عرض",
     "allActivity": "كل النشاط",
-    "commentsOnly": "التعليقات فقط",
+    "comments": "التعليقات",
     "showOlder": "عرض {count} أقدم",
     "showLess": "عرض أقل",
     "none": "لا نشاط بعد",
@@ -524,7 +525,8 @@
     "earlier": "سابقًا",
     "dismiss": "إغلاق",
     "mentioned": "{actor} أشار إليك في «{title}»",
-    "pushSummary": "{count, plural, one {تحديث واحد} two {تحديثان} few {# تحديثات} many {# تحديثًا} other {# تحديث}} من {who}"
+    "pushSummary": "{count, plural, one {تحديث واحد} two {تحديثان} few {# تحديثات} many {# تحديثًا} other {# تحديث}} من {who}",
+    "reminder": "تذكير: «{title}»"
   },
   "email": {
     "openTodo": "فتح البطاقة",
@@ -560,7 +562,9 @@
     "groupSubject": "{who}: {count, plural, one {تحديث واحد} two {تحديثان} few {# تحديثات} many {# تحديثًا} other {# تحديث}} على {app}",
     "foldedMore": "{count, plural, one {وعلى بطاقة أخرى} two {وعلى بطاقتين أخريين} few {وعلى # بطاقات أخرى} many {وعلى # بطاقة أخرى} other {وعلى # بطاقة أخرى}}",
     "openApp": "فتح {app}",
-    "unsubscribe": "إيقاف الرسائل المشابهة"
+    "unsubscribe": "إيقاف الرسائل المشابهة",
+    "reminderFooter": "تصلك هذه الرسالة لأنك ضبطت هذا التذكير على {app}.",
+    "remindersSubject": "{count, plural, one {تذكير واحد} two {تذكيران} few {# تذكيرات} many {# تذكيرًا} other {# تذكير}} على {app}"
   },
   "boardInvite": {
     "loadFail": "تعذّر تحميل دعوة اللوحة.",
@@ -613,6 +617,8 @@
   "date": {
     "label": "الموعد النهائي",
     "add": "إضافة موعد نهائي",
+    "addDate": "إضافة تاريخ",
+    "dateLabel": "التاريخ",
     "prev": "الشهر السابق",
     "next": "الشهر التالي",
     "today": "اليوم",
@@ -817,7 +823,12 @@
     "timeNeedsDate": "حدّد تاريخًا قبل تحديد الوقت.",
     "timeZone": "اختر منطقة زمنية.",
     "tooManyMentions": "هذه إشارات كثيرة جدًا: {max} على الأكثر.",
-    "mentionNotAllowed": "لا يمكن الإشارة هنا إلى شخص أشرت إليه."
+    "mentionNotAllowed": "لا يمكن الإشارة هنا إلى شخص أشرت إليه.",
+    "reminder": "اختر متى تريد التذكير.",
+    "reminderPast": "مضى هذا الموعد. اختر موعدًا لاحقًا.",
+    "reminderLimit": "يمكن أن تضع {max} تذكيرات على البطاقة. احذف واحدًا أولًا.",
+    "reminderNeedsRepeat": "البطاقة المتكررة فقط يمكنها تذكيرك كل مرة.",
+    "reminderOffset": "اختر قبل كم تريد التذكير."
   },
   "boards": {
     "label": "اللوحات",
@@ -1103,6 +1114,7 @@
     "times": "{rule}، {count, plural, one {مرة واحدة} two {مرتين} few {# مرات} other {# مرة}}"
   },
   "series": {
+    "oneDate": "تاريخ واحد من «{title}»: {date}. ما تغيّره هنا لهذا التاريخ فقط.",
     "occurrences": "تواريخ هذه السلسلة",
     "prev": "التاريخ السابق",
     "next": "التاريخ التالي",
@@ -1183,7 +1195,9 @@
     "installLink": "طريقة التثبيت",
     "unsupported": "هذا المتصفح لا يعرض الإشعارات الفورية.",
     "noDevice": "تحتاج الإشعارات الفورية إلى جهاز مفعّلة عليه.",
-    "back": "العودة إلى الإشعارات"
+    "back": "العودة إلى الإشعارات",
+    "reminders": "التذكيرات",
+    "remindersHint": "التذكيرات التي تضبطها على البطاقات"
   },
   "unsubscribe": {
     "metaTitle": "إلغاء الاشتراك",
@@ -1195,5 +1209,48 @@
     "badTitle": "هذا الرابط لا يعمل",
     "badHint": "ربما اقتُطع. افتح إعدادات الإشعارات لتختار ما نرسله إليك بالبريد.",
     "settings": "إعدادات الإشعارات"
+  },
+  "reminders": {
+    "once": "{when}",
+    "ownRule": "{rule}، {time}",
+    "atItsTime": "في موعدها",
+    "minutesBefore": "قبل {count, plural, one {دقيقة واحدة} two {دقيقتين} few {# دقائق} other {# دقيقة}}، كل مرة",
+    "hoursBefore": "قبل {count, plural, one {ساعة واحدة} two {ساعتين} few {# ساعات} other {# ساعة}}، كل مرة",
+    "daysBefore": "قبل {count, plural, one {يوم واحد} two {يومين} few {# أيام} other {# يومًا}}، كل مرة",
+    "onTheDay": "في اليوم نفسه الساعة {time}، كل مرة",
+    "daysBeforeAt": "قبل {count, plural, one {يوم واحد} two {يومين} few {# أيام} other {# يومًا}} الساعة {time}، كل مرة",
+    "title": "التذكيرات",
+    "open": "تذكيراتك",
+    "add": "إضافة تذكير",
+    "remove": "حذف التذكير",
+    "change": "تغيير التذكير",
+    "cancel": "إلغاء",
+    "save": "حفظ التذكير",
+    "none": "لا توجد تذكيرات بعد. أنت وحدك ترى تذكيراتك.",
+    "quick": "اختيارات سريعة",
+    "quickTab": "سريع",
+    "chooseTab": "وقت محدد",
+    "eachTimeTab": "كل مرة",
+    "hourBefore": "قبل ساعة",
+    "dayBefore": "قبل يوم",
+    "onTheDayAt": "في اليوم نفسه، {time}",
+    "dayBeforeAt": "في اليوم السابق، {time}",
+    "choose": "في وقت محدد",
+    "chooseHint": "اختر يومًا ووقتًا. اجعله يتكرر ليذكّرك مرة بعد مرة.",
+    "eachTime": "قبل كل مرة",
+    "howLong": "قبل كم",
+    "unit": "الوحدة",
+    "unitMinutes": "دقائق",
+    "unitHours": "ساعات",
+    "unitDays": "أيام",
+    "timeOfDay": "الساعة",
+    "next": "التذكير التالي: {when}",
+    "paused": "متوقف ما دامت منتهية",
+    "bell": "{count, plural, one {لديك تذكير} two {لديك تذكيران} few {لديك # تذكيرات} many {لديك # تذكيرًا} other {لديك # تذكير}}: التالي {when}",
+    "bellPaused": "{count, plural, one {تذكيرك متوقف} two {تذكيراك متوقفان} few {تذكيراتك الـ# متوقفة} many {تذكيراتك الـ# متوقفة} other {تذكيراتك الـ# متوقفة}} ما دامت منتهية",
+    "daysBeforeLabel": "أيام قبل",
+    "atItsTimeEach": "في موعده، كل مرة",
+    "momentLabel": "متى نذكّرك",
+    "pickMoment": "اختر يومًا ووقتًا"
   }
 }

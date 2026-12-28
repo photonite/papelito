@@ -1,6 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 
-export const EMAIL_CATEGORIES = ["for_you", "comments", "progress", "people"] as const;
+export const EMAIL_CATEGORIES = ["for_you", "comments", "progress", "people", "reminders"] as const;
 export type EmailCategory = (typeof EMAIL_CATEGORIES)[number];
 
 const isCategory = (c: string): c is EmailCategory => (EMAIL_CATEGORIES as readonly string[]).includes(c);

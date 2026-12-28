@@ -20,16 +20,22 @@ const short = (s: string, max: number) => ([...s].length > max ? `${[...s].slice
 const BURST = 3;
 
 /** The pushes for one person's claimed notifications. */
-export function pushesFor(rows: Claimed[], locale = DEFAULT_LOCALE): { ids: number[]; payload: PushPayload }[] {
+export function pushesFor(all: Claimed[], locale = DEFAULT_LOCALE): { ids: number[]; payload: PushPayload }[] {
   const t = translatorFor(locale, "notifications");
-  const unread = Math.max(...rows.map((r) => r.unread));
+  const unread = Math.max(...all.map((r) => r.unread));
+  // A reminder is never folded into a summary, nor replaces another push about its card.
+  const reminders = all.filter((r) => r.kind === "reminder").map((r) => ({
+    ids: [r.id],
+    payload: { title: short(describeNotification(r, t), 120), body: "", url: r.todo_id ? `/t/${r.todo_id}?from=push` : "/?notifications", tag: `reminder-${r.id}`, unread },
+  }));
+  const rows = all.filter((r) => r.kind !== "reminder");
   const targets = new Set(rows.map((r) => r.todo_id ?? r.board_id));
   if (targets.size > BURST) {
     const actors = [...new Set(rows.map((r) => r.actor_name))];
     const who = actors.length === 1 ? actors[0] : actors.length === 2 ? t("twoNames", { a: actors[0], b: actors[1] }) : t("manyNames", { a: actors[0], count: actors.length - 1 });
-    return [{ ids: rows.map((r) => r.id), payload: { title: short(t("pushSummary", { who, count: rows.length }), 120), body: "", url: "/?notifications", tag: "summary", unread } }];
+    return [{ ids: rows.map((r) => r.id), payload: { title: short(t("pushSummary", { who, count: rows.length }), 120), body: "", url: "/?notifications", tag: "summary", unread } }, ...reminders];
   }
-  return rows.map((r) => {
+  return [...reminders, ...rows.map((r) => {
     const d = r.details ?? {};
     // The latest text there is: the newest comment, or the one with the mention.
     const said = d.comments?.at(-1)?.body;
@@ -39,7 +45,7 @@ export function pushesFor(rows: Claimed[], locale = DEFAULT_LOCALE): { ids: numb
       ids: [r.id],
       payload: { title: short(describeNotification(r, t), 120), body: short(body.replace(/\s+/g, " ").trim(), 160), url, tag: r.todo_id ?? r.board_id ?? `n${r.id}`, unread },
     };
-  });
+  })];
 }
 
 /**
