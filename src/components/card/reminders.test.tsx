@@ -7,6 +7,11 @@ import type { Reminder, Todo } from "@/lib/todos/view";
 import { BoardBell, nextReminder, ReminderBell, RemindersPanel } from "./reminders";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
+vi.mock("@/components/saving/operation-provider", async () => {
+  const { OperationOwner } = await import("@/lib/form-operations/operation-owner");
+  const owner = new OperationOwner(() => null);
+  return { useOperationOwner: () => owner, useOperations: () => owner.getSnapshot() };
+});
 
 const blank = { at: null, first_date: null, first_time: null, repeat: null, offset_minutes: null, offset_days: null, time_of_day: null };
 const mondays: Reminder = { ...blank, id: "r1", mode: "own_rule", zone: "Europe/Madrid", first_date: "2027-01-04", first_time: "09:00", repeat: { freq: "week", every: 1, weekdays: [1] } };

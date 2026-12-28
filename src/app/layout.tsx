@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
 import { FetchActivityProvider } from "@/components/saving/fetch-activity";
+import { RefreshRunner } from "@/components/saving/live-refresh";
 import { Kalam, Lemonada } from "next/font/google";
 import { IntlProvider } from "@/components/account/intl-provider";
 import { OperationProvider } from "@/components/saving/operation-provider";
@@ -51,6 +52,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
                   <OperationStatus />
                 </PendingNotesProvider>
                 <Tooltips />
+                <RefreshRunner />
               </FetchActivityProvider>
             </OperationProvider>
           </IntlProvider>

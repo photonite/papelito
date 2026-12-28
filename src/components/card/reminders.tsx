@@ -1,16 +1,17 @@
 "use client";
 
-import { useState, useSyncExternalStore, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { useState, useSyncExternalStore } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { iconButton, quiet, secondary, smallIconButton } from "@/components/ui/buttons";
 import { cardPanel } from "@/components/ui/class-names";
 import { Icon } from "@/components/ui/icon";
 import { SheetCloseButton } from "@/components/ui/sheet";
 import { intlTag } from "@/i18n/translate";
-import { postTrackedSave } from "@/lib/form-operations/client-request";
 import { offerPromo } from "@/lib/promos";
-import { describeReminder, formatMoment, nextMoment, OFFSET_DAYS_MAX, OFFSET_MINUTES_MAX, REMINDERS_MAX, type ReminderFields } from "@/lib/todos/reminders";
+import { describeReminder, formatMoment, nextMoment, OFFSET_DAYS_MAX, OFFSET_MINUTES_MAX, REMINDERS_MAX, withPendingReminders, type PendingReminder, type ReminderFields } from "@/lib/todos/reminders";
+import { usePendingDetails } from "@/components/saving/pending-details";
+import { useTrackedAction } from "@/components/saving/use-tracked-action";
+import { SyncGlitter } from "./pending-notes";
 import { addDays } from "@/lib/todos/repeat";
 import type { Reminder, Todo } from "@/lib/todos/view";
 import type { When } from "@/lib/todos/when";
@@ -29,9 +30,22 @@ type Unit = "minutes" | "hours" | "days";
 type Way = "quick" | "choose" | "eachTime";
 const UNIT: Record<Unit, number> = { minutes: 1, hours: 60, days: 1440 };
 
-async function token() {
-  const { createClient } = await import("@/lib/supabase/client");
-  return (await createClient().auth.getSession()).data.session?.access_token ?? null;
+/**
+ * The viewer's reminders on a card as they will be once what is saving lands: the panel and the bell show the same list.
+ * Saves are scoped `reminder:<card>:add`, `reminder:<card>:change:<id>` and `reminder:<card>:remove:<id>`.
+ */
+function useShownReminders(todo: Todo) {
+  const details = usePendingDetails(`reminder:${todo.id}`);
+  const pending = details.flatMap((d): PendingReminder[] => {
+    const [, , kind, id] = d.scope.split(":");
+    const fields = typeof d.snapshot.reminder === "string" ? (JSON.parse(d.snapshot.reminder) as ReminderFields) : null;
+    const saving = d.status === "pending";
+    if (kind === "remove" && id) return [{ kind, id }];
+    if (kind === "change" && id && fields) return [{ kind, id, fields, saving }];
+    if (kind === "add" && fields) return [{ kind, key: `pending-${d.id}`, fields, saving }];
+    return [];
+  });
+  return withPendingReminders(todo.reminders ?? [], pending);
 }
 
 /** The viewer's next reminder on a card, or that they are paused, or nothing. */
@@ -75,8 +89,9 @@ export function ReminderBell({ todo, open, onToggle }: { todo: Todo; open: boole
   const tag = intlTag(useLocale());
   const zone = useSyncExternalStore(noop, deviceZone, () => "UTC");
   const now = useSyncExternalStore(noop, thisMinute, () => 0);
-  const count = todo.reminders?.length ?? 0;
-  const next = now ? nextReminder(todo, now) : null;
+  const shown = useShownReminders(todo);
+  const count = shown.length;
+  const next = now ? nextReminder({ ...todo, reminders: shown }, now) : null;
   const text = next === "paused" ? t("bellPaused", { count }) : next ? t("bell", { count, when: formatMoment(next.at, zone, tag) }) : t("open");
   return (
     <button type="button" data-testid="reminders-button" className={`${iconButton} ${open ? "before:bg-foreground/15" : count ? "" : "opacity-60"}`} aria-expanded={open} aria-label={text} data-tooltip={text} onClick={onToggle}>
@@ -94,50 +109,53 @@ export function RemindersPanel({ todo, onClose }: { todo: Todo; onClose: () => v
   const t = useTranslations("reminders");
   const repeatT = useTranslations("repeat");
   const errorsT = useTranslations("errors");
-  const locale = useLocale();
-  const tag = intlTag(locale);
-  const router = useRouter();
-  const [, startRefresh] = useTransition();
+  const operationsText = useTranslations("formOperations");
+  const tag = intlTag(useLocale());
   const zone = useSyncExternalStore(noop, deviceZone, () => "UTC");
   const now = useSyncExternalStore(noop, thisMinute, () => 0);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const action = useTrackedAction(`reminder:${todo.id}`);
+  const error = action.error;
   const [editing, setEditing] = useState<Reminder | null>(null);
   const [picked, setPicked] = useState<Way | null>(null);
   const [offset, setOffset] = useState<{ n: number; unit: Unit; time: string }>({ n: 15, unit: "minutes", time: "09:00" });
-  const mine = todo.reminders ?? [];
+  const mine = useShownReminders(todo);
   const timed = !!todo.due_time && !!todo.time_zone;
   const repeating = !!todo.repeat && !!todo.due_date;
 
-  async function post(path: string, form: FormData) {
-    setBusy(true);
-    setError(null);
-    try {
-      const access = await token();
-      const res = access ? await postTrackedSave(path, access, locale, form) : null;
-      if (res?.ok) {
-        setEditing(null);
-        startRefresh(() => router.refresh());
-        return true;
-      }
-      const key = res && res.status === 400 ? ((await res.json().catch(() => ({}))) as { error?: string }).error : undefined;
-      setError(errorsT(key ?? "reminder", { max: REMINDERS_MAX }));
-    } catch {
-      setError(errorsT("reminder"));
-    } finally {
-      setBusy(false);
-    }
-  }
+  // Saved one after another, in the order they were made; each shows in the list at once.
+  const order = `reminder:${todo.id}`;
+  const explain = ({ error }: { error?: unknown }) => typeof error === "string" ? errorsT(error, { max: REMINDERS_MAX }) : undefined;
+  const label = `${t("open")}: ${todo.title.trim().slice(0, 60)}`;
   function save(fields: Fields) {
-    const form = new FormData();
-    form.set("reminder", JSON.stringify({ ...BLANK, ...fields }));
-    if (editing) form.set("id", editing.id);
-    return post(`/api/form-saves/todos/${todo.id}/reminders`, form).then((ok) => { if (ok) offerPromo("reminder"); });
+    const reminder = JSON.stringify({ ...BLANK, ...fields });
+    const changing = editing;
+    action.clearError();
+    action.run({
+      key: changing ? `change:${changing.id}` : "add",
+      label,
+      path: `/api/form-saves/todos/${todo.id}/reminders`,
+      fields: changing ? { reminder, id: changing.id } : { reminder },
+      snapshot: { kind: "reminder", card: todo.id, reminder },
+      order,
+      rejected: errorsT("reminder"),
+      explain,
+      onSuccess: () => { if (!changing) offerPromo("reminder"); },
+    });
+    setEditing(null);
   }
   function remove(r: Reminder) {
-    const form = new FormData();
-    form.set("id", r.id);
-    return post(`/api/form-saves/todos/${todo.id}/reminders/remove`, form);
+    action.clearError();
+    action.run({
+      key: `remove:${r.id}`,
+      label,
+      path: `/api/form-saves/todos/${todo.id}/reminders/remove`,
+      fields: { id: r.id },
+      order,
+      repeatable: true,
+      rejected: errorsT("reminder"),
+      explain,
+    });
+    if (editing?.id === r.id) setEditing(null);
   }
   // Picking the moment is the save: the picker gives it once, when it closes with a day.
   function saveMoment(moment: When) {
@@ -178,16 +196,19 @@ export function RemindersPanel({ todo, onClose }: { todo: Todo; onClose: () => v
               {mine.map((r) => {
                 const words = describeReminder(r, t, repeatT, tag, zone);
                 const m = now ? nextMoment(r, todo, now) : null;
+                // Not changed or removed before the server has it: it has no id there yet.
+                const unsaved = r.id.startsWith("pending-");
                 return (
-                  <li key={r.id} data-testid="reminder" className={`flex items-center gap-1 ${editing?.id === r.id ? "font-medium" : ""}`}>
+                  <li key={r.id} data-testid="reminder" data-saving={r.saving || undefined} className={`relative flex items-center gap-1 ${editing?.id === r.id ? "font-medium" : ""}`}>
                     <Icon e="🔔" className="shrink-0" />
                     <span className="flex min-w-0 flex-1 flex-col py-0.5">
                       <span>{words}</span>
                       {m === "paused" && <span className="note-muted text-xs">{t("paused")}</span>}
                       {m && m !== "paused" && r.mode !== "once" && <span className="note-muted text-xs">{t("next", { when: formatMoment(m.at, zone, tag).replace(/ /g, " ") })}</span>}
                     </span>
-                    <button type="button" className={smallIconButton} disabled={busy} aria-label={`${t("change")}: ${words}`} data-tooltip={t("change")} onClick={() => change(r)}><Icon e="✏️" /></button>
-                    <button type="button" className={smallIconButton} disabled={busy} aria-label={`${t("remove")}: ${words}`} data-tooltip={t("remove")} onClick={() => remove(r)}><Icon e="🗑️" /></button>
+                    <button type="button" className={smallIconButton} disabled={unsaved} aria-label={`${t("change")}: ${words}`} data-tooltip={t("change")} onClick={() => change(r)}><Icon e="✏️" /></button>
+                    <button type="button" className={smallIconButton} disabled={unsaved} aria-label={`${t("remove")}: ${words}`} data-tooltip={t("remove")} onClick={() => remove(r)}><Icon e="🗑️" /></button>
+                    {r.saving && <><SyncGlitter /><span className="sr-only">{operationsText("pending")}</span></>}
                   </li>
                 );
               })}
@@ -207,7 +228,7 @@ export function RemindersPanel({ todo, onClose }: { todo: Todo; onClose: () => v
               )}
               {way === "quick" && (
                 <div role="group" aria-label={t("quick")} className="flex flex-wrap gap-1">
-                  {quick.map((q) => <button key={q.label} type="button" className={`${chip} border border-foreground/20`} disabled={busy} onClick={() => save(q.fields)}>{q.label}</button>)}
+                  {quick.map((q) => <button key={q.label} type="button" className={`${chip} border border-foreground/20`} onClick={() => save(q.fields)}>{q.label}</button>)}
                 </div>
               )}
               {way === "choose" && (
@@ -229,7 +250,7 @@ export function RemindersPanel({ todo, onClose }: { todo: Todo; onClose: () => v
                       <input type="time" aria-label={t("timeOfDay")} className={field} value={offset.time} onChange={(e) => e.target.value && setOffset({ ...offset, time: e.target.value })} />
                     </>
                   )}
-                  <button type="button" className={smallIconButton} disabled={busy} aria-label={`${t("save")}: ${t("eachTime")}`} data-tooltip={t("save")} onClick={saveEachTime}><Icon e="✅" /></button>
+                  <button type="button" className={smallIconButton} aria-label={`${t("save")}: ${t("eachTime")}`} data-tooltip={t("save")} onClick={saveEachTime}><Icon e="✅" /></button>
                 </div>
               )}
               {editing && <button type="button" className={`${secondary} self-start`} onClick={() => setEditing(null)}>{t("cancel")}</button>}

@@ -224,3 +224,87 @@ test("a new note and an edit are sent in the background while the board stays us
     await admin.auth.admin.deleteUser(userId);
   }
 });
+
+test("a card's comments, reminders and deletes show at once while they save, and a refused one puts the words back", async ({ browser, baseURL }, testInfo) => {
+  testInfo.setTimeout(180_000);
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const publicKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  const secret = process.env.SUPABASE_SECRET_KEY;
+  if (!url || !publicKey || !secret || !["127.0.0.1", "localhost"].includes(new URL(url).hostname)) {
+    throw new Error("A local Supabase URL and keys are required.");
+  }
+  if (!baseURL) throw new Error("Playwright's baseURL is required.");
+  const admin = createClient(url, secret, { auth: { autoRefreshToken: false, persistSession: false } });
+  const email = `details-${randomUUID().slice(0, 8)}-ana@example.test`;
+  const created = await admin.auth.admin.createUser({ email, email_confirm: true, user_metadata: { full_name: "Ana" } });
+  if (created.error || !created.data.user) throw new Error("Could not create a local test user.");
+  const userId = created.data.user.id;
+  const context = await browser.newContext();
+  try {
+    const cookies = await localSessionCookies(url, publicKey, userId, email);
+    await context.addCookies(cookies.map(({ name, value }) => ({ name, value, url: baseURL })));
+    const card = await admin.from("todos").insert({ owner_id: userId, title: "Trip plan", kind: "todo", due_date: "2027-06-01" }).select("id").single();
+    if (card.error) throw new Error("Could not create a test card.");
+    const sub = await admin.from("todos").insert({ owner_id: userId, title: "Old step", kind: "todo", parent_id: card.data.id }).select("id").single();
+    if (sub.error) throw new Error(sub.error.message);
+    const page = await context.newPage();
+    // Every save on the card's details is slow; one comment is turned down.
+    await page.route("**/api/form-saves/**", async (route) => {
+      if (route.request().method() !== "POST" || route.request().url().endsWith("/comments/read")) return route.continue();
+      await new Promise((resolve) => setTimeout(resolve, 2500));
+      if ((route.request().postData() ?? "").includes("Refused words")) return route.fulfill({ status: 400, contentType: "application/json", body: "{}" });
+      return route.continue();
+    });
+    await page.goto(`/t/${card.data.id}`);
+    const screen = page.locator('[data-testid="todo-screen"]:visible');
+    await expect(screen).toBeVisible({ timeout: 30_000 });
+    await page.waitForLoadState("networkidle");
+    const field = screen.getByRole("textbox", { name: "Write a comment" });
+    const comments = screen.getByTestId("comment");
+
+    // Two comments one after the other: both show at once, in order, and the field is free between them.
+    await field.fill("First thought");
+    await field.press("ControlOrMeta+Enter");
+    await expect(field).toHaveValue("");
+    await expect(field).toBeEditable();
+    await field.fill("Second thought");
+    await field.press("ControlOrMeta+Enter");
+    await expect(comments).toHaveText([/First thought/, /Second thought/]);
+    await expect(comments.last()).toHaveAttribute("data-pending", "true");
+    await expect(comments.last().locator(".sync-glitter")).toBeVisible();
+    // Once saved they stay where they are, as the server's own.
+    await expect(screen.locator('[data-testid="comment"][data-pending]')).toHaveCount(0, { timeout: 20_000 });
+    await expect(comments).toHaveText([/First thought/, /Second thought/]);
+    await expect.poll(async () => (await admin.from("todo_entries").select("body").eq("todo_id", card.data.id).order("id")).data?.map((e) => e.body)).toEqual(["First thought", "Second thought"]);
+
+    // A refused comment goes away and its words are back in the field, with why.
+    await field.fill("Refused words");
+    await field.press("ControlOrMeta+Enter");
+    await expect(comments.filter({ hasText: "Refused words" })).toBeVisible();
+    await expect(comments.filter({ hasText: "Refused words" })).toHaveCount(0, { timeout: 20_000 });
+    await expect(field).toHaveValue("Refused words");
+    await expect(screen.getByRole("alert")).toBeVisible();
+    await field.fill("");
+
+    // A reminder: in the panel and on the bell at once.
+    await screen.getByTestId("reminders-button").click();
+    const panel = screen.getByTestId("reminders");
+    await panel.getByRole("button", { name: "On the day, 09:00" }).click();
+    await expect(panel.getByTestId("reminder")).toHaveCount(1);
+    await expect(panel.getByTestId("reminder")).toHaveAttribute("data-saving", "true");
+    await expect(screen.getByTestId("reminders-button")).toHaveAttribute("aria-label", /1/);
+    await expect(panel.getByTestId("reminder")).not.toHaveAttribute("data-saving", "true", { timeout: 20_000 });
+    await expect(panel.getByTestId("reminder")).toHaveCount(1);
+
+    // Deleting a subtask takes it away at once.
+    const step = screen.getByTestId("subtask").filter({ hasText: "Old step" });
+    await step.getByRole("button", { name: /Delete/ }).click();
+    await step.getByRole("button", { name: "Confirm" }).click();
+    await expect(step).toHaveCount(0);
+    await expect.poll(async () => (await admin.from("todos").select("id").eq("id", sub.data.id)).data?.length, { timeout: 20_000 }).toBe(0);
+    await expect(step).toHaveCount(0);
+  } finally {
+    await context.close();
+    await admin.auth.admin.deleteUser(userId);
+  }
+});
