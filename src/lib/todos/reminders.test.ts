@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { translatorFor } from "@/i18n/translate";
-import { describeReminder, nextMoment, parseReminder, REMINDERS_MAX, type ReminderCard, type ReminderFields } from "./reminders";
+import { describeReminder, nextMoment, parseReminder, REMINDERS_MAX, type ReminderCard, type ReminderFields, withPendingReminders } from "./reminders";
 import { toInstant } from "./zone";
 
 const blank = { at: null, first_date: null, first_time: null, repeat: null, offset_minutes: null, offset_days: null, time_of_day: null };
@@ -123,5 +123,28 @@ describe("describeReminder", () => {
     const r = once("2026-12-30T12:00:00.000Z"); // 9:00 in Buenos Aires
     expect(words("en", r, "Europe/Madrid")).toBe("Wed, Dec 30, 13:00 (09:00 Buenos Aires)");
     expect(words("en", r, "America/Argentina/Buenos_Aires")).toBe("Wed, Dec 30, 09:00");
+  });
+});
+
+describe("reminders being saved", () => {
+  const fields = (at: string) => ({ mode: "once" as const, zone: "UTC", at, first_date: null, first_time: null, repeat: null, offset_minutes: null, offset_days: null, time_of_day: null });
+  const r = (id: string, at: string) => ({ id, ...fields(at) });
+
+  test("changes show in place, removals are gone, and new ones come last, each saying if it is still saving", () => {
+    const shown = withPendingReminders([r("a", "2027-01-01T09:00:00Z"), r("b", "2027-01-02T09:00:00Z"), r("c", "2027-01-03T09:00:00Z")], [
+      { kind: "change", id: "a", fields: fields("2027-02-01T09:00:00Z"), saving: true },
+      { kind: "remove", id: "b" },
+      { kind: "add", key: "pending-7", fields: fields("2027-03-01T09:00:00Z"), saving: false },
+    ]);
+    expect(shown.map((x) => [x.id, x.at, x.saving])).toEqual([
+      ["a", "2027-02-01T09:00:00Z", true],
+      ["c", "2027-01-03T09:00:00Z", undefined],
+      ["pending-7", "2027-03-01T09:00:00Z", false],
+    ]);
+  });
+
+  test("adds being saved count toward the limit", () => {
+    const saved = Array.from({ length: REMINDERS_MAX - 1 }, (_, i) => r(`r${i}`, "2027-01-01T09:00:00Z"));
+    expect(withPendingReminders(saved, [{ kind: "add", key: "pending-1", fields: fields("2027-01-01T09:00:00Z"), saving: true }])).toHaveLength(REMINDERS_MAX);
   });
 });

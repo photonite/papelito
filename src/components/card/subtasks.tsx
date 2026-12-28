@@ -17,6 +17,8 @@ import { Rich } from "@/components/ui/rich";
 import { seedOf, type Seed } from "@/components/ui/seed";
 import { Icon } from "@/components/ui/icon";
 import { useTrackedAction } from "@/components/saving/use-tracked-action";
+import { usePendingDetails } from "@/components/saving/pending-details";
+import { SyncGlitter } from "./pending-notes";
 import { smallCount, cardPanel, cardSection } from "@/components/ui/class-names";
 
 /** How many of a todo's direct subtasks are done. Nothing for a todo without any. */
@@ -59,11 +61,14 @@ function Line({ todo, userId, lookup, parent, viewingBoard, canDelete }: { todo:
   const struck = (done && !reopening.has(todo.id)) || crossing.has(todo.id);
   const [assigning, setAssigning] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const action = useTrackedAction(`todo:${todo.id}:subtask`);
-  const pending = action.pending("delete");
+  const action = useTrackedAction("subtask");
+  const key = `delete:${todo.id}`;
+  const pending = action.pending(key);
+  // The line is hidden while its delete saves, so if it comes back the failure is read from the save.
+  const error = action.error ?? action.failure(key);
   function remove() {
     action.run({
-      key: "delete",
+      key,
       label: t("deleteTitle", { title: todo.title }),
       path: `/api/form-saves/subtasks/${todo.id}/delete`,
       rejected: c("tryAgain"),
@@ -132,9 +137,10 @@ function Line({ todo, userId, lookup, parent, viewingBoard, canDelete }: { todo:
           <span className="min-w-0">{todo.subtasks.total ? t("deleteWithSubs") : t("deleteIt")}</span>
           <button type="button" className={smallIconButton} disabled={pending} aria-label={c("confirm")} data-tooltip={t("yesDelete")} onClick={remove}><Icon e="✅" /></button>
           <button type="button" className={smallIconButton} disabled={pending} aria-label={c("cancel")} data-tooltip={c("cancel")} onClick={() => setDeleting(false)}><Icon e="✖️" /></button>
-          {action.error && <span role="alert" className="text-danger">{action.error}</span>}
+          {error && <span role="alert" className="text-danger">{error}</span>}
         </div>
       )}
+      {!deleting && error && <p role="alert" className="mb-2 ms-11 text-sm text-danger">{error}</p>}
       {assigning && (
         <div className={`note-drop mb-2 ms-11 ${cardPanel} p-2`}>
           <PeopleList todo={todo} userId={userId} lookup={lookup} assignOnly />
@@ -147,9 +153,15 @@ function Line({ todo, userId, lookup, parent, viewingBoard, canDelete }: { todo:
 /** A todo's direct subtasks, one line each. New ones are written in the comment box. */
 export function Subtasks({ subtasks, userId, lookup, parent, viewingBoard, deletableIds }: { subtasks: Todo[]; userId: string; lookup: Lookup; parent: Seed["parent"]; viewingBoard: string | null; deletableIds: string[] }) {
   const t = useTranslations("subtasks");
+  const operationsText = useTranslations("formOperations");
   const titleId = useId();
-  if (!subtasks.length) return null;
-  const todos = subtasks.filter((s) => hasStatus(s.kind));
+  // Written in the comment box and still saving, or being deleted: shown as they will be.
+  // shortcut: a new line is not matched to its server copy, so a reload started before it landed can show both for a moment; match by title if that shows up.
+  const adding = usePendingDetails(`todo:${parent?.id}:composer`).filter((d) => d.snapshot.mode === "todo" || d.snapshot.mode === "note");
+  const deleting = new Set(usePendingDetails("subtask:delete").map((d) => d.scope.split(":").at(-1)));
+  const shown = subtasks.filter((s) => !deleting.has(s.id));
+  if (!shown.length && !adding.length) return null;
+  const todos = shown.filter((s) => hasStatus(s.kind));
   return (
     <section data-testid="subtasks" aria-labelledby={titleId} className={`${cardSection} px-2 pb-1 pt-2`}>
       <h3 className="flex items-center justify-between gap-2 px-1 pb-1 text-sm font-medium">
@@ -158,7 +170,14 @@ export function Subtasks({ subtasks, userId, lookup, parent, viewingBoard, delet
         <Count subtasks={{ total: todos.length, done: todos.filter((s) => s.status === "done").length }} />
       </h3>
       <ul className="flex flex-col">
-        {subtasks.map((sub) => <Line key={sub.id} todo={sub} userId={userId} lookup={lookup} parent={parent} viewingBoard={viewingBoard} canDelete={deletableIds.includes(sub.id)} />)}
+        {shown.map((sub) => <Line key={sub.id} todo={sub} userId={userId} lookup={lookup} parent={parent} viewingBoard={viewingBoard} canDelete={deletableIds.includes(sub.id)} />)}
+        {adding.map((d) => (
+          <li key={`p${d.id}`} data-testid="subtask" data-pending className="relative flex min-h-11 items-center">
+            <span aria-hidden className="flex size-11 shrink-0 items-center justify-center text-xl leading-none">{d.snapshot.mode === "todo" ? <Checkbox size={24} disabled tabIndex={-1} /> : "•"}</span>
+            <span dir="auto" className="min-w-0 flex-1 px-1 font-hand text-lg leading-6 break-words"><Rich text={String(d.snapshot.text)} /></span>
+            {d.status === "pending" && <><SyncGlitter /><span className="sr-only">{operationsText("pending")}</span></>}
+          </li>
+        ))}
       </ul>
     </section>
   );

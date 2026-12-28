@@ -147,3 +147,22 @@ export function describeReminder(r: ReminderFields, t: Translate, repeatT: Trans
     }
   }
 }
+
+/** A reminder save the panel shows before the server's list has caught up. */
+export type PendingReminder =
+  | { kind: "add"; key: string; fields: ReminderFields; saving: boolean }
+  | { kind: "change"; id: string; fields: ReminderFields; saving: boolean }
+  | { kind: "remove"; id: string };
+
+/** The viewer's reminders as they will be: changes in place, removals gone, new ones last. Each says whether it is still saving. */
+export function withPendingReminders<R extends ReminderFields & { id: string }>(saved: R[], pending: PendingReminder[]): (ReminderFields & { id: string; saving?: boolean })[] {
+  const removed = new Set(pending.flatMap((p) => (p.kind === "remove" ? [p.id] : [])));
+  const changed = new Map(pending.flatMap((p) => (p.kind === "change" ? [[p.id, p] as const] : [])));
+  return [
+    ...saved.filter((r) => !removed.has(r.id)).map((r) => {
+      const change = changed.get(r.id);
+      return change ? { ...r, ...change.fields, id: r.id, saving: change.saving } : r;
+    }),
+    ...pending.flatMap((p) => (p.kind === "add" ? [{ ...p.fields, id: p.key, saving: p.saving }] : [])),
+  ];
+}

@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useCallback } from "react";
 import type { SaveOutcome, StartOptions } from "@/lib/form-operations/operation-owner";
 import { useTrackedRouter } from "./fetch-activity";
+import { refreshSoon } from "./live-refresh";
 import { useOperationOwner } from "./operation-provider";
 
 /**
@@ -18,7 +19,7 @@ export function useBackgroundSave() {
     const operation = owner.start(options);
     void operation.settled.then((result) => {
       if (result.status === "succeeded") {
-        if (refresh && !owner.getSnapshot().some((o) => o.scope === options.scope && o.status === "pending")) quiet.refresh();
+        if (refresh && !owner.getSnapshot().some((o) => o.scope === options.scope && o.status === "pending")) refreshSoon(quiet);
       } else if (result.status === "failed" || result.status === "unknown") {
         router.refresh();
       }

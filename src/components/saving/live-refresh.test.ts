@@ -33,7 +33,7 @@ vi.mock("react", () => ({ useEffect: (effect: () => void | (() => void)) => mock
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: mocks.refresh }) }));
 vi.mock("@/lib/supabase/client", () => ({ createClient: () => mocks.client }));
 
-import { LiveRefresh } from "./live-refresh";
+import { LiveRefresh, nextRefresh, refreshedThrough, refreshSoon, resetRefreshes, setRefreshRunner } from "./live-refresh";
 
 describe("live refresh subscriptions", () => {
   beforeEach(() => {
@@ -80,5 +80,65 @@ describe("live refresh subscriptions", () => {
     if (typeof cleanup === "function") cleanup();
     await vi.dynamicImportSettled();
     expect(mocks.channels.size).toBe(0);
+  });
+});
+
+describe("shared reloads", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    resetRefreshes();
+  });
+  afterEach(() => {
+    resetRefreshes();
+    vi.useRealTimers();
+  });
+
+  test("asks close together make one reload", () => {
+    const router = { refresh: vi.fn() };
+    refreshSoon(router);
+    vi.advanceTimersByTime(100);
+    refreshSoon(router);
+    vi.advanceTimersByTime(100);
+    refreshSoon(router);
+    expect(router.refresh).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(150);
+    expect(router.refresh).toHaveBeenCalledOnce();
+  });
+
+  test("a steady stream of asks still reloads by the maximum wait", () => {
+    const router = { refresh: vi.fn() };
+    for (let t = 0; t < 1000; t += 100) {
+      refreshSoon(router);
+      vi.advanceTimersByTime(100);
+    }
+    expect(router.refresh).toHaveBeenCalledOnce();
+  });
+
+  test("an ask during a reload makes exactly one more, and the count moves only when a reload finishes", () => {
+    const router = { refresh: vi.fn() };
+    const finishes: (() => void)[] = [];
+    setRefreshRunner((done) => { router.refresh(); finishes.push(done); });
+
+    refreshSoon(router);
+    vi.advanceTimersByTime(150);
+    expect(router.refresh).toHaveBeenCalledTimes(1);
+    // Something lands while the first reload runs: only a reload that starts after it shows it.
+    const needed = nextRefresh();
+    expect(needed).toBe(2);
+    refreshSoon(router);
+    refreshSoon(router);
+    vi.advanceTimersByTime(1000);
+    expect(router.refresh).toHaveBeenCalledTimes(1);
+    expect(refreshedThrough()).toBe(0);
+
+    finishes[0]();
+    expect(refreshedThrough()).toBe(1);
+    vi.advanceTimersByTime(150);
+    expect(router.refresh).toHaveBeenCalledTimes(2);
+    expect(refreshedThrough()).toBeLessThan(needed);
+    finishes[1]();
+    expect(refreshedThrough()).toBe(needed);
+    vi.advanceTimersByTime(1000);
+    expect(router.refresh).toHaveBeenCalledTimes(2);
   });
 });

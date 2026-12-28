@@ -13,6 +13,7 @@ import { useUnsaved } from "@/components/saving/unsaved";
 import { RESET_TODO } from "./close-todo";
 import { useAttachmentSave } from "./use-attachment-save";
 import { useTrackedAction } from "@/components/saving/use-tracked-action";
+import { usePendingDetails } from "@/components/saving/pending-details";
 import { fieldError } from "@/components/ui/form-field-styles";
 
 // Google's own mark, so it is not redrawn like the app's icons.
@@ -34,11 +35,14 @@ function Item({ attachment, removable }: { attachment: Todo["attachments"][numbe
   const locale = useLocale();
   const c = useTranslations("common");
   const [asking, setAsking] = useState(false);
-  const action = useTrackedAction(`attachment:${attachment.id}`);
-  const pending = action.pending("delete");
+  const action = useTrackedAction("attachment");
+  const key = `delete:${attachment.id}`;
+  const pending = action.pending(key);
+  // Hidden while its delete saves; if it comes back, the failure is read from the save.
+  const error = action.error ?? action.failure(key);
   function remove() {
     action.run({
-      key: "delete",
+      key,
       label: t("removeTitle", { name: attachment.name }),
       path: `/api/form-saves/attachments/${attachment.id}/delete`,
       rejected: t("tryAgain"),
@@ -59,7 +63,7 @@ function Item({ attachment, removable }: { attachment: Todo["attachments"][numbe
       ) : (
         removable && <button type="button" className={smallIconButton} aria-label={t("removeTitle", { name: attachment.name })} data-tooltip={t("remove")} onClick={() => setAsking(true)}><Icon e="🗑️" /></button>
       )}
-      {action.error && <span role="alert" className="text-xs text-danger">{action.error}</span>}
+      {error && <span role="alert" className="text-xs text-danger">{error}</span>}
     </li>
   );
 }
@@ -67,10 +71,13 @@ function Item({ attachment, removable }: { attachment: Todo["attachments"][numbe
 /** The files and pages a todo holds. */
 export function Attachments({ todo, userId }: { todo: Todo; userId: string }) {
   const t = useTranslations("attach");
-  if (!todo.attachments.length) return null;
+  // Removed at once: one being deleted is left out while it saves.
+  const removing = new Set(usePendingDetails("attachment:delete").map((d) => d.scope.split(":").at(-1)));
+  const shown = todo.attachments.filter((a) => !removing.has(a.id));
+  if (!shown.length) return null;
   return (
     <ul data-testid="attachments" aria-label={t("list")} className="flex flex-col gap-1.5">
-      {todo.attachments.map((a) => <Item key={a.id} attachment={a} removable={todo.manages || a.addedBy === userId} />)}
+      {shown.map((a) => <Item key={a.id} attachment={a} removable={todo.manages || a.addedBy === userId} />)}
     </ul>
   );
 }

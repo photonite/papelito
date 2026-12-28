@@ -14,7 +14,7 @@ import { EmojiPicker } from "./emoji-picker";
 import { AttachBox } from "./attachments";
 import { useUnsaved } from "@/components/saving/unsaved";
 import { activityMessage, activityName, changedText, type ActivityInvitee, type ActivityRow } from "@/lib/todos/activity";
-import { isBlank, timeline, tokenize, type CommentRow, type TimelineItem } from "@/lib/todos/timeline";
+import { isBlank, timeline, tokenize, unconfirmedPosts, withPendingChanges, type CommentRow, type TimelineItem } from "@/lib/todos/timeline";
 import type { Profiles } from "@/lib/todos/view";
 import { Avatar } from "@/components/ui/avatar";
 import { iconButton, smallIconButton } from "@/components/ui/buttons";
@@ -27,6 +27,8 @@ import { RESET_TODO } from "./close-todo";
 import { useTodoComposerSave } from "./use-todo-composer-save";
 import { useTrackedAction } from "@/components/saving/use-tracked-action";
 import { useOperations } from "@/components/saving/operation-provider";
+import { usePendingDetails, type PendingDetail } from "@/components/saving/pending-details";
+import { SyncGlitter } from "./pending-notes";
 
 const FIRST = 5;
 const PAGE = 10;
@@ -130,7 +132,7 @@ export function Event({ row, userId, avatar, subjectAvatar, invitee }: { row: Ac
   );
 }
 
-function Comment({ comment, userId, owner, avatar, editing, onEditing }: { comment: CommentRow & { body: string }; userId: string; owner: boolean; avatar: string | null; editing: boolean; onEditing: (editing: boolean) => void }) {
+function Comment({ comment, userId, owner, avatar, editing, saving, onEditing }: { comment: CommentRow & { body: string }; userId: string; owner: boolean; avatar: string | null; editing: boolean; saving: boolean; onEditing: (editing: boolean) => void }) {
   const t = useTranslations("timeline");
   const c = useTranslations("common");
   const tag = intlTag(useLocale());
@@ -146,18 +148,22 @@ function Comment({ comment, userId, owner, avatar, editing, onEditing }: { comme
   const mention = useMentionText();
   useUnsaved(() => editing && !editPending && mention.store(draft) !== comment.body);
 
+  // The new text shows at once; if it is refused, editing opens again with what was written.
   const save = () => {
     const body = mention.store(draft);
-    if (!pending && !isBlank(body)) action.run({
+    if (pending || isBlank(body)) return;
+    const started = action.run({
       key: `edit:${comment.id}`,
       label: t("editComment"),
       path: `/api/form-saves/comments/${comment.id}/edit`,
       fields: { body },
       snapshot: { kind: "comment-edit", comment: String(comment.id), body },
       rejected: c("tryAgain"),
-      onSuccess: () => onEditing(false),
+      onFailure: () => onEditing(true),
     });
+    if (started) onEditing(false);
   };
+  const error = action.error ?? action.failure(`delete:${comment.id}`);
 
   return (
     // Like a chat: what you said is on the right, what others said is on the left.
@@ -196,10 +202,11 @@ function Comment({ comment, userId, owner, avatar, editing, onEditing }: { comme
         ) : (
           // What can be done to a comment sits beside it, on the side away from its author, so it's at hand on a phone.
           <div className={`flex items-center gap-1 ${mine ? "flex-row-reverse rtl:flex-row" : ""}`}>
-            <div className={`slip w-fit min-w-0 max-w-full px-3 py-2 text-base leading-6 ${mine ? "slip-mine" : ""}`}>
+            <div data-saving={saving || undefined} className={`slip relative w-fit min-w-0 max-w-full px-3 py-2 text-base leading-6 ${mine ? "slip-mine" : ""}`}>
               <Body text={comment.body} />
+              {saving && <SavingMark />}
             </div>
-            {mode === "view" && (mine || owner) && (
+            {mode === "view" && !saving && (mine || owner) && (
               // With a mouse they wait until you reach for the comment. A touch screen has no hover, so there they stay.
               <span data-testid="comment-actions" className="flex shrink-0 -space-x-2 motion-safe:transition-opacity pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:group-focus-within:opacity-100">
                 {mine && (
@@ -239,17 +246,49 @@ function Comment({ comment, userId, owner, avatar, editing, onEditing }: { comme
             </span>
           )}
         </div>
-        {action.error && <p role="alert" className="mt-1 text-xs text-danger">{action.error}</p>}
+        {error && <p role="alert" className="mt-1 text-xs text-danger">{error}</p>}
       </div>
     </li>
   );
 }
 
-function Composer({ todoId, hidden, onPosted }: { todoId: string; hidden: boolean; onPosted: () => void }) {
+/** The syncing glitter, and the word for it for screen readers. */
+function SavingMark() {
+  const operationsText = useTranslations("formOperations");
+  return <><SyncGlitter /><span className="sr-only">{operationsText("pending")}</span></>;
+}
+
+/** A comment just written here, drawn from what was sent until the server's copy is on screen. */
+function PendingComment({ text, avatar, name, saving }: { text: string; avatar: string | null; name: string; saving: boolean }) {
+  const t = useTranslations("timeline");
+  return (
+    <li data-testid="comment" data-mine data-pending className="flex flex-row-reverse gap-2 ps-6 rtl:flex-row rtl:ps-0 rtl:pe-6">
+      <Avatar name={name} url={avatar} />
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-row-reverse items-center gap-1 rtl:flex-row">
+          <div data-saving={saving || undefined} className="slip slip-mine relative w-fit min-w-0 max-w-full px-3 py-2 text-base leading-6">
+            <Body text={text} />
+            {saving && <SavingMark />}
+          </div>
+        </div>
+        <p className="flex min-h-6 flex-row-reverse items-center text-[11px] leading-4 rtl:flex-row">
+          <span className="font-medium">{t("you")}</span>
+        </p>
+      </div>
+    </li>
+  );
+}
+
+/** The id a save on one comment is about: the last part of its scope. */
+const commentOf = (detail: PendingDetail) => Number(detail.scope.split(":").at(-1));
+
+function Composer({ todoId, hidden, latestComment, onPosted }: { todoId: string; hidden: boolean; latestComment: number; onPosted: () => void }) {
   const t = useTranslations("timeline");
   const operationsText = useTranslations("formOperations");
   const operations = useOperations();
   const [text, setText] = useState("");
+  // What is in the field now, read when a save fails: words typed since are never replaced.
+  const written = useRef("");
   // What the composer writes: a comment, or a card inside this one, a todo or a note.
   const [adding, setAdding] = useState<Kind | null>(null);
   const subtask = adding !== null;
@@ -262,36 +301,50 @@ function Composer({ todoId, hidden, onPosted }: { todoId: string; hidden: boolea
     window.addEventListener(RESET_TODO, deactivate);
     return () => { deactivate(); window.removeEventListener(RESET_TODO, deactivate); };
   }, []);
+  // Mentions are for comments: a sub-card's title is plain text.
+  const mention = useMentionText();
   const composer = useTodoComposerSave({
     todoId,
     captureActive: () => {
       const current = lifetime.current;
       return () => lifetime.current === current;
     },
-    onSaved: (mode) => { setText(""); if (mode === "comment") onPosted(); },
+    onFailed: (draft) => {
+      if (!isBlank(written.current)) return;
+      const back = draft.mode === "comment" ? mention.edit(draft.text) : draft.text;
+      written.current = back;
+      setText(back);
+      setAdding(draft.mode === "comment" ? null : draft.mode);
+      input.current?.focus();
+    },
   });
-  const pending = composer.pending;
   const attachmentPending = operations.some((operation) => operation.scope === `todo:${todoId}:attachment`
     && (operation.status === "pending" || operation.status === "unknown"));
-  useUnsaved(() => !pending && !isBlank(text));
-  // Mentions are for comments: a sub-card's title is plain text.
-  const mention = useMentionText();
-  const send = () => { if (!pending && !isBlank(text)) composer.send(adding ? text : mention.store(text), adding ?? "comment"); };
+  useUnsaved(() => !isBlank(text));
+  // The card shows what was sent at once, so the field is cleared for the next one.
+  const send = () => {
+    if (isBlank(text)) return;
+    composer.send(adding ? text : mention.store(text), adding ?? "comment", latestComment);
+    written.current = "";
+    setText("");
+    if (!adding) onPosted();
+  };
 
   const change = (value: string) => {
+    written.current = value;
     setText(value);
     composer.clearError();
   };
 
   const toggles = (
     <>
-        <button type="button" disabled={pending || attachmentPending} className={`${iconButton} ${adding === "todo" ? "before:bg-foreground/10" : "opacity-80"}`} aria-label={t("subtask")} aria-pressed={adding === "todo"} data-tooltip={adding === "todo" ? t("writeInstead") : t("addSubtaskTip")} onClick={() => { setAdding(adding === "todo" ? null : "todo"); setAttaching(false); composer.clearError(); input.current?.focus(); }}>
+        <button type="button" disabled={attachmentPending} className={`${iconButton} ${adding === "todo" ? "before:bg-foreground/10" : "opacity-80"}`} aria-label={t("subtask")} aria-pressed={adding === "todo"} data-tooltip={adding === "todo" ? t("writeInstead") : t("addSubtaskTip")} onClick={() => { setAdding(adding === "todo" ? null : "todo"); setAttaching(false); composer.clearError(); input.current?.focus(); }}>
           <Icon e="☑️" />
         </button>
-        <button type="button" disabled={pending || attachmentPending} className={`${iconButton} -ms-4 ${adding === "note" ? "before:bg-foreground/10" : "opacity-80"}`} aria-label={t("subnote")} aria-pressed={adding === "note"} data-tooltip={adding === "note" ? t("writeInstead") : t("addSubnoteTip")} data-testid="add-subnote" onClick={() => { setAdding(adding === "note" ? null : "note"); setAttaching(false); composer.clearError(); input.current?.focus(); }}>
+        <button type="button" disabled={attachmentPending} className={`${iconButton} -ms-4 ${adding === "note" ? "before:bg-foreground/10" : "opacity-80"}`} aria-label={t("subnote")} aria-pressed={adding === "note"} data-tooltip={adding === "note" ? t("writeInstead") : t("addSubnoteTip")} data-testid="add-subnote" onClick={() => { setAdding(adding === "note" ? null : "note"); setAttaching(false); composer.clearError(); input.current?.focus(); }}>
           <Icon e="📝" className="text-[15px]" />
         </button>
-        <button type="button" disabled={pending || attachmentPending} className={`${iconButton} -ms-4 ${attaching ? "before:bg-foreground/10" : "opacity-80"}`} aria-label={t("attach")} aria-expanded={attaching} data-tooltip={t("attachTip")} onClick={() => { setAttaching(!attaching); setAdding(null); composer.clearError(); }}>
+        <button type="button" disabled={attachmentPending} className={`${iconButton} -ms-4 ${attaching ? "before:bg-foreground/10" : "opacity-80"}`} aria-label={t("attach")} aria-expanded={attaching} data-tooltip={t("attachTip")} onClick={() => { setAttaching(!attaching); setAdding(null); composer.clearError(); }}>
           <Icon e="📎" className="text-[15px]" />
         </button>
     </>
@@ -315,7 +368,6 @@ function Composer({ todoId, hidden, onPosted }: { todoId: string; hidden: boolea
           placeholder={adding === "note" ? t("nameNotePlaceholder") : subtask ? t("namePlaceholder") : t("writePlaceholder")}
           className={`${field} max-sm:order-first`}
           value={text}
-          readOnly={pending}
           onChange={(e) => change(e.target.value)}
           onKeyDown={(e) => {
             // A title is one line, so Enter adds it.
@@ -325,14 +377,14 @@ function Composer({ todoId, hidden, onPosted }: { todoId: string; hidden: boolea
             }
           }}
         />
-        <fieldset disabled={pending} className="contents"><EmojiPicker input={input} onChange={change} /></fieldset>
-        <button type="button" className={`${iconButton} -ms-4`} aria-label={adding === "note" ? t("addSubnote") : subtask ? t("addSubtask") : t("send")} data-tooltip={adding === "note" ? t("addSubnote") : subtask ? t("addSubtask") : t("send")} disabled={pending || isBlank(text)} onClick={send}>
+        <EmojiPicker input={input} onChange={change} />
+        <button type="button" className={`${iconButton} -ms-4`} aria-label={adding === "note" ? t("addSubnote") : subtask ? t("addSubtask") : t("send")} data-tooltip={adding === "note" ? t("addSubnote") : subtask ? t("addSubtask") : t("send")} disabled={isBlank(text)} onClick={send}>
           {sendIcon}
         </button>
       </div>
       )}
       {!attaching && !subtask && <MentionPicker input={input} picks={mention.picks} onChange={change} />}
-      {pending && <p role="status" className="mt-1 text-xs">{operationsText(composer.uncertain ? "unknown" : "pending")}</p>}
+      {composer.uncertain && <p role="status" className="mt-1 text-xs">{operationsText("unknown")}</p>}
       {composer.error && <p role="alert" className="mt-1 text-xs text-danger">{composer.error}</p>}
     </div>
   );
@@ -385,7 +437,17 @@ export function Timeline({
   const list = useRef<HTMLOListElement>(null);
   // The conversation first; the rest of the history is one tab away.
   const [only, setOnly] = useState(true);
-  const all = timeline(activity, comments);
+  // What is being saved shows at once: new comments below, edits in place, deletes gone.
+  const composing = usePendingDetails(`todo:${todoId}:composer`);
+  const changing = usePendingDetails("comment:edit");
+  const deleting = usePendingDetails("comment:delete");
+  const posts = unconfirmedPosts(
+    composing.filter((d) => d.snapshot.mode === "comment").map((d) => ({ id: d.id, text: String(d.snapshot.text), after: Number(d.snapshot.after ?? 0), saving: d.status === "pending" })),
+    comments, userId,
+  );
+  const edits = new Map(changing.map((d) => [commentOf(d), String(d.snapshot.body)]));
+  const savingEdits = new Set(changing.filter((d) => d.status === "pending").map(commentOf));
+  const all = timeline(activity, withPendingChanges(comments, edits, new Set(deleting.map(commentOf))));
   const said = all.filter((i) => i.type === "comment");
   // Worth offering only when there is both talk and other activity to hide.
   const mixed = said.length > 0 && said.length < all.length;
@@ -394,18 +456,19 @@ export function Timeline({
   const latestComment = comments.reduce((max, c) => Math.max(max, c.id), 0);
   useMarkRead(todoId, latestComment);
 
-  const scrollWhenItLands = useRef<number | null>(null);
+  // A comment just sent is brought into view.
+  const scrollToPost = useRef(false);
   useEffect(() => {
-    if (scrollWhenItLands.current === null || latestComment <= scrollWhenItLands.current) return;
-    scrollWhenItLands.current = null;
+    if (!scrollToPost.current || posts.length === 0) return;
+    scrollToPost.current = false;
     list.current?.lastElementChild?.scrollIntoView({ block: "nearest" });
-  }, [latestComment]);
+  }, [posts.length]);
 
   const entry = (item: TimelineItem) =>
     item.type === "event" ? (
       <Event key={item.key} row={item.event} userId={userId} avatar={(item.event.actor_id && avatars.get(item.event.actor_id)?.avatar) || null} subjectAvatar={(item.event.subject_id && avatars.get(item.event.subject_id)?.avatar) || null} invitee={["invited", "withdrew", "declined"].includes(item.event.kind) ? invitees.find((person) => person.invite_id === item.event.invite_id) : undefined} />
     ) : (
-      <Comment key={item.key} comment={item.comment} userId={userId} owner={owner} avatar={(item.comment.author_id && avatars.get(item.comment.author_id)?.avatar) || null} editing={editing === item.comment.id} onEditing={(on) => setEditing(on ? item.comment.id : null)} />
+      <Comment key={item.key} comment={item.comment} userId={userId} owner={owner} avatar={(item.comment.author_id && avatars.get(item.comment.author_id)?.avatar) || null} editing={editing === item.comment.id} saving={savingEdits.has(item.comment.id)} onEditing={(on) => setEditing(on ? item.comment.id : null)} />
     );
 
   return (
@@ -442,14 +505,17 @@ export function Timeline({
           )}
         </div>
       )}
-      {items.length === 0 ? (
+      {items.length === 0 && posts.length === 0 ? (
         <p className="note-muted">{t("none")}</p>
       ) : (
         <ol ref={list} className="flex flex-col gap-3">
           {items.slice(-shown).map(entry)}
+          {posts.map((post) => (
+            <PendingComment key={`p${post.id}`} text={post.text} saving={post.saving} name={avatars.get(userId)?.name ?? ""} avatar={avatars.get(userId)?.avatar ?? null} />
+          ))}
         </ol>
       )}
-      <Composer todoId={todoId} hidden={items.slice(-shown).some((i) => i.type === "comment" && i.comment.id === editing)} onPosted={() => (scrollWhenItLands.current = latestComment)} />
+      <Composer todoId={todoId} hidden={items.slice(-shown).some((i) => i.type === "comment" && i.comment.id === editing)} latestComment={latestComment} onPosted={() => (scrollToPost.current = true)} />
     </section>
   );
 }

@@ -59,7 +59,8 @@ test("a person sets reminders on a shared card, is reminded, and nobody else see
     await expect(panel.getByRole("button", { name: "Save reminder: At a moment" })).toHaveCount(0);
     await expect(panel.getByTestId("reminder")).toHaveCount(2);
     await expect(panel.getByTestId("reminder").filter({ hasNotText: "each time" })).toContainText("09:00");
-    expect(ok(await admin.from("reminders").select("mode").eq("card_id", id).order("created_at"))).toEqual([{ mode: "each_time" }, { mode: "once" }]);
+    // Shown at once, saved a moment later.
+    await expect.poll(async () => ok(await admin.from("reminders").select("mode").eq("card_id", id).order("created_at"))).toEqual([{ mode: "each_time" }, { mode: "once" }]);
 
     // On her board the card shows a bell; on Sam's it does not, and his card screen has none of hers.
     await lena.page.goto("/b/unsorted");

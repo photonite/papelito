@@ -39,6 +39,7 @@ test("a card is sent as text: to the share sheet where there is one, copied wher
     // With a share sheet: the text goes to it, the menu closes, and nothing is said.
     await sam.page.addInitScript(withShareSheet);
     await sam.page.goto(`/t/${list}`);
+    await sam.page.waitForLoadState("networkidle");
     const detail = sam.page.getByTestId("detail");
     // The toolbar holds the style control and the more-actions menu, which holds the rest.
     for (const moved of ["board-button", "send-button", "export-card-button", "kind-button", "delete-card"]) await expect(detail.getByTestId(moved)).toBeHidden();
@@ -75,6 +76,8 @@ test("a card is sent as text: to the share sheet where there is one, copied wher
     const desk = await other.newPage();
     await desk.addInitScript(withoutShareSheet);
     await desk.goto(`/t/${list}`);
+    // The instant placeholder gives way to the card once the page has loaded.
+    await desk.waitForLoadState("networkidle");
     await desk.getByTestId("detail").getByTestId("card-more").click();
     await desk.getByTestId("card-more-menu").getByTestId("send-button").click();
     await desk.locator(`#send-${list}`).getByTestId("send-text").click();
@@ -88,14 +91,17 @@ test("a card is sent as text: to the share sheet where there is one, copied wher
     const lena = await person("Lena");
     ok(await admin.from("todo_members").insert({ todo_id: list, user_id: lena.id }));
     await lena.page.goto(`/t/${list}`);
+    await lena.page.waitForLoadState("networkidle");
     await lena.page.getByTestId("detail").getByTestId("card-more").click();
-    const hers = lena.page.getByTestId("card-more-menu");
+    // The menu on screen: a card screen visited before can still be in the document, hidden.
+    const hers = lena.page.getByTestId("card-more-menu").filter({ visible: true });
     for (const row of ["send-button", "export-card-button", "leave-card"]) await expect(hers.getByTestId(row)).toBeVisible();
     for (const row of ["kind-button", "delete-card"]) await expect(hers.getByTestId(row)).toHaveCount(0);
 
     // While a change of kind or a delete is being confirmed, the menu, and Send with it, is not offered.
     const chore = await made(`Chore ${run}`);
     await sam.page.goto(`/t/${chore}`);
+    await sam.page.waitForLoadState("networkidle");
     await detail.getByTestId("card-more").click();
     await more.getByTestId("kind-button").click();
     await expect(detail.getByTestId("card-more")).toHaveCount(0);

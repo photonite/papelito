@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { ActivityRow } from "./activity";
-import { timeline, tokenize, type CommentRow } from "./timeline";
+import { timeline, tokenize, unconfirmedPosts, withPendingChanges, type CommentRow } from "./timeline";
 
 const event = (id: number, at: string) => ({ id, created_at: at }) as ActivityRow;
 const comment = (id: number, at: string, over: Partial<CommentRow> = {}): CommentRow =>
@@ -53,5 +53,23 @@ describe("tokenize", () => {
     "https://docs.google.com/forms/d/abc",
   ])("%s is an ordinary link", (address) => {
     expect(tokenize(address)).toEqual([link(address)]);
+  });
+});
+
+describe("comments being saved", () => {
+  const c = (id: number, body: string, author = "lena"): CommentRow =>
+    ({ id, author_id: author, author_name: author, body, created_at: "2026-12-16T10:00:00Z", edited_at: null, deleted_at: null });
+
+  test("a post stays drawn until a newer comment of its author with its text is there, one comment per post", () => {
+    const posts = [{ id: 1, text: "hi", after: 3 }, { id: 2, text: "hi", after: 3 }, { id: 3, text: "later", after: 3 }];
+    expect(unconfirmedPosts(posts, [c(2, "hi"), c(3, "x")], "lena")).toEqual(posts);
+    expect(unconfirmedPosts(posts, [c(2, "hi"), c(4, "hi")], "lena").map((p) => p.id)).toEqual([2, 3]);
+    expect(unconfirmedPosts(posts, [c(4, "hi"), c(5, "hi"), c(6, "later")], "lena")).toEqual([]);
+    expect(unconfirmedPosts(posts, [c(4, "hi", "sam")], "lena")).toEqual(posts);
+  });
+
+  test("edits being saved show their text, and deletes being saved are left out", () => {
+    const rows = withPendingChanges([c(1, "old"), c(2, "gone"), c(3, "same")], new Map([[1, "new"]]), new Set([2]));
+    expect(rows.map((r) => [r.id, r.body])).toEqual([[1, "new"], [3, "same"]]);
   });
 });

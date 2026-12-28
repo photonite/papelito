@@ -357,8 +357,10 @@ for (const item of [
       await input.fill(item.text);
       await screen.getByRole("button", { name: item.submit, exact: true }).click();
       await expect.poll(() => requests).toBe(1);
-      await expect(input).toHaveAttribute("readonly");
-      await expect(screen.getByRole("button", { name: item.submit, exact: true })).toBeDisabled();
+      // Shown on the card at once, and the field is free for the next one.
+      await expect(input).toHaveValue("");
+      await expect(input).toBeEditable();
+      await expect(screen.getByText(item.text)).toBeVisible();
       await page.mouse.click(5, 5);
       await expect(page).toHaveURL("/");
       release();

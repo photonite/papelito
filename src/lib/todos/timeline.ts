@@ -31,6 +31,28 @@ export function timeline(events: ActivityRow[], comments: CommentRow[]): Timelin
   return items.sort((a, b) => a.at - b.at || a.rank - b.rank || a.id - b.id).map((x) => x.item);
 }
 
+/** A comment written here and not yet among the server's comments: its save's id, its text, and the newest comment there was when it was sent. */
+export type PendingPost = { id: number; text: string; after: number };
+
+/**
+ * The posts still to draw below the conversation. A post is left out once the server's comments hold one by its author, newer
+ * than any there was when it was sent, with the same text: each such comment answers for one post, oldest first.
+ */
+export function unconfirmedPosts<P extends PendingPost>(posts: P[], comments: CommentRow[], userId: string): P[] {
+  const answered = new Set<number>();
+  return posts.filter((post) => {
+    const match = comments.find((c) => !answered.has(c.id) && c.author_id === userId && c.id > post.after && c.body === post.text);
+    if (!match) return true;
+    answered.add(match.id);
+    return false;
+  });
+}
+
+/** The server's comments with what is being saved on them: edited ones show their new text, deleted ones are gone. */
+export function withPendingChanges(comments: CommentRow[], edits: Map<number, string>, deletes: Set<number>): CommentRow[] {
+  return comments.filter((c) => !deletes.has(c.id)).map((c) => (edits.has(c.id) ? { ...c, body: edits.get(c.id)! } : c));
+}
+
 export type Token =
   | { type: "text"; text: string }
   | { type: "link"; text: string; href: string }
