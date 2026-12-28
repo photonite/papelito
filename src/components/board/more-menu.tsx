@@ -5,7 +5,6 @@ import { useLocale, useTranslations } from "next-intl";
 import { directionOf } from "@/i18n/locales";
 import { type Sort } from "@/lib/todos/order";
 import { iconButton } from "@/components/ui/buttons";
-import { MoreGlyph } from "@/components/ui/glyphs";
 import { Avatar } from "@/components/ui/avatar";
 import * as LineArt from "@/components/art/line";
 import { EDIT, SHARE } from "./board-name";
@@ -13,6 +12,12 @@ import { SelectHand, useBoardSelection } from "./board-selection";
 import { SortIcon } from "./sort-menu";
 
 const MENU = "more-menu";
+// The header draws in the line style, in the text's colour: the paper dots of the other more-actions menus are not used here.
+const LineDots = () => (
+  <svg aria-hidden viewBox="0 0 24 24" className="size-6" fill="currentColor">
+    <circle cx="5.5" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="18.5" cy="12" r="1.6" />
+  </svg>
+);
 const row = "flex min-h-12 w-full items-center gap-3 rounded-lg px-3 text-start hover:bg-foreground/[0.07]";
 
 /** Hides this menu, then opens another as a sheet of its own: opened from a row inside this one, it would be nested and keep this one open under it. */
@@ -38,7 +43,7 @@ export function MoreMenu({ unread, sort, boardId, editable, people }: { unread: 
   return (
     <span data-more className="contents">
       <button type="button" popoverTarget={MENU} aria-expanded={open} aria-label={unread ? t("moreUnread", { count: unread }) : t("more")} data-tooltip={t("more")} data-testid="more" className={`${iconButton} relative`}>
-        <MoreGlyph className="size-6" />
+        <LineDots />
         {unread > 0 && <span aria-hidden data-testid="more-unread" className="absolute top-2 end-2 size-2.5 rounded-full bg-red-600 ring-2 ring-background" />}
       </button>
       <div id={MENU} popover="auto" dir={directionOf(locale)} data-testid="more-menu" onToggle={(e) => setOpen(e.newState === "open")} className="note paper menu p-2 text-sm">

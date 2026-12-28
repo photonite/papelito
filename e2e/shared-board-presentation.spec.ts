@@ -146,7 +146,10 @@ test("shared boards: options, new notes, pins, and the same cards for everyone",
     for (const expected of [1, 0]) {
       await expect(async () => {
         const choice = lena.page.getByTestId("shared-board-choice").filter({ hasText: `Team ${run}` });
-        if (!await choice.isVisible()) await lena.page.getByTestId("board-button").click({ timeout: 1500 });
+        if (!await choice.isVisible()) {
+          await lena.page.getByTestId("card-more").click({ timeout: 1500 });
+          await lena.page.getByTestId("board-button").click({ timeout: 1500 });
+        }
         await choice.click({ timeout: 1500 });
       }).toPass({ timeout: 30_000 });
       await expect.poll(onBoard).toBe(expected);

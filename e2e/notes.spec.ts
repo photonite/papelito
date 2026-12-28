@@ -54,9 +54,11 @@ test("creates and changes notes, and filters notes", async ({ browser, baseURL }
     await note.getByTestId("note-link").click();
 
     const screen = page.getByTestId("todo-screen");
+    await page.getByTestId("card-more").click();
     await page.getByTestId("kind-button").click();
     await expect(screen.getByRole("checkbox", { name: /Mark.*Browser note/i })).toBeVisible();
 
+    await page.getByTestId("card-more").click();
     await page.getByTestId("kind-button").click();
     await expect(page.getByText(/It becomes a note/)).toBeVisible();
     // The change shows at once and saves behind it: leaving before the save is answered could read the board first.
@@ -97,6 +99,7 @@ test("adds mixed subcards and comments on a note", async ({ browser, baseURL }, 
     await page.getByRole("button", { name: "Add subtask" }).click();
     await expect(page.getByText("Book flights")).toBeVisible();
 
+    await page.getByTestId("card-more").click();
     await page.getByTestId("kind-button").click();
     await page.getByRole("button", { name: "Confirm" }).click();
 

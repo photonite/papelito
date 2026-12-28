@@ -335,7 +335,9 @@
     "makeNote": "Make it a note",
     "makeTodo": "Make it a todo",
     "kindWarn": "It becomes a note: its status, due date and who it is for are dropped.",
-    "yesNote": "Yes, make it a note"
+    "yesNote": "Yes, make it a note",
+    "convertToTodo": "Convert to todo",
+    "convertToNote": "Convert to note"
   },
   "completion": {
     "finishLast": "{count, plural, one {Finish its last subtask first.} other {Finish its # subtasks first.}}",
@@ -1020,6 +1022,12 @@
     "repeats": "Repeats: {rule}",
     "occurrencesDone": "Done on {dates}",
     "occurrencesSkipped": "Skipped on {dates}"
+  },
+  "send": {
+    "label": "Send card",
+    "text": "Text",
+    "copied": "Copied. Paste it wherever you like.",
+    "failed": "Couldn't send it. Try again."
   },
   "import": {
     "label": "Import",

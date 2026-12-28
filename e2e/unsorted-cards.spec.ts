@@ -94,6 +94,7 @@ test("cards with no board are in Unsorted, and leaving or deleting a shared boar
 
     // Putting a card on Focus takes it out of Unsorted.
     await sam.page.goto(`/t/${tickets}`);
+    await sam.page.getByTestId("card-more").click();
     await sam.page.getByTestId("board-button").click();
     await sam.page.getByTestId("board-choice").first().click();
     await expect(async () => {

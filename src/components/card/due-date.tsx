@@ -4,15 +4,17 @@ import { useSyncExternalStore } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { intlTag } from "@/i18n/translate";
 import { hasDeadline, type Kind } from "@/lib/todos/kinds";
-import { currentDate, formatDueDate, isOverdue, momentOn, serverToday, type Dated } from "@/lib/todos/order";
+import { formatDueDate, isOverdue, serverToday, type Dated } from "@/lib/todos/order";
 import { describeRepeat } from "@/lib/todos/repeat";
+import { fullDate, shownDate } from "@/lib/todos/shown-date";
 import type { Status } from "@/lib/todos/view";
-import { city, deviceZone, wallTime } from "@/lib/todos/zone";
+import { deviceZone } from "@/lib/todos/zone";
 import { Icon } from "@/components/ui/icon";
 
 const subscribe = () => () => {};
 
-function localToday() {
+/** Today on this device, as YYYY-MM-DD. */
+export function localToday() {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
@@ -31,21 +33,12 @@ export function DueDate({ card, compact = false, iconOnly = false }: { card: Due
   const words = compact ? "sr-only" : undefined;
   const today = useSyncExternalStore(subscribe, localToday, () => null);
   const zone = useSyncExternalStore(subscribe, browserZone, () => null);
-  const date = currentDate(card, today ?? serverToday());
+  const seen = shownDate(card, today ?? serverToday(), zone);
   const rule = card.repeat ? describeRepeat(card.repeat, repeatT, tag) : null;
   const repeats = rule && <span data-testid="repeats" className="me-0.5" data-tooltip={iconOnly ? undefined : t("repeats", { rule })}><Icon e="🔁" /><span className="sr-only">{t("repeats", { rule })}</span></span>;
-  if (!date) return rule ? <span data-testid="ended" data-tooltip={iconOnly ? t("ended") : undefined}>{repeats}{" "}<span className={iconOnly ? "sr-only" : undefined}>{t("ended")}</span></span> : null;
+  if (!seen) return rule ? <span data-testid="ended" data-tooltip={iconOnly ? t("ended") : undefined}>{repeats}{" "}<span className={iconOnly ? "sr-only" : undefined}>{t("ended")}</span></span> : null;
 
-  const at = momentOn(card, date);
-  let day = date, time = card.due_time?.slice(0, 5) ?? null, own: string | null = null;
-  if (at !== null && zone && card.time_zone && zone !== card.time_zone) {
-    const seen = wallTime(at, zone);
-    if (seen.date !== date || seen.time !== time) {
-      own = `${time} ${city(card.time_zone)}`;
-      day = seen.date;
-      time = seen.time;
-    }
-  }
+  const { date, at, day, time, own } = seen;
   const deadline = !card.kind || hasDeadline(card.kind);
   const late = !!today && deadline && isOverdue(date, today, card.status, at);
   // On a card on the board the date is short, in numbers (the year only when it is not this one), and the full date and
@@ -53,7 +46,7 @@ export function DueDate({ card, compact = false, iconOnly = false }: { card: Due
   const shown = compact && today
     ? new Intl.DateTimeFormat(tag, { day: "numeric", month: "numeric", ...(day.slice(0, 4) !== today.slice(0, 4) && { year: "2-digit" }), timeZone: "UTC" }).format(new Date(`${day}T00:00:00Z`))
     : formatDueDate(day, tag);
-  const full = `${formatDueDate(day, tag)}${time ? ` · ${time}` : ""}${own ? ` (${own})` : ""}`;
+  const full = fullDate(seen, tag);
   const text = <span className={iconOnly ? "sr-only" : undefined} data-tooltip={compact && !iconOnly ? full : undefined}>{/* Isolated, so a numeric date keeps its order inside a line of the other direction. */}<bdi>{shown}</bdi>{time && <>{compact ? " " : " · "}{time}</>}{own && <span className={compact ? "sr-only" : "opacity-70"}> ({own})</span>}</span>;
   if (late)
     return <span data-testid="overdue" className="font-medium text-danger" data-tooltip={iconOnly ? full : undefined}>{repeats}<Icon e={compact ? "⚠️" : "📅"} />{" "}<span><span className={words}>{t("overdue")}</span>{text}</span></span>;

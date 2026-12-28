@@ -9,3 +9,6 @@ export function textDirection(text: string, fallback: "ltr" | "rtl"): "ltr" | "r
   }
   return fallback;
 }
+
+/** Right-to-left text in a right-to-left isolate, so plain text around it in the other direction cannot pull it out of order. */
+export const isolate = (text: string) => (textDirection(text, "ltr") === "rtl" ? `⁧${text}⁩` : text);

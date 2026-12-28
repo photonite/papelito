@@ -5,29 +5,33 @@ import type { Board } from "@/lib/todos/boards";
 import type { Color, Paper } from "@/lib/todos/notes";
 import type { Departure } from "@/lib/form-operations/todo-departure-client";
 import { LookNote } from "./frame";
-import { BrushGlyph, CheckGlyph, LeaveGlyph, MinusGlyph, PlusGlyph } from "@/components/ui/glyphs";
+import { BrushGlyph, CheckGlyph, MinusGlyph, PlusGlyph } from "@/components/ui/glyphs";
 import { LookPanel } from "./look-panel";
 import { BoardChoice } from "@/components/board/board-choice";
 import { iconButton } from "@/components/ui/buttons";
 import { Icon } from "@/components/ui/icon";
-import { Picker } from "@/components/ui/picker";
+import { anchoredTo, Hosted, opening, Picker, type OpenedFrom } from "@/components/ui/picker";
 import type { useNoteLook } from "./use-note-look";
-import { menuHeading } from "@/components/ui/class-names";
+import { menuHeading, menuRow } from "@/components/ui/class-names";
 
 type Mode = "view" | "delete" | "leave" | "kind";
 
 /** The open card's boards: one button, and a menu that puts the card on or takes it off each of the viewer's boards. */
-export function BoardMenu({ todoId, personalBoards, sharedBoards, shownPlaceIds, shownSharedIds, owner, placeOn, changeBoardCard }: {
+export function BoardMenu({ todoId, personalBoards, sharedBoards, shownPlaceIds, shownSharedIds, owner, placeOn, changeBoardCard, from }: {
   todoId: string; personalBoards: Board[]; sharedBoards: Board[]; shownPlaceIds: string[]; shownSharedIds: string[]; owner: boolean;
   placeOn: (place: string, on: boolean) => void; changeBoardCard: (board: Board, action: "add" | "remove") => void;
+  /** Opened from a row of this menu instead of a button of its own. */
+  from?: OpenedFrom;
 }) {
   const boardT = useTranslations("boards");
   return (
     <>
-      <button type="button" popoverTarget={`board-${todoId}`} className={`${iconButton} ms-auto`} aria-label={boardT("move")} data-tooltip={boardT("move")} data-testid="board-button">
+      <button type="button" {...opening(`board-${todoId}`, from)} className={from ? menuRow : `${iconButton} ms-auto`} aria-label={boardT("move")} {...(!from && { "data-tooltip": boardT("move") })} data-testid="board-button">
         <Icon e="📌" />
+        {from && boardT("move")}
       </button>
-      <Picker id={`board-${todoId}`} data-testid="board-menu" className="style-menu note paper min-w-[15rem] p-2">
+      <Hosted from={from}>
+      <Picker id={`board-${todoId}`} style={anchoredTo(from)} data-testid="board-menu" className="style-menu note paper min-w-[15rem] p-2">
         <p className={menuHeading}>{sharedBoards.length ? boardT("personalBoards") : boardT("moveTo")}</p>
         {personalBoards.map((b) => {
           const here = shownPlaceIds.includes(b.id ?? "focus");
@@ -47,19 +51,20 @@ export function BoardMenu({ todoId, personalBoards, sharedBoards, shownPlaceIds,
                         );
         })}
       </Picker>
+      </Hosted>
     </>
   );
 }
 
 /** The open note's look: a button showing it, and the menu that changes it. Only the owner of a card on its own changes its colour and paper. */
-export function StyleMenu({ todoId, shown, styleSaving, first, recolor, chooseLook }: {
-  todoId: string; shown: ReturnType<typeof useNoteLook>["shown"]; styleSaving: boolean; first: boolean; recolor: boolean;
+export function StyleMenu({ todoId, shown, styleSaving, recolor, chooseLook }: {
+  todoId: string; shown: ReturnType<typeof useNoteLook>["shown"]; styleSaving: boolean; recolor: boolean;
   chooseLook: ReturnType<typeof useNoteLook>["chooseLook"];
 }) {
   const look = useTranslations("look");
   return (
     <>
-      <button type="button" popoverTarget={`style-${todoId}`} className={`relative flex h-11 items-center gap-0.5 rounded-xl px-2 hover:bg-foreground/[0.07] ${first ? "ms-auto" : ""}`} aria-label={look("style")} data-tooltip={look("style")}>
+      <button type="button" popoverTarget={`style-${todoId}`} className="relative ms-auto flex h-11 items-center gap-0.5 rounded-xl px-2 hover:bg-foreground/[0.07]" aria-label={look("style")} data-tooltip={look("style")}>
         <LookNote color={shown.color} paper={shown.paper} size={shown.size} frame={shown.frame} />
         <BrushGlyph className="relative -ms-3 size-7 shrink-0 translate-y-2" />
         {styleSaving && <span aria-hidden data-testid="style-saving" className="absolute end-1 top-1 size-2 rounded-full bg-foreground/60 motion-safe:animate-pulse" />}
@@ -81,14 +86,14 @@ export function StyleMenu({ todoId, shown, styleSaving, first, recolor, chooseLo
   );
 }
 
-/** Deleting or leaving the card, and the question each of those and turning a todo into a note asks first. */
-export function CardDeparture({ mode, below, departing, deletable, member, setMode, close, changeKind, departTodo }: {
-  mode: Mode; below: number; departing: boolean; deletable: boolean; member: boolean;
-  setMode: (mode: Mode) => void; close: () => void; changeKind: (kind: "note") => void; departTodo: (kind: Departure) => void;
+/** The question deleting or leaving the card, and turning a todo into a note, asks first. They are chosen from the card's more-actions menu. */
+export function CardDeparture({ mode, below, departing, close, changeKind, departTodo }: {
+  mode: Exclude<Mode, "view">; below: number; departing: boolean;
+  close: () => void; changeKind: (kind: "note") => void; departTodo: (kind: Departure) => void;
 }) {
   const t = useTranslations("todo");
   const c = useTranslations("common");
-  return mode === "delete" || mode === "leave" || mode === "kind" ? (
+  return (
     <div className="flex flex-wrap items-center justify-end gap-3">
       <span className="text-sm">{mode === "kind" ? t("kindWarn") : mode === "leave" ? t("leaveAsk") : below ? t("deleteSubs", { count: below }) : t("deletePerm")}</span>
       <button type="button" className={iconButton} disabled={mode !== "kind" && departing} aria-label={c("confirm")} data-tooltip={mode === "kind" ? t("yesNote") : mode === "delete" ? t("yesDelete") : t("yesLeave")} onClick={() => (mode === "kind" ? changeKind("note") : departTodo(mode))}>
@@ -98,9 +103,5 @@ export function CardDeparture({ mode, below, departing, deletable, member, setMo
         <Icon e="✖️" />
       </button>
     </div>
-  ) : deletable || member ? (
-    <button type="button" className={iconButton} disabled={departing} aria-label={deletable ? t("deleteTodo") : t("leaveTodo")} data-tooltip={deletable ? t("deleteTodo") : t("leaveTodo")} onClick={() => setMode(deletable ? "delete" : "leave")}>
-      {deletable ? <Icon e="🗑️" /> : <LeaveGlyph className="size-6 rtl:-scale-x-100" />}
-    </button>
-  ) : null;
+  );
 }

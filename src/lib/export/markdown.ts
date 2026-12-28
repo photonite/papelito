@@ -1,14 +1,12 @@
 import { changedText, sentence, type ActivityRow } from "@/lib/todos/activity";
 import type { Translate } from "@/i18n/translate";
-import { textDirection } from "@/lib/text-direction";
+import { isolate } from "@/lib/text-direction";
 import { describeRepeat } from "@/lib/todos/repeat";
 import type { ExportCard, ExportFile } from "./shape";
 
 /** Everything the app itself writes into a Markdown file, in the person's language. */
 export type MarkdownText = { t: Translate; activity: Translate; tag: string; viewerId: string; /** The "repeat" messages and the Intl tag of the language, for a rule in words. */ repeat?: Translate; words?: string };
 
-// Text people wrote reads the way it was written: an isolate keeps right-to-left text from being pulled around by what is beside it.
-const isolate = (text: string) => (textDirection(text, "ltr") === "rtl" ? `\u2067${text}\u2069` : text);
 const lines = (text: string) => text.split(/\r\n|\r|\n/).map(isolate);
 const day = (iso: string) => iso.slice(0, 10);
 // The title is the one text written into markup, so what would turn into markup is escaped.

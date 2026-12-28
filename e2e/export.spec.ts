@@ -31,6 +31,7 @@ test("a card and a board are exported from their controls, in both formats, and 
     // The card: from its own screen, as JSON with everything, and read back from the file the browser saved.
     await sam.page.goto(`/t/${trip}`);
     const detail = sam.page.getByTestId("detail");
+    await detail.getByTestId("card-more").click();
     await detail.getByTestId("export-card-button").click();
     const panel = sam.page.locator(`#export-${trip}`);
     await expect(panel).toBeVisible();
@@ -46,6 +47,7 @@ test("a card and a board are exported from their controls, in both formats, and 
     expect(json.text).toContain(`Bring the passports ${run}`);
 
     // The choices are the person's: with comments and sub-cards off, neither is in the file, and as Markdown there is no arrangement to choose.
+    await detail.getByTestId("card-more").click();
     await detail.getByTestId("export-card-button").click();
     await panel.getByTestId("export-detail-comments").setChecked(false);
     await panel.getByTestId("export-detail-subcards").setChecked(false);
@@ -53,6 +55,7 @@ test("a card and a board are exported from their controls, in both formats, and 
     expect(bare.cards[0].cards).toEqual([]);
     expect(JSON.stringify(bare)).not.toContain("comments");
 
+    await detail.getByTestId("card-more").click();
     await detail.getByTestId("export-card-button").click();
     await panel.getByTestId("export-format-markdown").click();
     await expect(panel.getByTestId("export-detail-arrangement")).toHaveCount(0);

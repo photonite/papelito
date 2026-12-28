@@ -40,6 +40,7 @@ test("putting the last card of Unsorted on a board leaves it open over Unsorted,
     await page.goto("/b/unsorted");
     await page.getByTestId("todo").filter({ hasText: `Last ${run}` }).locator('a[href^="/t/"]').first().click();
     await expect(page.getByTestId("detail")).toBeVisible();
+    await page.getByTestId("card-more").click();
     await page.getByTestId("board-button").click();
     await page.getByTestId("board-choice").first().click();
     await expect(async () => {
