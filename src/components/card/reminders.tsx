@@ -9,6 +9,7 @@ import { Icon } from "@/components/ui/icon";
 import { SheetCloseButton } from "@/components/ui/sheet";
 import { intlTag } from "@/i18n/translate";
 import { postTrackedSave } from "@/lib/form-operations/client-request";
+import { offerPromo } from "@/lib/promos";
 import { describeReminder, formatMoment, nextMoment, OFFSET_DAYS_MAX, OFFSET_MINUTES_MAX, REMINDERS_MAX, type ReminderFields } from "@/lib/todos/reminders";
 import { addDays } from "@/lib/todos/repeat";
 import type { Reminder, Todo } from "@/lib/todos/view";
@@ -117,7 +118,7 @@ export function RemindersPanel({ todo, onClose }: { todo: Todo; onClose: () => v
       if (res?.ok) {
         setEditing(null);
         startRefresh(() => router.refresh());
-        return;
+        return true;
       }
       const key = res && res.status === 400 ? ((await res.json().catch(() => ({}))) as { error?: string }).error : undefined;
       setError(errorsT(key ?? "reminder", { max: REMINDERS_MAX }));
@@ -131,7 +132,7 @@ export function RemindersPanel({ todo, onClose }: { todo: Todo; onClose: () => v
     const form = new FormData();
     form.set("reminder", JSON.stringify({ ...BLANK, ...fields }));
     if (editing) form.set("id", editing.id);
-    return post(`/api/form-saves/todos/${todo.id}/reminders`, form);
+    return post(`/api/form-saves/todos/${todo.id}/reminders`, form).then((ok) => { if (ok) offerPromo("reminder"); });
   }
   function remove(r: Reminder) {
     const form = new FormData();

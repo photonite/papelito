@@ -1,5 +1,7 @@
 "use client";
 
+import { postTrackedSave } from "@/lib/form-operations/client-request";
+
 /**
  * Push on this device, in the browser: whether it can work here, and turning it on and off. A device is its
  * subscription's endpoint, kept on the server by /api/form-saves/account/push.
@@ -40,6 +42,29 @@ export async function subscribe(): Promise<PushSubscription | "denied"> {
   if ((await Notification.requestPermission()) !== "granted") return "denied";
   const reg = await registration();
   return (await reg.pushManager.getSubscription()) ?? reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(key) });
+}
+
+/** Posts a form save as the signed-in person. False when signed out or when it did not save. */
+export async function saveSigned(path: string, locale: string, form: FormData) {
+  const { createClient } = await import("@/lib/supabase/client");
+  const access = (await createClient().auth.getSession()).data.session?.access_token;
+  if (!access) return false;
+  try {
+    return (await postTrackedSave(path, access, locale, form)).ok;
+  } catch {
+    return false;
+  }
+}
+
+/** Turns push on for this device: asks the browser (call it from a tap), then saves the device. */
+export async function turnOnPush(locale: string): Promise<PushSubscription | "blocked" | "failed"> {
+  try {
+    const sub = await subscribe();
+    if (sub === "denied") return "blocked";
+    return (await saveSigned("/api/form-saves/account/push", locale, deviceForm(sub))) ? sub : "failed";
+  } catch {
+    return "failed";
+  }
 }
 
 /** The form a subscription is saved with. */

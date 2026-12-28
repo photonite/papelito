@@ -88,7 +88,7 @@ test.describe("signed in", () => {
     }
   }
 
-  test("on a phone the hint shows once, and offers Install where the browser can", async ({ browser, baseURL }, testInfo) => {
+  test("on a phone the hint offers Install, and once used it is gone for good", async ({ browser, baseURL }, testInfo) => {
     testInfo.setTimeout(90_000);
     const { defaultBrowserType: _, ...phone } = devices["Pixel 7"];
     await withLocalUser(browser, baseURL, phone, async (page) => {
@@ -98,12 +98,56 @@ test.describe("signed in", () => {
       await page.getByTestId("install-hint-install").click();
       expect(await prompted(page)).toBe(1);
       await expect(hint).toHaveCount(0);
-      expect(await page.evaluate(() => localStorage.getItem("install-hint"))).not.toBeNull();
+      expect(await page.evaluate(() => JSON.parse(localStorage.getItem("promos")!).install.retired)).toBe(true);
 
       await page.reload();
       await expect(page.getByRole("button", { name: "Account" }).first()).toBeVisible({ timeout: 30_000 });
       await page.waitForTimeout(3_500);
       await expect(hint).toHaveCount(0);
+    });
+  });
+
+  test("on a phone a closed hint is snoozed, comes back after the snooze, and blocks any other promo on that page", async ({ browser, baseURL }, testInfo) => {
+    testInfo.setTimeout(90_000);
+    const { defaultBrowserType: _, ...phone } = devices["Pixel 7"];
+    await withLocalUser(browser, baseURL, phone, async (page) => {
+      // Headless Chromium always says "denied": tell the page push hasn't been asked yet, so only one-per-load holds it back.
+      await page.context().addInitScript(() => Object.defineProperty(Notification, "permission", { get: () => "default" }));
+      await page.reload();
+      const hint = page.getByTestId("install-hint");
+      await expect(hint).toBeVisible({ timeout: 10_000 });
+      // A moment for the push promo while the install one is up: one promo per page load.
+      await page.evaluate(() => dispatchEvent(new CustomEvent("promo", { detail: "reminder" })));
+      await hint.getByRole("button", { name: "Dismiss" }).click();
+      await expect(hint).toHaveCount(0);
+      await page.waitForTimeout(1_000);
+      await expect(page.getByTestId("push-promo")).toHaveCount(0);
+      expect(await page.evaluate(() => JSON.parse(localStorage.getItem("promos")!).push)).toBeUndefined();
+
+      await page.reload();
+      await expect(page.getByRole("button", { name: "Account" }).first()).toBeVisible({ timeout: 30_000 });
+      await page.waitForTimeout(3_500);
+      await expect(hint).toHaveCount(0);
+
+      // Fifteen days on, as the device remembers it.
+      await page.evaluate(() => {
+        const promos = JSON.parse(localStorage.getItem("promos")!);
+        promos.install.until = Date.now() - 1;
+        localStorage.setItem("promos", JSON.stringify(promos));
+      });
+      await page.reload();
+      await expect(hint).toBeVisible({ timeout: 10_000 });
+    });
+  });
+
+  test("a phone that saw the old hint counts it as one dismissal", async ({ browser, baseURL }, testInfo) => {
+    testInfo.setTimeout(90_000);
+    const { defaultBrowserType: _, ...phone } = devices["Pixel 7"];
+    await withLocalUser(browser, baseURL, phone, async (page) => {
+      await page.evaluate(() => { localStorage.clear(); localStorage.setItem("install-hint", "1"); });
+      await page.reload();
+      await expect(page.getByTestId("install-hint")).toBeVisible({ timeout: 10_000 });
+      expect(await page.evaluate(() => [localStorage.getItem("install-hint"), JSON.parse(localStorage.getItem("promos")!).install.dismissals])).toEqual([null, 1]);
     });
   });
 

@@ -19,6 +19,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { EmailCombobox } from "./email-combobox";
 import { Icon } from "@/components/ui/icon";
 import { useTrackedAction } from "@/components/saving/use-tracked-action";
+import { offerPromo } from "@/lib/promos";
 
 // Small controls in a tight space: the plain font, and all the same height as the text fields.
 
@@ -140,7 +141,7 @@ export function PeoplePanel({
             if (!value || typeof value !== "object") return;
             const next = value as InviteState;
             setState(next);
-            if (!next.error) { setChips([]); setDraft(""); }
+            if (!next.error) { setChips([]); setDraft(""); offerPromo("invite"); }
           },
         });
       }}>
