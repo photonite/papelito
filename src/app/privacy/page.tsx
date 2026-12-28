@@ -10,7 +10,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("metaTitle") };
 }
 
-const CONTACT = "todomax.app@gmail.com";
+const CONTACT = "hola@mipapelito.com";
 
 const SECTIONS = [6, 9, 3, 5, 1, 3];
 
@@ -25,7 +25,10 @@ export default async function PrivacyPage() {
       >
         {APP_NAME}
       </Link>
-      <article dir={dir} className="flex flex-col gap-6 rounded-2xl bg-surface p-6 text-sm leading-6 sm:p-8">
+      <article
+        dir={dir}
+        className="flex flex-col gap-6 rounded-2xl bg-surface p-6 text-sm leading-6 sm:p-8"
+      >
         <h1 className="font-hand text-3xl">{t("title")}</h1>
         {SECTIONS.map((count, i) => (
           <section key={i}>
