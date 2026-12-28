@@ -1166,7 +1166,9 @@
     "desktop": "Computer",
     "desktop1": "Open {app} in Chrome or Edge.",
     "desktop2": "Choose the install icon at the end of the address bar, or Install {app} in the browser menu.",
-    "hintIos": "Put {app} on your home screen to get notifications on this phone. <link>How</link>"
+    "hintIos": "Put {app} on your home screen to get notifications on this phone. <link>How</link>",
+    "hintIosReminder": "Put {app} on your home screen to get this reminder as a notification. <link>How</link>",
+    "hintIosInvite": "Put {app} on your home screen to hear when people reply. <link>How</link>"
   },
   "notificationSettings": {
     "title": "Notifications",
@@ -1197,7 +1199,10 @@
     "noDevice": "Pushes need a device with push turned on.",
     "back": "Back to notifications",
     "reminders": "Reminders",
-    "remindersHint": "The reminders you set on cards"
+    "remindersHint": "The reminders you set on cards",
+    "promoReminder": "Get this reminder as a push on this device?",
+    "promoInvite": "Get a push on this device when people reply?",
+    "promoFailed": "Couldn't turn on push. You can try again in notification settings."
   },
   "unsubscribe": {
     "metaTitle": "Unsubscribe",

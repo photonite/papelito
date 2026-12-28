@@ -17,6 +17,7 @@ import { useBoardInvitation } from "./use-board-invitation";
 import { useBoardLink } from "./use-board-link";
 import { useBoardSharingChoice } from "./use-board-sharing-choice";
 import { useBoardSharingAction } from "./use-board-sharing-action";
+import { offerPromo } from "@/lib/promos";
 import { useOperationOwner, useOperations } from "@/components/saving/operation-provider";
 import { CardChoicePicker, choiceReady, startingChoice, type ChoiceValue } from "@/components/board/card-choice";
 import { boardForCards, type MadeBoard } from "@/lib/form-operations/card-choice-client";
@@ -145,7 +146,7 @@ export function BoardSharingPanel({ boardId, active, onDirtyChange, shared, owne
   const invitation = useBoardInvitation({
     boardId, scope: `board-sharing:${boardId}:invite`, active,
     onShared: () => { setPublished(true); setConfirmShare(undefined); },
-    onSaved: () => { if (active()) { setEmail(""); onDirtyChange(false); } },
+    onSaved: () => { offerPromo("invite"); if (active()) { setEmail(""); onDirtyChange(false); } },
     onFailure: () => onDirtyChange(true),
   });
   const boardLink = useBoardLink({

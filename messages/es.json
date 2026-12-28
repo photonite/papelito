@@ -1166,7 +1166,9 @@
     "desktop": "Computadora",
     "desktop1": "Abrí {app} en Chrome o Edge.",
     "desktop2": "Elegí el ícono de instalar al final de la barra de direcciones, o Instalar {app} en el menú del navegador.",
-    "hintIos": "Poné {app} en tu pantalla de inicio para recibir notificaciones en este teléfono. <link>Cómo</link>"
+    "hintIos": "Poné {app} en tu pantalla de inicio para recibir notificaciones en este teléfono. <link>Cómo</link>",
+    "hintIosReminder": "Poné {app} en tu pantalla de inicio para que este recordatorio te llegue como notificación. <link>Cómo</link>",
+    "hintIosInvite": "Poné {app} en tu pantalla de inicio para enterarte cuando te respondan. <link>Cómo</link>"
   },
   "notificationSettings": {
     "title": "Notificaciones",
@@ -1197,7 +1199,10 @@
     "noDevice": "Para recibir push, activalo en algún dispositivo.",
     "back": "Volver a las notificaciones",
     "reminders": "Recordatorios",
-    "remindersHint": "Los recordatorios que ponés en tus papelitos"
+    "remindersHint": "Los recordatorios que ponés en tus papelitos",
+    "promoReminder": "¿Querés que este recordatorio te llegue como push en este dispositivo?",
+    "promoInvite": "¿Querés un push en este dispositivo cuando te respondan?",
+    "promoFailed": "No se pudo activar el push. Podés volver a intentarlo en la configuración de notificaciones."
   },
   "unsubscribe": {
     "metaTitle": "Dejar de recibir emails",

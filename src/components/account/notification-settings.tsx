@@ -7,26 +7,10 @@ import { secondary } from "@/components/ui/buttons";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Icon } from "@/components/ui/icon";
 import { BackGlyph } from "@/components/ui/glyphs";
-import { postTrackedSave } from "@/lib/form-operations/client-request";
-import { currentSubscription, deviceForm, pushSupport, subscribe, type PushSupport } from "@/lib/push-client";
+import { currentSubscription, deviceForm, pushSupport, saveSigned as save, turnOnPush, type PushSupport } from "@/lib/push-client";
 
 export type Channels = { category: Category; push: boolean; email: boolean }[];
 type Category = "for_you" | "comments" | "progress" | "people" | "invitations" | "reminders";
-
-async function token() {
-  const { createClient } = await import("@/lib/supabase/client");
-  return (await createClient().auth.getSession()).data.session?.access_token ?? null;
-}
-
-async function save(path: string, locale: string, form: FormData) {
-  const access = await token();
-  if (!access) return false;
-  try {
-    return (await postTrackedSave(path, access, locale, form)).ok;
-  } catch {
-    return false;
-  }
-}
 
 const noChange = () => () => {};
 
@@ -55,16 +39,11 @@ export function PushToggle({ devices, onChange }: { devices: string[]; onChange:
 
   async function turnOn() {
     setState("busy");
-    try {
-      const sub = await subscribe();
-      if (sub === "denied") return setState("blocked");
-      if (!(await save("/api/form-saves/account/push", locale, deviceForm(sub)))) return setState("failed");
-      setMine(sub);
-      onChange([...devices.filter((d) => d !== sub.endpoint), sub.endpoint]);
-      setState("idle");
-    } catch {
-      setState("failed");
-    }
+    const sub = await turnOnPush(locale);
+    if (typeof sub === "string") return setState(sub);
+    setMine(sub);
+    onChange([...devices.filter((d) => d !== sub.endpoint), sub.endpoint]);
+    setState("idle");
   }
   async function turnOff() {
     if (!mine) return;
