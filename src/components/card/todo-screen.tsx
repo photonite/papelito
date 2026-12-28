@@ -37,17 +37,16 @@ import { ReminderBell, RemindersPanel } from "./reminders";
 import { whenOf } from "@/lib/todos/when";
 import { usePendingNotes } from "./pending-notes";
 import { Fit } from "@/components/board/fit-title";
-import { KindSwitch } from "./kind-switch";
 import { intlTag } from "@/i18n/translate";
 import { Icon } from "@/components/ui/icon";
-import { ExportButton } from "@/components/transfer/export-panel";
+import { CardMoreMenu } from "./card-more-menu";
 import { useOperationOwner } from "@/components/saving/operation-provider";
 import { useOptimisticCard } from "./use-optimistic-card";
 import { useNoteLook } from "./use-note-look";
 import { useFieldEditing } from "./use-field-editing";
 import { useCardActions } from "./use-card-actions";
-import { BoardMenu, CardDeparture, StyleMenu } from "./card-tools";
-import { toolDivider, cardPanel, cardSection } from "@/components/ui/class-names";
+import { CardDeparture, StyleMenu } from "./card-tools";
+import { cardPanel, cardSection } from "@/components/ui/class-names";
 
 // Narrower than it is tall, so all ten choices and the delete button share a line on a phone.
 
@@ -404,25 +403,18 @@ function OpenTodo({
           <div className="flex flex-wrap items-center justify-end gap-1">
             {mode === "view" && (
               <>
-                {movable && (
-                  <BoardMenu todoId={todo.id} personalBoards={personalBoards} sharedBoards={sharedBoards} shownPlaceIds={shownPlaceIds} shownSharedIds={shownSharedIds} owner={owner} placeOn={placeOn} changeBoardCard={changeBoardCard} />
-                )}
-                {manages && !todo.occurrenceDate && (
-                  <div className={movable ? "" : "ms-auto"}>
-                    <KindSwitch value={hasStatus(todo.kind) ? "todo" : "note"} testIds={(_, current) => (current ? "kind-current" : "kind-button")}
-                      onChange={(k) => (k === "note" ? setMode("kind") : changeKind("todo"))} />
-                  </div>
-                )}
-                {manages && <span aria-hidden className={toolDivider} />}
-                <StyleMenu todoId={todo.id} shown={shown} styleSaving={styleSaving} first={!(movable || manages)} recolor={owner && !parent} chooseLook={chooseLook} />
-                {/* Exporting is not editing the card: it is kept apart from the tools that do. */}
-                <span aria-hidden className={toolDivider} />
-                <ExportButton scope="card" id={todo.id} board={viewingBoard} panel={`export-${todo.id}`} />
+                <StyleMenu todoId={todo.id} shown={shown} styleSaving={styleSaving} recolor={owner && !parent} chooseLook={chooseLook} />
+                <CardMoreMenu card={todo} subItems={subtasks} viewingBoard={viewingBoard}
+                  boards={movable ? { personalBoards, sharedBoards, shownPlaceIds, shownSharedIds, owner, placeOn, changeBoardCard } : null}
+                  kind={manages && !todo.occurrenceDate ? { change: (k) => (k === "note" ? setMode("kind") : changeKind("todo")) } : null}
+                  departure={{ deletable: deletableIds.includes(todo.id), member, disabled: departing, choose: setMode }} />
               </>
             )}
-            <div className={mode === "view" ? "" : "ms-auto"}>
-            <CardDeparture mode={mode} below={below} departing={departing} deletable={deletableIds.includes(todo.id)} member={member} setMode={setMode} close={close} changeKind={changeKind} departTodo={departTodo} />
-            </div>
+            {mode !== "view" && (
+              <div className="ms-auto">
+                <CardDeparture mode={mode} below={below} departing={departing} close={close} changeKind={changeKind} departTodo={departTodo} />
+              </div>
+            )}
           </div>
 
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}

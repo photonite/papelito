@@ -563,11 +563,15 @@ localTest("outside clicks dismiss existing-note style and board pickers", async 
   const screen = page.getByTestId("todo-screen");
   const kind = screen.getByTestId("kind-button");
 
+  // The boards open in place of the more-actions menu, and opening that menu again closes them.
+  await screen.getByTestId("card-more").click();
   await screen.getByTestId("board-button").click();
-  await kind.click({ force: true });
-  await expect(screen.getByTestId("board-menu")).toBeHidden();
-  await expect(kind).toBeVisible();
-
+  await expect(page.getByTestId("board-menu")).toBeVisible();
+  await expect(kind).toBeHidden();
+  // The tap that closes a picker goes no further, so the menu opens on the next one.
+  await screen.getByTestId("card-more").click({ force: true });
+  await expect(page.getByTestId("board-menu")).toBeHidden();
+  await screen.getByTestId("card-more").click();
   await expect(kind).toBeVisible();
 });
 

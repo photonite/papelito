@@ -63,7 +63,7 @@ export function ExportChoices({ scope, options, onChange, busy, problem, onExpor
  * The control that exports a card or a board: an icon that opens a small panel to choose the format and what goes in. `id` is null for
  * the default board. The last choices are kept on this device and come back the next time.
  */
-export function ExportButton({ scope, id, panel, board = null, className = "", row = false, from }: { scope: "card" | "board" | "all"; id: string | null; panel: string; board?: string | null; className?: string; /** A full-width line of a menu, in one colour, with its name. */ row?: boolean; from?: OpenedFrom }) {
+export function ExportButton({ scope, id, panel, board = null, className = "", row = false, mono = row, from }: { scope: "card" | "board" | "all"; id: string | null; panel: string; board?: string | null; className?: string; /** A full-width line of a menu, with its name. */ row?: boolean; /** The icon in one colour, for a menu where nothing else has any. */ mono?: boolean; from?: OpenedFrom }) {
   const t = useTranslations("export");
   const [options, setOptions] = useState<ExportOptions>(() => readChoices(undefined));
   const [busy, setBusy] = useState(false);
@@ -82,7 +82,7 @@ export function ExportButton({ scope, id, panel, board = null, className = "", r
   return (
     <>
       <button type="button" {...opening(panel, from)} className={row ? menuRow : `${iconButton} ${className}`} aria-label={t(scope)} {...(!row && { "data-tooltip": t(scope) })} data-testid={`export-${scope}-button`}>
-        <ExportGlyph mono={row} />
+        <ExportGlyph mono={mono} />
         {row && t(scope)}
       </button>
       <Hosted from={from}>

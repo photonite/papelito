@@ -12,6 +12,7 @@ export { ShieldOffGlyph } from "@/components/glyph/shield-off";
 export { UserMinusGlyph } from "@/components/glyph/user-minus";
 export { UserPlusGlyph } from "@/components/glyph/user-plus";
 export { SendGlyph } from "@/components/glyph/send";
+export { ForwardGlyph } from "@/components/glyph/forward";
 export { MailGlyph } from "@/components/glyph/mail";
 export { LinkGlyph } from "@/components/glyph/link";
 export { LinkOffGlyph } from "@/components/glyph/link-off";

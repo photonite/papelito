@@ -190,7 +190,7 @@ export function BoardEditor({ board, look, members, ownCards = 0, choices = [], 
         {/* Exporting is not editing the board: it is kept apart from the tools that do. Anyone who can open the board can export it. */}
         {canEdit && !board.unsorted && <span aria-hidden className="mx-1 h-5 w-px bg-current/25" />}
         {/* Moving cards in and out is not editing the board, and not often done: it waits in a menu. */}
-        <button type="button" popoverTarget={`more-board-${board.id ?? "default"}`} style={{ anchorName: `--more-board-${board.id ?? "default"}` } as React.CSSProperties} className={iconButton} aria-label={t("moreActions")} data-tooltip={t("moreActions")} data-testid="board-more"><MoreGlyph /></button>
+        <button type="button" popoverTarget={`more-board-${board.id ?? "default"}`} style={{ anchorName: `--more-board-${board.id ?? "default"}` } as React.CSSProperties} className={iconButton} aria-label={t("moreActions")} data-tooltip={t("moreActions")} data-testid="board-more"><MoreGlyph className="size-8" /></button>
         <Picker id={`more-board-${board.id ?? "default"}`} className="style-menu near-button note paper min-w-[16rem] p-2" data-testid="board-more-menu">
           <BoardExport board={board.id} unsorted={board.unsorted} panel={`export-board-${board.id ?? "default"}`} row from={opened} />
           <ImportButton panel={`import-board-${board.id ?? "default"}`} row from={opened} into={board.unsorted ? "unsorted" : board.id === null ? "focus" : { board: board.id, shared: !!board.isShared }} onDone={onClose} />
