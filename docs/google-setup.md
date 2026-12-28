@@ -4,7 +4,7 @@ Papelito uses Google for sign-in, and optionally for attaching Drive files and s
 
 ## Sign-in
 
-Google is the only sign-in method. Email sign-in is disabled.
+People sign in with Google or by email; see [Sign-in emails](notifications.md#sign-in-emails) for the email part.
 
 1. In the [Google Cloud Console](https://console.cloud.google.com/auth/clients), create an OAuth client of type **Web application** (you will be asked to configure the consent screen first; add your Google accounts as test users).
 2. Add these values to the client:
@@ -21,7 +21,7 @@ Redirects back to the app (`http://localhost:<port>/auth/callback`) are allow-li
 
 If Google reports `redirect_uri_mismatch`, add the exact `redirect_uri` from the error's request details to the Google client's authorized redirect URIs. This is the Supabase callback, not the app's `/auth/callback`; also check that Supabase is using that client's credentials.
 
-For a hosted Supabase project, enable Google and disable Email under Authentication > Providers, use that project's callback URL as the redirect URI in Google, and add your app's `/auth/callback` URL to the allowed redirect URLs.
+For a hosted Supabase project, enable Google under Authentication > Providers, use that project's callback URL as the redirect URI in Google, and add your app's `/auth/callback` URL to the allowed redirect URLs.
 
 ## Attaching from Drive
 

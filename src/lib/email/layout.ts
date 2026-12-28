@@ -43,6 +43,8 @@ export type EmailContent = {
   };
   /** Several things in one email: each a line, its note when it has one, and its links. */
   entries?: { headline: string; note?: NonNullable<EmailContent["note"]>; links: Action[] }[];
+  /** A one-time code, shown big on a default-color note in place of a todo. */
+  code?: string;
   /** Paragraphs between the note and the buttons. */
   body?: string[];
   steps?: string[];
@@ -94,6 +96,7 @@ export function renderLayout(c: EmailContent) {
 ${c.picture ? `<img src="cid:${c.picture}@${APP_SLUG}" width="224" height="128" alt="" style="display:block;margin:12px auto 0;border:0;">` : ""}
 <div style="margin:${c.picture ? "8px" : "18px"} 0 18px;font-size:22px;line-height:30px;font-weight:600;word-wrap:break-word;overflow-wrap:anywhere;">${e(c.headline)}</div>
 ${c.note ? noteHtml(c.note, side) : ""}
+${c.code ? `<div dir="ltr" style="background:${notes.yellow};border-radius:4px;padding:20px;text-align:center;color:${ink};box-shadow:0 2px 6px rgba(47,42,59,.18);font-size:34px;line-height:40px;font-weight:700;letter-spacing:8px;font-family:ui-monospace,Menlo,Consolas,monospace;">${e(c.code)}</div>` : ""}
 ${(c.entries ?? [])
     .map((en) => `<div style="margin-top:22px;text-align:${side};"><div style="font-size:16px;line-height:23px;font-weight:600;margin-bottom:8px;word-wrap:break-word;overflow-wrap:anywhere;">${e(en.headline)}</div>${en.note ? noteHtml(en.note, side) : ""}${en.links.length ? `<div style="margin-top:8px;font-size:14px;line-height:22px;">${en.links.map((a) => `<a href="${e(a.url)}" style="color:${ink};text-decoration:underline;">${e(a.label)}</a>`).join(" &nbsp;&middot;&nbsp; ")}</div>` : ""}</div>`)
     .join("")}
@@ -118,6 +121,7 @@ ${c.secondary ? `<div style="margin-top:14px;"><a href="${e(c.secondary.url)}" s
   const text = [
     c.headline,
     ...(c.note ? [noteText(c.note)] : []),
+    ...(c.code ? [c.code] : []),
     ...(c.entries ?? []).map((en) =>
       [en.headline, ...(en.note ? [noteText(en.note)] : []), ...en.links.map((a) => `${a.label}: ${a.url}`)].join("\n"),
     ),

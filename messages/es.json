@@ -566,7 +566,12 @@
     "openApp": "Abrir {app}",
     "unsubscribe": "No recibir más emails como este",
     "reminderFooter": "Recibís esto porque pusiste este recordatorio en {app}.",
-    "remindersSubject": "{count} recordatorios en {app}"
+    "remindersSubject": "{count} recordatorios en {app}",
+    "signInSubject": "Tu código para entrar a {app}: {code}",
+    "signInHeading": "Tu código para entrar",
+    "signInBody": "Escribí este código en {app}, o usá el botón. Los dos sirven una sola vez, durante 1 hora.",
+    "signInButton": "Entrar a {app}",
+    "signInIgnore": "Si no pediste entrar, ignorá este mail: nadie puede entrar sin él."
   },
   "boardInvite": {
     "loadFail": "No se pudo cargar la invitación al tablero.",
@@ -717,9 +722,22 @@
     "demoCTitle": "Los snacks",
     "demoCText": "Lena se encarga.",
     "extraFree": "Gratis",
-    "privacyNote": "Iniciás sesión con Google. Si querés, {app} también puede buscar en tus contactos de Google mientras escribís una invitación, y solo cuando se lo pidas.",
+    "privacyNote": "Iniciás sesión con Google o con un código que te mandamos por mail. Si querés, {app} también puede buscar en tus contactos de Google mientras escribís una invitación, y solo cuando se lo pidas.",
     "continue": "Continuar con Google",
-    "googleFailed": "No se pudo conectar con el inicio de sesión de Google. Intentalo de nuevo."
+    "googleFailed": "No se pudo conectar con el inicio de sesión de Google. Intentalo de nuevo.",
+    "or": "o",
+    "emailLabel": "Tu mail",
+    "emailSubmit": "Mandame un código por mail",
+    "codeSent": "Te mandamos un código a <b>{email}</b>. Escribilo acá, o usá el botón del mail.",
+    "codeLabel": "Código de 6 dígitos",
+    "codeSubmit": "Entrar",
+    "codeAgain": "Mandar otro código",
+    "codeResent": "Te mandamos otro código.",
+    "otherEmail": "Usar otro mail",
+    "emailInvalid": "Eso no parece una dirección de mail.",
+    "emailSendFailed": "No pudimos mandar el mail. Probá de nuevo en un minuto.",
+    "codeWrong": "El código no es correcto o ya venció. Revisalo, o pedí otro.",
+    "linkFailed": "Ese link para entrar ya venció o ya se usó. Pedí otro acá abajo."
   },
   "respond": {
     "rejectAsk": "¿Rechazar este papelito? No podrás aceptarlo desde este link.",
@@ -750,7 +768,7 @@
   },
   "privacy": {
     "s1": "Qué guarda {app}",
-    "s1i1": "De tu cuenta de Google al iniciar sesión: tu nombre, tu mail y la dirección de tu foto de perfil.",
+    "s1i1": "De tu cuenta de Google, si iniciás sesión con Google: tu nombre, tu mail y la dirección de tu foto de perfil. Si iniciás sesión por mail: la dirección que escribís y el nombre que das.",
     "s1i2": "Lo que escribís: títulos, descripciones, comentarios y fechas límite de las tareas, y el color y el papel de cada papelito.",
     "s1i3": "Lo que ocurre en una tarea: su estado, quién participa, a quién está asignada, sus subtareas, lo que fijaste y tus notificaciones.",
     "s1i4": "Lo que adjuntás a una tarea: el nombre y la dirección web. {app} no copia, abre ni guarda el archivo en sí.",
@@ -771,7 +789,7 @@
     "s3i2": "Las notificaciones conservan el título de la tarea y el nombre de quien actuó, tal como eran en ese momento, aunque la tarea se renombre o elimine después.",
     "s3i3": "Las direcciones que invitaste se recuerdan para sugerírtelas la próxima vez, incluso después de eliminar la tarea. Podés quitar cualquiera de ellas de las sugerencias.",
     "s4": "Google",
-    "s4i1": "El inicio de sesión se gestiona con Google.",
+    "s4i1": "El inicio de sesión con Google se gestiona con Google. El inicio de sesión por mail no pasa por Google: Papelito manda el mail para entrar, a través de su proveedor de mail, y el código sirve una sola vez, durante 1 hora.",
     "s4i2": "Las fotos de perfil las carga tu navegador directamente desde Google, lo que significa que Google recibe la información habitual de una petición web, como tu dirección IP.",
     "s4i3": "Buscar en tus contactos de Google es opcional y primero te pide permiso. Tu navegador le pregunta a Google directamente. Tus contactos y el token de acceso no se envían ni se guardan en {app}; solo la dirección que elegís invitar.",
     "s4i4": "Adjuntar un archivo de Google Drive es opcional y primero te pide permiso. El selector de archivos de Google se ejecuta en tu navegador y solo da a {app} acceso a los archivos que elegís. Solo se guardan sus nombres y links; el token de acceso no se envía ni se guarda en {app}.",
@@ -1265,5 +1283,14 @@
     "atItsTimeEach": "A su hora, cada vez",
     "momentLabel": "Cuándo recordarte",
     "pickMoment": "Elegí un día y una hora"
+  },
+  "welcome": {
+    "title": "¿Cómo te llamamos?",
+    "label": "Tu nombre",
+    "hint": "Lo van a ver las personas de tus tableros y papelitos.",
+    "submit": "Seguir",
+    "nameRequired": "Escribí tu nombre.",
+    "nameTooLong": "Un nombre puede tener como máximo 60 caracteres.",
+    "nameFailed": "No se pudo guardar tu nombre. Intentalo de nuevo."
   }
 }

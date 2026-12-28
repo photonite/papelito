@@ -7,11 +7,11 @@ Tells someone who has not signed in what Papelito is and what it does with their
 ## Requirements
 
 ### Requirement: Landing content
-The sign-in page SHALL say what Papelito is for: personal boards of sticky notes and todos that can be shared with other people, including the optional use of Google contacts, alongside the sign-in button. Below the sign-in button it SHALL link to the install page, except inside the installed app.
+The sign-in page SHALL say what Papelito is for: personal boards of sticky notes and todos that can be shared with other people, including the optional use of Google contacts, alongside the sign-in options. Below the sign-in options it SHALL link to the install page, except inside the installed app.
 
 #### Scenario: First visit
 - **WHEN** a signed-out visitor opens the app
-- **THEN** they see a description of what it does and the Continue with Google button, without signing in
+- **THEN** they see a description of what it does, the Continue with Google button and a way to sign in by email, without signing in
 
 #### Scenario: Install link
 - **WHEN** a signed-out visitor follows the install link on the sign-in page

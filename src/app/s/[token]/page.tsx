@@ -5,7 +5,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { directionOf } from "@/i18n/locales";
 import { intlTag } from "@/i18n/translate";
 import { InviteSkeleton } from "@/components/card/skeleton";
-import { GoogleButton } from "@/app/login/google-button";
+import { SignInOptions } from "@/app/login/sign-in-options";
 import { switchAccount } from "@/app/actions";
 import { createClient } from "@/lib/supabase/server";
 import { formatDueDate } from "@/lib/todos/order";
@@ -62,7 +62,7 @@ async function Share({ params, searchParams }: Props) {
       return (
         <>
           <p>{t("signedOut")}</p>
-          <GoogleButton returnTo={path} />
+          <SignInOptions returnTo={path} />
         </>
       );
     case "invite_wrong_account":
@@ -97,7 +97,7 @@ async function Share({ params, searchParams }: Props) {
           {auth.user ? (
             <Respond token={token} kind="todo" userId={auth.user.id} declining={declining} />
           ) : (
-            <GoogleButton returnTo={path} />
+            <SignInOptions returnTo={path} />
           )}
         </>
       );

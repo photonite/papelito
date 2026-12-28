@@ -29,6 +29,18 @@ When you share a todo with a specific person, Papelito can email them the invita
 
 The email contains your name and the link, nothing about the todo. Each user can send 20 in any 24 hours, counting failed attempts. Without `SMTP_URL`, `MAIL_FROM` and `APP_URL` the app gives you the link to send yourself.
 
+## Sign-in emails
+
+Signing in by email sends one email with a button and a 6-digit code. Papelito writes and sends it, in the visitor's language: Supabase calls `POST /api/auth/send-email` (its Send Email hook) with the code, and the app sends it through `SMTP_URL`. Locally this is set up in `supabase/config.jsonc` and needs `SEND_EMAIL_HOOK_SECRET` in `.env.local` and the app on port 3000; the emails land in the test inbox. The button opens `/auth/confirm`, which works in any browser; the code works where it was asked for.
+
+On the hosted Supabase project, once:
+
+1. Authentication → Providers: turn on **Email**, with "Confirm email" on. The email says the code and link last 1 hour, so keep "Email OTP expiration" at 3600 seconds.
+2. Authentication → Hooks: add a **Send Email** hook of type HTTPS, at `<production domain>/api/auth/send-email`. Generate its secret there and set it as `SEND_EMAIL_HOOK_SECRET` on your host.
+3. Authentication → URL Configuration: add `<production domain>/auth/confirm**` to the redirect URLs.
+
+If sign-in says the email wasn't sent, the hook's answer is in Supabase's auth logs: 401 means the secrets differ, 500 means `SMTP_URL`, `MAIL_FROM` or `APP_URL` is missing or the provider refused the email.
+
 ## When deploying
 
 - Point `SMTP_URL` at a real provider (for Resend: `smtps://resend:<api key>@smtp.resend.com:465`) and set `MAIL_FROM` to an address on a domain verified with it, and `APP_URL` to the public URL.

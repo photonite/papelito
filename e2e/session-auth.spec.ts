@@ -22,7 +22,7 @@ test("keeps cookie sessions, refresh, sign-out and invitation switching working"
   try {
     const emails = [`old-${randomUUID()}@example.test`, `new-${randomUUID()}@example.test`, `owner-${randomUUID()}@example.test`];
     for (const email of emails) {
-      const { data, error } = await admin.auth.admin.createUser({ email, email_confirm: true });
+      const { data, error } = await admin.auth.admin.createUser({ email, email_confirm: true, user_metadata: { full_name: "Tess" } });
       if (error || !data.user) throw error ?? new Error("Could not create a local test user.");
       ids.push(data.user.id);
     }
@@ -99,7 +99,7 @@ test("independent account transitions reject cross-origin requests and clear the
   }
   const admin = createClient(url, secret, { auth: { autoRefreshToken: false, persistSession: false } });
   const email = `transition-${randomUUID()}@example.test`;
-  const created = await admin.auth.admin.createUser({ email, email_confirm: true });
+  const created = await admin.auth.admin.createUser({ email, email_confirm: true, user_metadata: { full_name: "Tess" } });
   if (created.error || !created.data.user) throw created.error ?? new Error("Could not create a local test user.");
   const context = await browser.newContext();
   try {
@@ -148,7 +148,7 @@ test("a delayed tracked save cannot restore a session after an account change", 
   }
   const admin = createClient(url, secret, { auth: { autoRefreshToken: false, persistSession: false } });
   const email = `late-save-${randomUUID()}@example.test`;
-  const created = await admin.auth.admin.createUser({ email, email_confirm: true });
+  const created = await admin.auth.admin.createUser({ email, email_confirm: true, user_metadata: { full_name: "Tess" } });
   if (created.error || !created.data.user) throw created.error ?? new Error("Could not create a local test user.");
   const userId = created.data.user.id;
   const users = [userId];
@@ -157,7 +157,7 @@ test("a delayed tracked save cannot restore a session after an account change", 
   const gate = new Promise<void>((resolve) => { release = resolve; });
   try {
     const nextEmail = `next-account-${randomUUID()}@example.test`;
-    const nextUser = await admin.auth.admin.createUser({ email: nextEmail, email_confirm: true });
+    const nextUser = await admin.auth.admin.createUser({ email: nextEmail, email_confirm: true, user_metadata: { full_name: "Tess" } });
     if (nextUser.error || !nextUser.data.user) throw nextUser.error ?? new Error("Could not create the next local test user.");
     users.push(nextUser.data.user.id);
     const cookies = await localSessionCookies(url, publicKey, userId, email);
