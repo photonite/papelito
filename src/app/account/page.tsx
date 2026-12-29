@@ -8,6 +8,9 @@ import { LanguageSwitch } from "@/components/account/language-switch";
 import { iconButton } from "@/components/ui/buttons";
 import { BackGlyph } from "@/components/ui/glyphs";
 import { Icon, type IconName } from "@/components/ui/icon";
+import { Footer } from "@/components/ui/footer";
+import { Mark } from "@/components/ui/wordmark";
+import { APP_NAME } from "@/lib/brand";
 import { EmailSection } from "./email-section";
 import { GoogleSection } from "./google-section";
 import { NameSection } from "./name-section";
@@ -55,7 +58,12 @@ export default async function AccountPage({ searchParams }: { searchParams: Para
     .map((i) => ({ id: i.identity_id, email: typeof i.identity_data?.email === "string" ? i.identity_data.email : "" }));
 
   return (
-    <main dir={dir} className="mx-auto flex min-h-dvh w-full max-w-xl flex-col gap-5 px-4 pt-6 pb-12">
+    <main dir={dir} className="mx-auto flex min-h-dvh w-full max-w-xl flex-col gap-5 px-4 pt-3">
+      {/* The app's name, as on the boards, so this page reads as part of the app. */}
+      <Link href="/" className="flex min-h-11 items-center gap-1.5 self-start font-hand text-xl font-bold sm:text-3xl">
+        <Mark className="size-6 shrink-0 sm:size-9" />
+        {APP_NAME}
+      </Link>
       <header className="flex items-center gap-1">
         <Link href="/" aria-label={t("back")} data-tooltip={t("back")} className={iconButton}>
           <BackGlyph className="size-5 rtl:-scale-x-100" />
@@ -86,6 +94,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Para
       <Part id="account-passkeys" icon="🔑" title={t("passkeysHeading")}>
         <PasskeySection email={user.email ?? ""} passkeys={(passkeys ?? []).map((p) => ({ id: p.id, name: p.friendly_name || "Passkey", createdAt: p.created_at }))} />
       </Part>
+      <Footer />
     </main>
   );
 }

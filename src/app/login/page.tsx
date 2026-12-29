@@ -39,7 +39,7 @@ export default function LoginPage({ searchParams }: { searchParams: Params }) {
   const t = useTranslations("login");
   const dir = directionOf(useLocale());
   return (
-    <main dir={dir} className="mx-auto flex min-h-dvh w-full max-w-4xl flex-col items-center gap-10 px-4 pt-16 text-center">
+    <main dir={dir} data-scales-up className="mx-auto flex min-h-dvh w-full max-w-4xl flex-col items-center gap-10 px-4 pt-16 text-center short:gap-5 short:pt-8">
       <Wordmark size="lg" />
       <div className="flex w-full max-w-xs flex-col gap-3">
         <Suspense>

@@ -23,7 +23,11 @@ test("the install page is public, shareable and in the visitor's language", asyn
   expect(response?.status()).toBe(200);
   expect(page.url()).toBe(`${baseURL}/install`);
   await expect(page).toHaveTitle(/Install Papelito/);
-  for (const device of ["android", "ios", "desktop"]) await expect(page.getByTestId(`install-${device}`)).toBeVisible();
+  // A computer sees its own steps; the phones' are under Other devices.
+  await expect(page.getByTestId("install-desktop")).toBeVisible();
+  await expect(page.getByTestId("install-ios")).not.toBeVisible();
+  await page.getByText("Other devices").click();
+  for (const device of ["android", "ios"]) await expect(page.getByTestId(`install-${device}`)).toBeVisible();
   await expect(page.getByTestId("install-ios")).toContainText("Add to Home Screen");
   await expect(page.locator("footer")).toContainText("Privacy");
 

@@ -22,21 +22,21 @@ function StyleFields({ color, surface, tint, onColor, onSurface, onTint }: {
       <div role="group" aria-label={t("color")} className="flex">
         {COLORS.map((col) => (
           <button key={col} type="button" aria-label={names(`colors.${col}`)} aria-pressed={col === color} data-tooltip={names(`colors.${col}`)} onClick={() => onColor(col)} className="group grid size-9 place-items-center rounded-full">
-            <span aria-hidden data-color={col} className={`block size-6 rounded-[50%_45%_55%_48%] border border-black/30 bg-[var(--note)] motion-safe:transition-transform group-hover:scale-110 ${col === color ? "ring-2 ring-[#262420] ring-offset-1" : ""}`} />
+            <span aria-hidden data-color={col} className={`block size-6 rounded-[50%_45%_55%_48%] border border-current/35 bg-[var(--note)] motion-safe:transition-transform group-hover:scale-110 ${col === color ? "ring-2 ring-current ring-offset-1 ring-offset-[var(--menu-paper,#fff)]" : ""}`} />
           </button>
         ))}
       </div>
-      <div role="group" aria-label={t("surface")} className="grid grid-cols-7 border-t border-black/10 pt-1">
+      <div role="group" aria-label={t("surface")} className="grid grid-cols-7 border-t border-current/15 pt-1">
         {SURFACES.map((sf) => (
           <button key={sf} type="button" aria-label={t(`surfaces.${sf}`)} aria-pressed={sf === surface} data-tooltip={t(`surfaces.${sf}`)} data-testid={`surface-${sf}`} onClick={() => onSurface(sf)} className="group grid size-9 place-items-center rounded-md">
-            <span aria-hidden data-surface={sf} data-tint="natural" className={`surface-swatch block size-7 rounded-md border border-black/30 motion-safe:transition-transform group-hover:scale-110 ${sf === surface ? "ring-2 ring-[#262420] ring-offset-1" : ""}`} />
+            <span aria-hidden data-surface={sf} data-tint="natural" className={`surface-swatch block size-7 rounded-md border border-current/35 motion-safe:transition-transform group-hover:scale-110 ${sf === surface ? "ring-2 ring-current ring-offset-1 ring-offset-[var(--menu-paper,#fff)]" : ""}`} />
           </button>
         ))}
       </div>
-      <div role="group" aria-label={t("tint")} className="grid grid-cols-8 border-t border-black/10 pt-1">
+      <div role="group" aria-label={t("tint")} className="grid grid-cols-8 border-t border-current/15 pt-1">
         {TINTS.map((ti) => (
           <button key={ti} type="button" aria-label={t(`tints.${ti}`)} aria-pressed={ti === tint} data-tooltip={t(`tints.${ti}`)} data-testid={`tint-${ti}`} onClick={() => onTint(ti)} className="group grid size-8 place-items-center rounded-full">
-            <span aria-hidden data-surface={surface} data-tint={ti} className={`surface-swatch block size-6 rounded-full border border-black/30 motion-safe:transition-transform group-hover:scale-110 ${ti === tint ? "ring-2 ring-[#262420] ring-offset-1" : ""}`} />
+            <span aria-hidden data-surface={surface} data-tint={ti} className={`surface-swatch block size-6 rounded-full border border-current/35 motion-safe:transition-transform group-hover:scale-110 ${ti === tint ? "ring-2 ring-current ring-offset-1 ring-offset-[var(--menu-paper,#fff)]" : ""}`} />
           </button>
         ))}
       </div>

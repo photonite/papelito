@@ -102,6 +102,9 @@
   --ink-muted: #cfc8b8;
   --foreground: #ece6d8;
   --color-foreground: #ece6d8;
+  --menu-paper: #2b2926;
+  background-color: var(--menu-paper);
+  color: var(--ink);
   color-scheme: dark;
 }
 @media (prefers-color-scheme: dark) {
@@ -111,6 +114,9 @@
     --ink-muted: #cfc8b8;
     --foreground: #ece6d8;
     --color-foreground: #ece6d8;
+    --menu-paper: #2b2926;
+    background-color: var(--menu-paper);
+    color: var(--ink);
     color-scheme: dark;
   }
 }
