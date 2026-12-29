@@ -1,5 +1,5 @@
 -- A profile without a Google photo holds its origami animal: 'origami:<n>', n in 0..255, from the last byte of the
--- user's id, so it is the same everywhere and never changes with the name or the email. src/lib/origami draws it.
+-- user's id, so it is the same everywhere and never changes with the name or the email. coquena-avatars draws it, served as /avatars/<n>.svg (src/app/avatars).
 alter table public.profiles drop constraint profiles_avatar_url_check;
 alter table public.profiles add constraint profiles_avatar_url_check
   check (avatar_url ~ '^https://lh3\.googleusercontent\.com/' or avatar_url ~ '^origami:[0-9]{1,3}$');
