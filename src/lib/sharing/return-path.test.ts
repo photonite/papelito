@@ -50,3 +50,9 @@ test.each([...["reopen", "start", "done", "reply", "share"].map((d) => `${todoPa
 test.each([`${todoPath}?do=delete`, `${todoPath}?do=reopen&next=//evil.test`, `${sharePath}?do=accept`, `${sharePath}?do=decline#x`])("refuses %s", (path) => {
   expect(safeReturnPath(path)).toBe("/");
 });
+
+test("returns to the Account page, and nowhere beneath it", () => {
+  expect(safeReturnPath("/account")).toBe("/account");
+  expect(safeReturnPath("/account/x")).toBe("/");
+  expect(safeReturnPath("/account?x=1")).toBe("/");
+});

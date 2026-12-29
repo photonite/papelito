@@ -7,7 +7,7 @@ const TODO_PATH = /^\/t\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f
 
 export const isTodoPath = (path: string) => TODO_PATH.test(path);
 
-/** Only an invitation or a todo is a valid place to return to after sign-in. Anything else goes to the list. */
+/** Only an invitation, a todo or the Account page (after signing in again) is a valid place to return to after sign-in. Anything else goes to the list. */
 export function safeReturnPath(value: string | undefined): string {
-  return value && (SHARE_PATH.test(value) || BOARD_SHARE_PATH.test(value) || TODO_PATH.test(value)) ? value : "/";
+  return value && (SHARE_PATH.test(value) || BOARD_SHARE_PATH.test(value) || TODO_PATH.test(value) || value === "/account") ? value : "/";
 }

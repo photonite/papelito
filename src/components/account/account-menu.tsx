@@ -1,14 +1,14 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { iconButton } from "@/components/ui/buttons";
+import Link from "next/link";
+import { iconButton, smallIconButton } from "@/components/ui/buttons";
 import { useTranslations } from "next-intl";
 
 import { signOut } from "@/app/actions";
 import { forgetDriveAccess } from "@/lib/google-drive/picker";
 import { Avatar } from "@/components/ui/avatar";
 import { clearFilters } from "@/components/board/filters";
-import { LanguageSwitch } from "./language-switch";
 import { ThemeSwitch } from "./theme-switch";
 import { Rich } from "@/components/ui/rich";
 import { ExportButton } from "@/components/transfer/export-panel";
@@ -44,18 +44,19 @@ export function AccountMenu({ name, email, avatar }: { name: string; email: stri
       <button type="button" popoverTarget="account-menu" style={{ anchorName: "--account-menu" } as React.CSSProperties} aria-label={t("label")} data-tooltip={t("label")} className={iconButton}>
         <Avatar name={name} url={avatar} size={32} />
       </button>
-      <div ref={menu} id="account-menu" popover="auto" className="note paper menu w-64 p-2 text-sm">
-        <div className="flex items-center gap-3 px-2 py-2">
+      <div ref={menu} id="account-menu" popover="auto" className="note paper menu w-72 p-2 text-sm">
+        <div className="flex items-center gap-2 py-2 ps-2">
           <Avatar name={name} url={avatar} size={44} />
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <p className="font-hand text-xl leading-6 break-words"><Rich text={name} /></p>
             <p className="text-xs break-all note-muted">{email}</p>
           </div>
+          <Link href="/account" data-testid="account-settings-row" aria-label={t("settings")} data-tooltip={t("settings")} className={smallIconButton} onClick={() => menu.current?.hidePopover()}>
+            <LineArt.Settings className="size-5" />
+          </Link>
         </div>
         <div className="my-1 border-t border-dashed border-current/20" />
         <ThemeSwitch />
-        <div className="my-1 border-t border-dashed border-current/20" />
-        <LanguageSwitch />
         <div className="my-1 border-t border-dashed border-current/20" />
         {/* Everything at once: all boards and cards out, and a file of boards or cards back in. */}
         <ExportButton scope="all" id={null} panel="export-all" row from={{ menu: "account-menu", anchor: "--account-menu" }} />

@@ -4,6 +4,9 @@ import type { SVGProps } from "react";
 export const Owner = (props: SVGProps<SVGSVGElement>) => (
   <svg aria-hidden className="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M9.5 5a3 3 0 1 1 0 6 3 3 0 0 1 0-6M4 18.5c.3-3.2 2.3-5 5.5-5s5.2 1.8 5.5 5M15.5 5.3a3 3 0 0 1 0 5.4M17.5 14c1.5.8 2.3 2.3 2.5 4.5"/></svg>
 );
+export const Settings = (props: SVGProps<SVGSVGElement>) => (
+  <svg aria-hidden className="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2zM12 9a3 3 0 1 1 0 6 3 3 0 0 1 0-6"/></svg>
+);
 export const Target = (props: SVGProps<SVGSVGElement>) => (
   <svg aria-hidden className="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M14.4 5.3A8.3 8.3 0 1 0 18.7 9.6"/><path d="M12.3 9.4A4 4 0 1 0 14.6 11.7"/><path d="M10.8 13.2L17 7M17 7V4.3l2.7-2.7.6 2.1 2.1.6L19.7 7z"/></svg>
 );

@@ -13,7 +13,7 @@ The system SHALL offer English, Spanish and Arabic. English SHALL be the default
 - **THEN** that text is shown in English
 
 ### Requirement: Choosing a language
-The system SHALL let a signed-in user choose their language from the account menu and SHALL save the choice on their profile, so that it applies on every device. Before a choice is made, the system SHALL use the language of the browser when it is supported, and English otherwise. Changing the language SHALL take effect without signing out.
+The system SHALL let a signed-in user choose their language on their Account page and SHALL save the choice on their profile, so that it applies on every device. Before a choice is made, the system SHALL use the language of the browser when it is supported, and English otherwise. Changing the language SHALL take effect without signing out.
 
 #### Scenario: Chosen once, used everywhere
 - **WHEN** a user chooses Spanish on one device and signs in on another
@@ -30,6 +30,10 @@ The system SHALL let a signed-in user choose their language from the account men
 #### Scenario: Rapid language switching
 - **WHEN** a signed-in user switches languages (including rapidly between multiple languages)
 - **THEN** the cookie and document language update immediately, the page refreshes in the chosen language without flipping the whole layout for Arabic, and the profile saves in order in the background without reverting to the previous saved language
+
+#### Scenario: Language on the Account page
+- **WHEN** a signed-in user opens their Account page
+- **THEN** a Language part offers a list of English, Español and العربية, each written in itself, with the current one chosen, and the user menu no longer holds the choice
 
 ### Requirement: Everything the app writes is translated
 The system SHALL show in the user's language all text it writes: buttons, labels, tooltips, assistive labels, messages, errors, the activity feed and notifications. It SHALL NOT translate what people write, such as titles, descriptions, comments and names.

@@ -10,7 +10,8 @@
   },
   "account": {
     "label": "Account",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "settings": "Account settings"
   },
   "accountTransition": {
     "title": "Leave this account?",
@@ -571,7 +572,25 @@
     "signInHeading": "Your sign-in code",
     "signInBody": "Enter this code in {app}, or use the button. Both work once, for 1 hour.",
     "signInButton": "Sign in to {app}",
-    "signInIgnore": "If you didn't ask to sign in, you can ignore this email: no one can sign in without it."
+    "signInIgnore": "If you didn't ask to sign in, you can ignore this email: no one can sign in without it.",
+    "emailChangeSubject": "Confirm your new {app} email: {code}",
+    "emailChangeHeading": "Confirm your new email",
+    "emailChangeBody": "Your {app} account email is {current}. Enter this code in {app}, or use the button, to make this address its email instead. Both work once, for 1 hour.",
+    "emailChangeButton": "Confirm this email",
+    "emailChangeIgnore": "If you didn't ask for this, you can ignore this email: nothing changes without it.",
+    "emailChangedSubject": "Your {app} account email was changed",
+    "emailChangedHeading": "Your account email was changed",
+    "emailChangedBody": "On {when}, the email of the {app} account that used this address was changed to {masked}. Invitations and notifications now go there.",
+    "notYou": "If this wasn't you, write to {contact} and we'll help you get your account back.",
+    "passkeyAddedSubject": "A passkey was added to your {app} account",
+    "passkeyAddedHeading": "A passkey was added",
+    "passkeyAddedBody": "On {when}, the passkey “{name}” was added to your {app} account. It can now sign in to your account.",
+    "googleConnectedSubject": "A Google account was connected to {app}",
+    "googleConnectedHeading": "A Google account was connected",
+    "googleConnectedBody": "On {when}, the Google account {google} was connected to your {app} account. It can now sign in to your account.",
+    "removeIfNotYou": "If this wasn't you, remove it from your Account page and write to {contact} so we can help.",
+    "openAccount": "Open your Account page",
+    "securityFooter": "{app} sends this to keep your account safe. It holds no way to sign in."
   },
   "boardInvite": {
     "loadFail": "Couldn't load the board invitation.",
@@ -737,7 +756,10 @@
     "emailInvalid": "That doesn't look like an email address.",
     "emailSendFailed": "We couldn't send the email. Please try again in a minute.",
     "codeWrong": "That code is wrong or has expired. Check it, or send a new one.",
-    "linkFailed": "That sign-in link has expired or was already used. Ask for a new one below."
+    "linkFailed": "That sign-in link has expired or was already used. Ask for a new one below.",
+    "passkey": "Sign in with a passkey",
+    "passkeyFailed": "That passkey isn't recognized. Try another way to sign in.",
+    "reauth": "For your security, sign in again to continue."
   },
   "respond": {
     "rejectAsk": "Reject this card? You won't be able to accept it from this link.",
@@ -1293,5 +1315,56 @@
     "nameRequired": "Write your name.",
     "nameTooLong": "A name can be at most 60 characters.",
     "nameFailed": "Couldn't save your name. Please try again."
+  },
+  "accountPage": {
+    "metaTitle": "Account",
+    "title": "Account",
+    "back": "Back to your boards",
+    "nameHeading": "Name",
+    "emailHeading": "Email",
+    "change": "Change email",
+    "newEmail": "New email",
+    "send": "Send confirmation",
+    "cancel": "Cancel",
+    "sent": "We sent a link and a code to <b>{email}</b>. Your email changes once you use one of them.",
+    "codeLabel": "Code from the email",
+    "codeSubmit": "Confirm",
+    "codeWrong": "That code is wrong or has expired.",
+    "changed": "Your account email is now <b>{email}</b>.",
+    "taken": "That address belongs to another account.",
+    "needsPasskey": "Changing your email needs a passkey. Add one below first.",
+    "changeFailed": "Couldn't change your email. Try again.",
+    "sameEmail": "That's already your account email.",
+    "googleHeading": "Google",
+    "googleNone": "No Google account is connected.",
+    "googleConnect": "Connect Google",
+    "googleSwitch": "Switch to another Google account",
+    "googleDisconnect": "Disconnect",
+    "googleTaken": "That Google account is already connected to another account.",
+    "googleFailed": "Couldn't connect Google. Try again.",
+    "googleDisconnectFailed": "Couldn't disconnect Google. Try again.",
+    "passkeysHeading": "Passkeys",
+    "passkeysIntro": "A passkey signs you in with your fingerprint, face or device PIN. Changing your email needs one.",
+    "passkeysNone": "No passkeys yet.",
+    "add": "Add a passkey",
+    "addedOn": "Added {date}",
+    "remove": "Remove",
+    "backup": "Add a second passkey on another device, in case you lose this one.",
+    "limit": "You have the most passkeys an account can hold.",
+    "addFailed": "Couldn't add the passkey. Try again.",
+    "removeFailed": "Couldn't remove the passkey. Try again.",
+    "confirmFailed": "That passkey didn't work. Try again.",
+    "otherAccount": "That passkey belongs to another account, so you've been signed out.",
+    "unsupported": "This browser can't use passkeys.",
+    "invitesHere": "Invitations and notifications reach you only at this address.",
+    "googleIntro": "Sign in with a Google account as well as by email.",
+    "nameIntro": "People on your boards and cards see it.",
+    "save": "Save"
+  },
+  "error": {
+    "title": "Something went wrong",
+    "body": "{app} couldn't load this page. Try again in a moment.",
+    "retry": "Try again",
+    "home": "Go to your boards"
   }
 }

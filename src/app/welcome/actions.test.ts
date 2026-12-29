@@ -18,7 +18,7 @@ beforeEach(() => {
 describe("saveName", () => {
   test("saves the trimmed name, refreshes the session and goes on", async () => {
     await saveName("  Mia  ", share);
-    expect(mocks.updateUser).toHaveBeenCalledWith({ data: { full_name: "Mia" } });
+    expect(mocks.updateUser).toHaveBeenCalledWith({ data: { papelito_name: "Mia" } });
     expect(mocks.refreshSession).toHaveBeenCalled();
     expect(mocks.redirect).toHaveBeenCalledWith(share);
   });
@@ -48,6 +48,8 @@ describe("saveName", () => {
 
 describe("hasName", () => {
   test("a Google name or a saved one counts; nothing or spaces don't", () => {
+    expect(hasName({ papelito_name: "Ali" })).toBe(true);
+    expect(hasName({ papelito_name: " ", full_name: "Alice" })).toBe(true);
     expect(hasName({ full_name: "Alice" })).toBe(true);
     expect(hasName({ name: "Alice" })).toBe(true);
     expect(hasName({ full_name: "  " })).toBe(false);

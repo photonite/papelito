@@ -3,14 +3,12 @@ import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { directionOf } from "@/i18n/locales";
 import { Footer } from "@/components/ui/footer";
-import { APP_NAME } from "@/lib/brand";
+import { APP_NAME, CONTACT_EMAIL as CONTACT } from "@/lib/brand";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("privacy");
   return { title: t("metaTitle") };
 }
-
-const CONTACT = "hola@mipapelito.com";
 
 const SECTIONS = [6, 9, 3, 5, 2, 3];
 

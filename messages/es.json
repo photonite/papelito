@@ -10,7 +10,8 @@
   },
   "account": {
     "label": "Cuenta",
-    "signOut": "Cerrar sesión"
+    "signOut": "Cerrar sesión",
+    "settings": "Ajustes de la cuenta"
   },
   "accountTransition": {
     "title": "¿Salir de esta cuenta?",
@@ -571,7 +572,25 @@
     "signInHeading": "Tu código para entrar",
     "signInBody": "Escribí este código en {app}, o usá el botón. Los dos sirven una sola vez, durante 1 hora.",
     "signInButton": "Entrar a {app}",
-    "signInIgnore": "Si no pediste entrar, ignorá este mail: nadie puede entrar sin él."
+    "signInIgnore": "Si no pediste entrar, ignorá este mail: nadie puede entrar sin él.",
+    "emailChangeSubject": "Confirmá tu nuevo mail de {app}: {code}",
+    "emailChangeHeading": "Confirmá tu nuevo mail",
+    "emailChangeBody": "El mail de tu cuenta de {app} es {current}. Escribí este código en {app}, o usá el botón, para que esta dirección pase a ser el mail de la cuenta. Los dos sirven una sola vez, durante 1 hora.",
+    "emailChangeButton": "Confirmar este mail",
+    "emailChangeIgnore": "Si no lo pediste, ignorá este mail: nada cambia sin él.",
+    "emailChangedSubject": "Cambió el mail de tu cuenta de {app}",
+    "emailChangedHeading": "Cambió el mail de tu cuenta",
+    "emailChangedBody": "El {when}, el mail de la cuenta de {app} que usaba esta dirección cambió a {masked}. Las invitaciones y los avisos ahora van ahí.",
+    "notYou": "Si no fuiste vos, escribinos a {contact} y te ayudamos a recuperar tu cuenta.",
+    "passkeyAddedSubject": "Se agregó una llave de acceso a tu cuenta de {app}",
+    "passkeyAddedHeading": "Se agregó una llave de acceso",
+    "passkeyAddedBody": "El {when}, se agregó la llave de acceso “{name}” a tu cuenta de {app}. Ahora puede entrar a tu cuenta.",
+    "googleConnectedSubject": "Se conectó una cuenta de Google a {app}",
+    "googleConnectedHeading": "Se conectó una cuenta de Google",
+    "googleConnectedBody": "El {when}, se conectó la cuenta de Google {google} a tu cuenta de {app}. Ahora puede entrar a tu cuenta.",
+    "removeIfNotYou": "Si no fuiste vos, quitala desde la página de tu cuenta y escribinos a {contact} para que te ayudemos.",
+    "openAccount": "Abrir la página de tu cuenta",
+    "securityFooter": "{app} te manda esto para cuidar tu cuenta. No sirve para entrar."
   },
   "boardInvite": {
     "loadFail": "No se pudo cargar la invitación al tablero.",
@@ -737,7 +756,10 @@
     "emailInvalid": "Eso no parece una dirección de mail.",
     "emailSendFailed": "No pudimos mandar el mail. Probá de nuevo en un minuto.",
     "codeWrong": "El código no es correcto o ya venció. Revisalo, o pedí otro.",
-    "linkFailed": "Ese link para entrar ya venció o ya se usó. Pedí otro acá abajo."
+    "linkFailed": "Ese link para entrar ya venció o ya se usó. Pedí otro acá abajo.",
+    "passkey": "Entrar con una llave de acceso",
+    "passkeyFailed": "No reconocemos esa llave de acceso. Probá otra forma de entrar.",
+    "reauth": "Por seguridad, volvé a entrar para seguir."
   },
   "respond": {
     "rejectAsk": "¿Rechazar este papelito? No podrás aceptarlo desde este link.",
@@ -1293,5 +1315,56 @@
     "nameRequired": "Escribí tu nombre.",
     "nameTooLong": "Un nombre puede tener como máximo 60 caracteres.",
     "nameFailed": "No se pudo guardar tu nombre. Intentalo de nuevo."
+  },
+  "accountPage": {
+    "metaTitle": "Cuenta",
+    "title": "Cuenta",
+    "back": "Volver a tus tableros",
+    "nameHeading": "Nombre",
+    "emailHeading": "Mail",
+    "change": "Cambiar mail",
+    "newEmail": "Mail nuevo",
+    "send": "Mandar confirmación",
+    "cancel": "Cancelar",
+    "sent": "Mandamos un enlace y un código a <b>{email}</b>. Tu mail cambia cuando uses uno de los dos.",
+    "codeLabel": "Código del mail",
+    "codeSubmit": "Confirmar",
+    "codeWrong": "Ese código no es correcto o ya venció.",
+    "changed": "El mail de tu cuenta ahora es <b>{email}</b>.",
+    "taken": "Esa dirección es de otra cuenta.",
+    "needsPasskey": "Para cambiar tu mail necesitás una llave de acceso. Agregá una abajo primero.",
+    "changeFailed": "No pudimos cambiar tu mail. Probá de nuevo.",
+    "sameEmail": "Ese ya es el mail de tu cuenta.",
+    "googleHeading": "Google",
+    "googleNone": "No hay ninguna cuenta de Google conectada.",
+    "googleConnect": "Conectar Google",
+    "googleSwitch": "Cambiar a otra cuenta de Google",
+    "googleDisconnect": "Desconectar",
+    "googleTaken": "Esa cuenta de Google ya está conectada a otra cuenta.",
+    "googleFailed": "No pudimos conectar Google. Probá de nuevo.",
+    "googleDisconnectFailed": "No pudimos desconectar Google. Probá de nuevo.",
+    "passkeysHeading": "Llaves de acceso",
+    "passkeysIntro": "Una llave de acceso te hace entrar con tu huella, tu cara o el PIN del dispositivo. Para cambiar tu mail necesitás una.",
+    "passkeysNone": "Todavía no tenés llaves de acceso.",
+    "add": "Agregar una llave de acceso",
+    "addedOn": "Agregada el {date}",
+    "remove": "Quitar",
+    "backup": "Agregá una segunda llave en otro dispositivo, por si perdés esta.",
+    "limit": "Ya tenés todas las llaves de acceso que puede tener una cuenta.",
+    "addFailed": "No pudimos agregar la llave de acceso. Probá de nuevo.",
+    "removeFailed": "No pudimos quitar la llave de acceso. Probá de nuevo.",
+    "confirmFailed": "Esa llave de acceso no funcionó. Probá de nuevo.",
+    "otherAccount": "Esa llave de acceso es de otra cuenta, así que cerramos tu sesión.",
+    "unsupported": "Este navegador no puede usar llaves de acceso.",
+    "invitesHere": "Las invitaciones y los avisos te llegan solo a esta dirección.",
+    "googleIntro": "Entrá con una cuenta de Google además de por mail.",
+    "nameIntro": "Lo ven las personas de tus tableros y tarjetas.",
+    "save": "Guardar"
+  },
+  "error": {
+    "title": "Algo salió mal",
+    "body": "{app} no pudo cargar esta página. Probá de nuevo en un momento.",
+    "retry": "Probar de nuevo",
+    "home": "Ir a tus tableros"
   }
 }
