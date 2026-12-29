@@ -44,3 +44,18 @@ describe("the name step", () => {
     expect((await open("/")).headers.get("location")).toBeNull();
   });
 });
+
+describe("signing in again", () => {
+  const named = { sub: "u1", user_metadata: { papelito_name: "Mia" } };
+
+  test("a signed-in person asked to sign in again stays on the sign-in page", async () => {
+    mocks.claims = named;
+    expect((await open("/login?reauth=1&next=%2Faccount")).headers.get("location")).toBeNull();
+  });
+
+  test("otherwise a signed-in person leaves it, for the Account page if that was next", async () => {
+    mocks.claims = named;
+    expect((await open("/login?next=%2Faccount")).headers.get("location")).toBe("https://example.test/account");
+    expect((await open("/login?reauth=1&next=https%3A%2F%2Fevil.test")).headers.get("location")).toBeNull();
+  });
+});

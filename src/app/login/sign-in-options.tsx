@@ -1,10 +1,11 @@
 "use client";
 
-import { useState, useTransition, type FormEvent } from "react";
+import { useEffect, useState, useTransition, type FormEvent } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { boxField } from "@/components/ui/form-field-styles";
 import { GoogleButton } from "./google-button";
 import { requestSignInEmail, verifySignInCode, type SignInError } from "./email-sign-in";
+import { isCancel } from "@/lib/passkeys";
 
 // Loaded when used, as in the Google button, so the Supabase client stays out of the page's first load.
 const auth = async () => (await import("@/lib/supabase/client")).createClient().auth;
@@ -13,7 +14,7 @@ const primary = "w-full rounded-lg bg-foreground px-4 py-2.5 font-medium text-ba
 const secondary = "w-full rounded-lg border border-current/40 px-4 py-2.5 font-medium hover:bg-current/5 disabled:opacity-60";
 const quiet = "min-h-11 text-sm underline disabled:opacity-60";
 
-/** Google, or an email with a link and a code. `returnTo` is where to land after either. */
+/** Google, a passkey, or an email with a link and a code. `returnTo` is where to land after any of them. */
 export function SignInOptions({ returnTo }: { returnTo?: string }) {
   const t = useTranslations("login");
   const locale = useLocale();
@@ -23,6 +24,25 @@ export function SignInOptions({ returnTo }: { returnTo?: string }) {
   const [error, setError] = useState<SignInError | null>(null);
   const [resent, setResent] = useState(false);
   const [pending, start] = useTransition();
+  const [passkeyFailed, setPasskeyFailed] = useState(false);
+
+  // A full load, as for every change of account: the page's saves belong to the account it was loaded for.
+  const signedIn = () => window.location.assign(returnTo ?? "/");
+
+  async function passkey(conditional = false) {
+    setPasskeyFailed(false);
+    const { error } = await (await auth()).signInWithPasskey(conditional ? { options: { mediation: "conditional" } } : undefined);
+    if (!error) return signedIn();
+    if (!isCancel(error)) setPasskeyFailed(true);
+  }
+
+  // Offers saved passkeys in the email field's autofill, where the browser can.
+  useEffect(() => {
+    if (typeof PublicKeyCredential === "undefined") return;
+    PublicKeyCredential.isConditionalMediationAvailable?.().then((ok) => { if (ok) void passkey(true); });
+    // Once, on arrival: a later call replaces the pending one.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   function send(address: string, again = false) {
     setError(null);
@@ -82,6 +102,8 @@ export function SignInOptions({ returnTo }: { returnTo?: string }) {
   return (
     <div className="flex flex-col gap-3">
       <GoogleButton returnTo={returnTo} />
+      <button type="button" onClick={() => void passkey()} className={secondary}>{t("passkey")}</button>
+      {passkeyFailed && <p role="alert" className="text-sm text-danger">{t("passkeyFailed")}</p>}
       <p className="text-xs uppercase tracking-wide opacity-70">{t("or")}</p>
       <form onSubmit={(event) => { event.preventDefault(); send(email); }} className="flex flex-col gap-2">
         <label className="flex flex-col gap-1 text-start text-sm">
@@ -91,7 +113,7 @@ export function SignInOptions({ returnTo }: { returnTo?: string }) {
             dir="ltr"
             value={email}
             onChange={(event) => setEmail(event.target.value)}
-            autoComplete="email"
+            autoComplete="email webauthn"
             required
             className={boxField}
           />

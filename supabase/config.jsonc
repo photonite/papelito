@@ -207,7 +207,8 @@
     // Allow/disallow anonymous sign-ins to your project.
     "enable_anonymous_sign_ins": false,
     // Allow/disallow testing manual linking of accounts
-    "enable_manual_linking": false,
+    // On: people connect, switch and disconnect Google from the Account page.
+    "enable_manual_linking": true,
     // Passwords shorter than this value will be rejected as weak. Minimum 6, recommended 8 or more.
     "minimum_password_length": 6,
     // Passwords that do not meet the following requirements will be rejected as weak. Supported values
@@ -215,16 +216,17 @@
     "password_requirements": "",
 
     // Configure passkey sign-ins.
-    // "passkey": {
-    //   "enabled": false
-    // },
+    "passkey": {
+      "enabled": true
+    },
 
     // Configure WebAuthn relying party settings (required when passkey is enabled).
-    // "webauthn": {
-    //   "rp_display_name": "Supabase",
-    //   "rp_id": "localhost",
-    //   "rp_origins": ["http://127.0.0.1:3000"]
-    // },
+    // Hosted: rp_id is the production domain and rp_origins its URL.
+    "webauthn": {
+      "rp_display_name": "Papelito",
+      "rp_id": "localhost",
+      "rp_origins": ["http://localhost:3000", "http://localhost:3100", "http://localhost:3200"]
+    },
 
     "rate_limit": {
       // Number of emails that can be sent per hour. Requires auth.email.smtp to be enabled.
@@ -257,7 +259,8 @@
       "enabled": true,
       // If enabled, a user will be required to confirm any email change on both the old, and new email
       // addresses. If disabled, only the new email is required to confirm.
-      "double_confirm_changes": true,
+      // Off: only the new address confirms; the change itself needs a recent passkey (see the Send Email hook).
+      "double_confirm_changes": false,
       // If enabled, users need to confirm their email address before signing in.
       "enable_confirmations": false,
       // If enabled, users will need to reauthenticate or have logged in recently to change their password.
@@ -291,6 +294,11 @@
       //   }
       // },
 
+      // Security notices, sent through the Send Email hook: the old address after an email change, the account email after Google is connected.
+      "notification": {
+        "email_changed": { "enabled": true },
+        "identity_linked": { "enabled": true }
+      },
       // Uncomment to customize notification email template
       // "notification": {
       //   "password_changed": {

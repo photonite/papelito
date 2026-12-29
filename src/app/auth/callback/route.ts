@@ -17,5 +17,12 @@ export async function GET(request: NextRequest) {
       return response;
     }
   }
+  // Connecting Google from the Account page comes back here too; its refusal belongs there, not on sign-in.
+  if (safeReturnPath(request.cookies.get(RETURN_COOKIE)?.value) === "/account") {
+    const why = request.nextUrl.searchParams.get("error_code") === "identity_already_exists" ? "taken" : "failed";
+    const response = NextResponse.redirect(`${origin}/account?google=${why}`);
+    response.cookies.delete(RETURN_COOKIE);
+    return response;
+  }
   return NextResponse.redirect(`${origin}/login?error=signin`);
 }

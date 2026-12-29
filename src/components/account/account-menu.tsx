@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import Link from "next/link";
 import { iconButton } from "@/components/ui/buttons";
 import { useTranslations } from "next-intl";
 
@@ -52,6 +53,10 @@ export function AccountMenu({ name, email, avatar }: { name: string; email: stri
             <p className="text-xs break-all note-muted">{email}</p>
           </div>
         </div>
+        <Link href="/account" data-testid="account-settings-row" className={menuRow} onClick={() => menu.current?.hidePopover()}>
+          <LineArt.Owner className="size-5" />
+          {t("settings")}
+        </Link>
         <div className="my-1 border-t border-dashed border-current/20" />
         <ThemeSwitch />
         <div className="my-1 border-t border-dashed border-current/20" />

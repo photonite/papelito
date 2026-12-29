@@ -565,7 +565,16 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "accept_share":
+            "allow_email_change":
+{ Args: { "p_email": string }; Returns: boolean
+                           },
+"allow_passkey_enrollment":
+{ Args: never; Returns: boolean
+                           },
+"remove_passkey":
+{ Args: { "p_passkey": string }; Returns: boolean
+                           },
+"accept_share":
 { Args: { "p_token": string }; Returns: boolean
                            },
 "add_attachment":

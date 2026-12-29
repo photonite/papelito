@@ -35,3 +35,15 @@ it("exchanges an OAuth code and returns to an invitation using the existing cook
   expect(mocks.exchange).toHaveBeenCalledWith("example");
   expect(response.headers.get("location")).toBe(`https://example.test${path}`);
 });
+
+it("sends a Google account already connected elsewhere back to the Account page", async () => {
+  const request = new NextRequest("https://example.test/auth/callback?error=server_error&error_code=identity_already_exists", {
+    headers: { cookie: "papelito-return-to=/account" },
+  });
+  expect((await GET(request)).headers.get("location")).toBe("https://example.test/account?google=taken");
+});
+
+it("sends any other failed connection back to the Account page", async () => {
+  const request = new NextRequest("https://example.test/auth/callback?error=access_denied", { headers: { cookie: "papelito-return-to=/account" } });
+  expect((await GET(request)).headers.get("location")).toBe("https://example.test/account?google=failed");
+});

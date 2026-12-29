@@ -6,9 +6,10 @@ import { boxField } from "@/components/ui/form-field-styles";
 import { NAME_MAX } from "@/lib/user-name";
 import { saveName } from "./actions";
 
-export function NameForm({ next }: { next?: string }) {
+/** Asks for a name, then goes on to `next`. On the Account page it starts from the current name. */
+export function NameForm({ next, initial = "" }: { next?: string; initial?: string }) {
   const t = useTranslations("welcome");
-  const [name, setName] = useState("");
+  const [name, setName] = useState(initial);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
@@ -26,12 +27,12 @@ export function NameForm({ next }: { next?: string }) {
     <form onSubmit={submit} className="flex w-full max-w-xs flex-col gap-3">
       <label className="flex flex-col gap-1 text-start text-sm">
         {t("label")}
-        <input value={name} onChange={(event) => setName(event.target.value)} maxLength={NAME_MAX} autoComplete="name" required autoFocus className={boxField} />
+        <input value={name} onChange={(event) => setName(event.target.value)} maxLength={NAME_MAX} autoComplete="name" required autoFocus={!initial} className={boxField} />
       </label>
       <p className="text-xs opacity-70">{t("hint")}</p>
       {error && <p role="alert" className="text-sm text-danger">{t(error)}</p>}
       <button type="submit" disabled={pending} className="w-full rounded-lg bg-foreground px-4 py-2.5 font-medium text-background hover:opacity-90 disabled:opacity-60">
-        {t("submit")}
+        {t(initial ? "save" : "submit")}
       </button>
     </form>
   );

@@ -10,7 +10,8 @@ export async function saveName(name: string, next?: string): Promise<{ error?: "
   if (!value) return { error: "nameRequired" };
   if ([...value].length > NAME_MAX) return { error: "nameTooLong" };
   const { supabase } = await requireUser();
-  const { error } = await supabase.auth.updateUser({ data: { full_name: value } });
+  // Google rewrites full_name on every sign-in; papelito_name is ours alone, so a chosen name stays.
+  const { error } = await supabase.auth.updateUser({ data: { papelito_name: value } });
   // A new session token carries the name, so the proxy stops asking for it.
   if (error || (await supabase.auth.refreshSession()).error) return { error: "nameFailed" };
   redirect(safeReturnPath(next));

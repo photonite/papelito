@@ -10,14 +10,15 @@ import { Wordmark } from "@/components/ui/wordmark";
 import Link from "next/link";
 import { InstallGlyph } from "@/components/ui/glyphs";
 
-type Params = Promise<{ error?: string; next?: string }>;
+type Params = Promise<{ error?: string; next?: string; reauth?: string }>;
 
 async function SignIn({ searchParams }: { searchParams: Params }) {
   const t = await getTranslations("login");
-  const { error, next } = await searchParams;
+  const { error, next, reauth } = await searchParams;
   const path = safeReturnPath(typeof next === "string" ? next : undefined);
   return (
     <>
+      {reauth === "1" && <p role="status" className="text-sm">{t("reauth")}</p>}
       {error && (
         <p role="alert" className="text-sm text-danger">
           {t(error === "link" ? "linkFailed" : "cancelled")}

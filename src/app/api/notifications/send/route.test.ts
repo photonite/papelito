@@ -20,6 +20,7 @@ import { POST } from "./route";
 const row = (id: number, user: string, extra = {}) => ({ id, user_id: user, category: "progress", kind: "done_by_recipient", actor_name: "Sam", todo_id: `todo-${id}`, todo_title: "flights", email: `${user}@b.test`, ...extra });
 let emails: object[] = [];
 let pushes: object[] = [];
+let notices: object[] = [];
 
 const call = (authorization?: string) =>
   POST(new Request("http://app/api/notifications/send", { method: "POST", headers: authorization ? { authorization } : {} }));
@@ -36,8 +37,10 @@ beforeEach(() => {
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "http://db");
   emails = [row(7, "u1", { email: "a@b.test" })];
   pushes = [];
+  notices = [];
   rpc.mockImplementation(async (fn: string) =>
-    fn === "claim_due_emails" ? { data: emails, error: null } : fn === "claim_due_pushes" ? { data: pushes, error: null } : { error: null },
+    fn === "claim_due_emails" ? { data: emails, error: null } : fn === "claim_due_pushes" ? { data: pushes, error: null }
+      : fn === "claim_security_notices" ? { data: notices, error: null } : { error: null },
   );
 });
 afterEach(() => {
@@ -59,21 +62,21 @@ describe("authorization", () => {
 
 test("sends what it claims and responds with counts only", async () => {
   const response = await call("Bearer s3cret");
-  expect(await response.json()).toEqual({ sent: 1, failed: 0, pushed: 0, pushFailed: 0, reminded: 0 });
+  expect(await response.json()).toEqual({ sent: 1, failed: 0, pushed: 0, pushFailed: 0, reminded: 0, notices: 0 });
   expect(sendMail).toHaveBeenCalledWith(expect.objectContaining({ to: "a@b.test" }));
   expect(rpc).toHaveBeenCalledWith("mark_email_sent", { p_id: 7 });
 });
 
 test("an SMTP failure leaves the row retryable", async () => {
   sendMail.mockRejectedValue(new Error("connection refused"));
-  expect(await (await call("Bearer s3cret")).json()).toEqual({ sent: 0, failed: 1, pushed: 0, pushFailed: 0, reminded: 0 });
+  expect(await (await call("Bearer s3cret")).json()).toEqual({ sent: 0, failed: 1, pushed: 0, pushFailed: 0, reminded: 0, notices: 0 });
   expect(rpc).toHaveBeenCalledWith("mark_email_failed", { p_id: 7 });
   expect(rpc).not.toHaveBeenCalledWith("mark_email_sent", expect.anything());
 });
 
 test("with SMTP_URL unset nothing is claimed or sent", async () => {
   vi.stubEnv("SMTP_URL", "");
-  expect(await (await call("Bearer s3cret")).json()).toEqual({ sent: 0, failed: 0, pushed: 0, pushFailed: 0, reminded: 0 });
+  expect(await (await call("Bearer s3cret")).json()).toEqual({ sent: 0, failed: 0, pushed: 0, pushFailed: 0, reminded: 0, notices: 0 });
   expect(rpc).not.toHaveBeenCalledWith("claim_due_emails");
   expect(sendMail).not.toHaveBeenCalled();
 });
@@ -219,4 +222,14 @@ describe("reminders", () => {
     expect(await res.json()).toMatchObject({ sent: 1, reminded: 0 });
     expect(rpc).toHaveBeenCalledWith("set_reminder_moments", { p_rows: [expect.objectContaining({ id: "r1", gone: true })] });
   });
+});
+
+test("sends a queued passkey notice to the account email, in its language", async () => {
+  emails = [];
+  notices = [{ id: 1, kind: "passkey_added", passkey_name: "Chrome on Mac", created_at: "2027-01-05T10:30:00Z", email: "alice@b.test", locale: "es" }];
+  expect(await (await call("Bearer s3cret")).json()).toEqual({ sent: 0, failed: 0, pushed: 0, pushFailed: 0, reminded: 0, notices: 1 });
+  const mail = sendMail.mock.calls[0][0];
+  expect(mail.to).toBe("alice@b.test");
+  expect(mail.subject).toBe("Se agregó una llave de acceso a tu cuenta de Papelito");
+  expect(mail.text).toContain("Chrome on Mac");
 });

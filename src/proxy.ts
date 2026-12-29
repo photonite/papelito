@@ -26,7 +26,8 @@ export async function proxy(request: NextRequest) {
   const user = data?.claims?.sub ? data.claims : null;
 
   // Someone already signed in has no use for the login page: send them on.
-  if (user && request.method === "GET" && request.nextUrl.pathname === "/login") {
+  // Except when asked to sign in again, as the Account page does before adding a passkey.
+  if (user && request.method === "GET" && request.nextUrl.pathname === "/login" && request.nextUrl.searchParams.get("reauth") !== "1") {
     const url = request.nextUrl.clone();
     const next = safeReturnPath(request.nextUrl.searchParams.get("next") ?? undefined);
     const [path, query = ""] = next.split("?");

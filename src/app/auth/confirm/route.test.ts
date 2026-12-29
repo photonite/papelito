@@ -39,3 +39,16 @@ it("does not try a link of another type", async () => {
   expect(mocks.verifyOtp).not.toHaveBeenCalled();
   expect(response.headers.get("location")).toBe("https://example.test/login?error=link");
 });
+
+it("confirms an email change and lands on the Account page", async () => {
+  mocks.verifyOtp.mockResolvedValue({ error: null });
+  const response = await open("token_hash=hash_new&type=email_change&next=%2Faccount");
+  expect(mocks.verifyOtp).toHaveBeenCalledWith({ token_hash: "hash_new", type: "email_change" });
+  expect(response.headers.get("location")).toBe("https://example.test/account?changed=email");
+});
+
+it("sends an expired email-change link back to sign-in, then the Account page", async () => {
+  mocks.verifyOtp.mockResolvedValue({ error: { code: "otp_expired" } });
+  const response = await open("token_hash=old&type=email_change&next=%2Faccount");
+  expect(response.headers.get("location")).toBe("https://example.test/login?error=link&next=%2Faccount");
+});
