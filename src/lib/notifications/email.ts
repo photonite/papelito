@@ -14,7 +14,7 @@ export type EmailDetails = {
   parent?: { id: string; title: string } | null;
   subtasks?: { title: string; done: boolean }[];
   subtask_count?: number;
-  comments?: { author: string; body: string }[];
+  comments?: { author: string; avatar?: string | null; body: string }[];
   /** What the mentions in the description and comments show the recipient. */
   mentions?: Resolved;
 };
@@ -80,7 +80,7 @@ function entryFor(n: Input, base: string, locale: Locale): Entry {
       subtasks,
       moreSubtasks: Math.max(0, (d.subtask_count ?? 0) - subtasks.length),
       moreText: t("more", { count: Math.max(0, (d.subtask_count ?? 0) - subtasks.length) }),
-      comments: (d.comments ?? []).map((c) => ({ author: userText(c.author, 80), body: userText(words(c.body), 280) })),
+      comments: (d.comments ?? []).map((c) => ({ author: userText(c.author, 80), avatar: c.avatar, body: userText(words(c.body), 280) })),
     },
     main,
     secondary,

@@ -3,6 +3,10 @@ import { illustrations } from "./illustrations";
 import { mark } from "./mark";
 import { directionOf, DEFAULT_LOCALE, type Locale } from "@/i18n/locales";
 import { APP_NAME, APP_SLUG } from "@/lib/brand";
+import { animalOf, photoOf } from "@/lib/avatar";
+import { avatar } from "coquena-avatars";
+import face from "coquena-avatars/face";
+import { createRequire } from "node:module";
 
 /** The notes' own colors, as hex: mail clients have no custom properties. */
 const notes: Record<string, string> = {
@@ -39,7 +43,8 @@ export type EmailContent = {
     moreSubtasks?: number;
     /** "and 3 more", in the email's language. */
     moreText?: string;
-    comments?: { author: string; body: string }[];
+    /** `avatar` is the author's stored picture: a Google photo address or `origami:<n>`. */
+    comments?: { author: string; avatar?: string | null; body: string }[];
   };
   /** Several things in one email: each a line, its note when it has one, and its links. */
   entries?: { headline: string; note?: NonNullable<EmailContent["note"]>; links: Action[] }[];
@@ -57,10 +62,17 @@ export type EmailContent = {
   locale?: Locale;
 };
 
+// sharp's ES module build makes this module async under Turbopack, and then importers get undefined exports; its CommonJS build loads synchronously.
+const sharp: typeof import("sharp").default = createRequire(import.meta.url)("sharp");
 const e = escapeHtml;
 /** The mark in the header: attached to the mail itself, so it shows without loading anything from a server and keeps working whatever the address of the app becomes. The name beside it is text, so the header still reads if the image is blocked. */
 const MARK_CID = `mark@${APP_SLUG}`;
 const lines = (s: string) => e(s).replace(/\n/g, "<br>");
+/** A comment author's animal, attached once per email: Gmail and Outlook don't show SVG. */
+const animalCid = (n: number) => `animal-${n}@${APP_SLUG}`;
+type Comment = NonNullable<NonNullable<EmailContent["note"]>["comments"]>[number];
+/** A Google photo is the one picture an email loads from a server. */
+const authorPicture = (c: Comment) => photoOf(c.avatar) ?? `cid:${animalCid(animalOf(c.author, c.avatar))}`;
 
 function noteHtml(n: NonNullable<EmailContent["note"]>, side: "left" | "right") {
   let inner = `<div style="font-size:20px;line-height:28px;font-weight:600;${n.done ? "text-decoration:line-through;" : ""}">${n.done ? "&#9745;" : "&#9744;"}&nbsp; ${e(n.title)}</div>`;
@@ -73,7 +85,7 @@ function noteHtml(n: NonNullable<EmailContent["note"]>, side: "left" | "right") 
   }
   for (const c of n.comments ?? []) {
     inner += `<table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="margin-top:14px;table-layout:fixed;"><tr>
-<td width="32" valign="top"><div style="width:32px;height:32px;border-radius:16px;background:${ink};color:#ffffff;font-size:14px;line-height:32px;text-align:center;">${e([...c.author][0]?.toUpperCase() ?? "?")}</div></td>
+<td width="32" valign="top"><img src="${e(authorPicture(c))}" width="32" height="32" alt="" style="display:block;width:32px;height:32px;border:0;border-radius:16px;"></td>
 <td valign="top" style="padding-${side}:10px;"><div style="font-size:12px;line-height:16px;color:${muted};">${e(c.author)}</div>
 <div style="margin-top:3px;background:#ffffff;border-radius:4px 12px 12px 12px;padding:8px 12px;font-size:15px;line-height:21px;">${lines(c.body)}</div></td>
 </tr></table>`;
@@ -131,11 +143,19 @@ ${c.secondary ? `<div style="margin-top:14px;"><a href="${e(c.secondary.url)}" s
     c.unsubscribe ? `${c.footer}\n${c.unsubscribe.label}: ${c.unsubscribe.url}` : c.footer,
   ].join("\n\n") + "\n";
 
+  const animals = new Set(
+    [c.note, ...(c.entries ?? []).map((en) => en.note)]
+      .flatMap((n) => n?.comments ?? [])
+      .filter((m) => !photoOf(m.avatar))
+      .map((m) => animalOf(m.author, m.avatar)),
+  );
   const attachments = [
     { filename: "mark.png", content: Buffer.from(mark, "base64"), cid: MARK_CID, contentDisposition: "inline" as const },
     ...(c.picture
       ? [{ filename: `${c.picture}.png`, content: Buffer.from(illustrations[c.picture], "base64"), cid: `${c.picture}@${APP_SLUG}`, contentDisposition: "inline" as const }]
       : []),
+    // A sharp pipeline is a readable stream, which nodemailer takes as content, so rendering stays synchronous.
+    ...[...animals].map((n) => ({ filename: `animal-${n}.png`, content: sharp(Buffer.from(avatar(n, { variant: face }))).resize(64, 64).png(), cid: animalCid(n), contentDisposition: "inline" as const })),
   ];
   return { html, text, attachments };
 }

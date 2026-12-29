@@ -75,7 +75,7 @@ describe("email content per kind", () => {
     const m = mail("commented");
     expect(m.html).toContain('<img src="cid:mark@papelito" width="28" height="28" alt=""');
     expect(m.html).toContain("Papelito</span>");
-    const png = m.attachments.find((a) => a.cid === "mark@papelito")!;
+    const png = m.attachments.find((a) => a.cid === "mark@papelito")! as { content: Buffer; contentDisposition: string };
     expect(png.contentDisposition).toBe("inline");
     // A real PNG, and small enough not to weigh on every mail.
     expect([...png.content.subarray(0, 4)]).toEqual([0x89, 0x50, 0x4e, 0x47]);
@@ -102,6 +102,28 @@ describe("email content per kind", () => {
     expect(m.text).toContain("Sam: see <b>this</b>");
     expect(m.html).toContain("&lt;b&gt;this");
     for (const part of [m.text, m.html]) expect(part).not.toContain("https://evil.test");
+  });
+
+  test("shows each comment's author as their Google photo or their attached animal", async () => {
+    const photo = "https://lh3.googleusercontent.com/a/sam";
+    const m = mail("commented", {
+      comments: [
+        { author: "Sam", avatar: photo, body: "one" },
+        { author: "Mia", avatar: "origami:7", body: "two" },
+        { author: "Mia", avatar: "origami:7", body: "three" },
+        { author: "Jo", avatar: "https://evil.test/jo.png", body: "four" },
+      ],
+    });
+    expect(m.html).toContain(`<img src="${photo}" width="32"`);
+    expect(m.html.match(/src="cid:animal-7@papelito"/g)).toHaveLength(2);
+    expect(m.html).not.toContain("evil.test");
+    expect(m.html).not.toMatch(/src="http(?!s:\/\/lh3\.googleusercontent\.com\/)/);
+    const animals = m.attachments.filter((a) => a.cid.startsWith("animal-"));
+    // Mia's animal once, and one picked from Jo's name in place of the foreign address.
+    expect(animals).toHaveLength(2);
+    expect(animals[0]).toMatchObject({ cid: "animal-7@papelito", filename: "animal-7.png", contentDisposition: "inline" });
+    const png = await (animals[0].content as import("sharp").Sharp).toBuffer();
+    expect([...png.subarray(0, 4)]).toEqual([0x89, 0x50, 0x4e, 0x47]);
   });
 
   test("shortens long text", () => {

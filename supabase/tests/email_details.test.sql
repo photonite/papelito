@@ -41,7 +41,7 @@ select is((select details ->> 'description' from claimed), 'outdoors, 80 people'
 select is((select details ->> 'due_date' from claimed), '2027-06-12', 'the due date');
 select is((select details -> 'subtasks' from claimed), '[{"done":true,"title":"flights"},{"done":false,"title":"cake"}]'::jsonb, 'subtasks with their ticks');
 select is((select (details ->> 'subtask_count')::int from claimed), 2, 'how many subtasks');
-select is((select details -> 'comments' from claimed), '[{"body":"first","author":"Sam"},{"body":"second","author":"Sam"},{"body":"fourth","author":"Sam"}]'::jsonb, 'the latest three comments that still exist, oldest first');
+select is((select details -> 'comments' from claimed), '[{"body":"first","author":"Sam","avatar":"origami:210"},{"body":"second","author":"Sam","avatar":"origami:210"},{"body":"fourth","author":"Sam","avatar":"origami:210"}]'::jsonb, 'the latest three comments that still exist, oldest first, with their author''s picture');
 
 delete from public.notifications;
 select pg_temp.act_as('d1');

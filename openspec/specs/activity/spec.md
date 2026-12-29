@@ -245,7 +245,7 @@ The system SHALL record in a card's activity when a member pins or unpins it for
 - **THEN** nothing is added to its activity
 
 ### Requirement: Activity event icons and names
-The system SHALL show an activity-type icon at the start of each activity event. A person's image or initials SHALL appear only immediately beside that person's displayed name, not in place of the event icon or detached from their name.
+The system SHALL show an activity-type icon at the start of each activity event. A person's picture SHALL appear only immediately beside that person's displayed name, not in place of the event icon or detached from their name.
 
 #### Scenario: An identifiable actor
 - **WHEN** an activity event names a person

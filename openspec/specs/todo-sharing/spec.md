@@ -312,7 +312,7 @@ The owner and members of a todo SHALL see the names of everyone currently involv
 - **THEN** no pending or declined invitee identity is returned
 
 ### Requirement: Profile photos
-The system SHALL show the people on a todo with their Google profile photo, and with colored initials when they have none or it cannot be loaded. A photo SHALL be visible only to people who can already see that person's name, and MUST only be loaded from Google's profile image host.
+The system SHALL show the people on a todo with their Google profile photo, and with their origami animal when they have none or it cannot be loaded. A photo SHALL be visible only to people who can already see that person's name, and MUST only be loaded from Google's profile image host.
 
 #### Scenario: Member with a photo
 - **WHEN** Alice opens a todo that Sam is a member of and Sam has a Google photo
@@ -320,7 +320,7 @@ The system SHALL show the people on a todo with their Google profile photo, and 
 
 #### Scenario: No photo
 - **WHEN** a person has no photo, or their photo fails to load
-- **THEN** their initials are shown in its place
+- **THEN** their origami animal is shown in its place
 
 #### Scenario: Photo address on another host
 - **WHEN** a user sets their account's photo address to a server that is not Google's profile image host
