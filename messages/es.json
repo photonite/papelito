@@ -11,7 +11,7 @@
   "account": {
     "label": "Cuenta",
     "signOut": "Cerrar sesión",
-    "settings": "Cuenta"
+    "settings": "Ajustes de la cuenta"
   },
   "accountTransition": {
     "title": "¿Salir de esta cuenta?",

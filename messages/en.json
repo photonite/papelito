@@ -11,7 +11,7 @@
   "account": {
     "label": "Account",
     "signOut": "Sign out",
-    "settings": "Account"
+    "settings": "Account settings"
   },
   "accountTransition": {
     "title": "Leave this account?",

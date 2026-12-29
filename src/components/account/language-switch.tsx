@@ -6,9 +6,9 @@ import { applyLocale, LOCALES, LOCALE_NAMES, type Locale } from "@/i18n/locales"
 import { postTrackedSave } from "@/lib/form-operations/client-request";
 import { useTrackedRouter } from "@/components/saving/fetch-activity";
 import { useBackgroundSave } from "@/components/saving/use-background-save";
-import { fieldError } from "@/components/ui/form-field-styles";
+import { boxField, fieldError } from "@/components/ui/form-field-styles";
 
-/** The language choice. Each language is written in itself, so it can be found whatever the page is in. */
+/** The language choice, a list so more languages fit. Each language is written in itself, so it can be found whatever the page is in. */
 export function LanguageSwitch() {
   const t = useTranslations("language");
   const operationsText = useTranslations("formOperations");
@@ -53,14 +53,10 @@ export function LanguageSwitch() {
     });
   };
   return (
-    <div role="group" aria-label={t("label")}>
-      <div className="grid grid-cols-3 gap-1">
-        {LOCALES.map((l) => (
-          <button key={l} type="button" lang={l} aria-pressed={l === chosen} onClick={() => choose(l)} className="flex min-h-11 items-center justify-center rounded-lg px-1 text-sm hover:bg-foreground/[0.07] aria-pressed:bg-foreground/[0.12] aria-pressed:font-bold aria-pressed:ring-2 aria-pressed:ring-foreground/40">
-            {LOCALE_NAMES[l]}
-          </button>
-        ))}
-      </div>
+    <div>
+      <select aria-label={t("label")} value={chosen} onChange={(e) => choose(e.target.value as Locale)} className={`${boxField} w-full min-h-11`}>
+        {LOCALES.map((l) => <option key={l} value={l} lang={l}>{LOCALE_NAMES[l]}</option>)}
+      </select>
       {error && <p role="alert" className={fieldError}>{error}</p>}
     </div>
   );

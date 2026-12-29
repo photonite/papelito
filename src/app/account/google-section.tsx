@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { Fragment, useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { createClient } from "@/lib/supabase/client";
-import { secondary, smallIconButton } from "@/components/ui/buttons";
+import { quiet, secondary, smallIconButton } from "@/components/ui/buttons";
 import { LinkOffGlyph, RefreshGlyph } from "@/components/ui/glyphs";
 import { RETURN_COOKIE } from "@/lib/sharing/return-path";
 
@@ -67,15 +67,21 @@ export function GoogleSection({ accounts, error: returned }: { accounts: Google[
       {accounts.length ? (
         <ul className="flex flex-col divide-y divide-dashed divide-current/20">
           {accounts.map((a) => (
-            <li key={a.id} className="flex items-center justify-between gap-2 py-1">
+            <li key={a.id} className="flex flex-wrap items-center justify-between gap-x-2 py-1">
               <bdi dir="ltr" className="min-w-0 font-medium break-all">{a.email}</bdi>
-              <span className="flex shrink-0">
-                <button type="button" disabled={pending} onClick={() => connect(a.id)} aria-label={t("googleSwitch")} data-tooltip={t("googleSwitch")} className={smallIconButton}>
-                  <RefreshGlyph className="size-4" />
-                </button>
-                <button type="button" disabled={pending} onClick={() => disconnect(a.id)} aria-label={t("googleDisconnect")} data-tooltip={t("googleDisconnect")} className={smallIconButton}>
-                  <LinkOffGlyph className="size-4" />
-                </button>
+              <span className="flex shrink-0 max-sm:-ms-3 max-sm:w-full max-sm:flex-wrap">
+                {([["googleSwitch", RefreshGlyph, connect], ["googleDisconnect", LinkOffGlyph, disconnect]] as const).map(([label, Glyph, run]) => (
+                  // Tooltips need a pointer, so on a phone the words are written out.
+                  <Fragment key={label}>
+                    <button type="button" disabled={pending} onClick={() => run(a.id)} aria-label={t(label)} data-tooltip={t(label)} className={`${smallIconButton} max-sm:hidden`}>
+                      <Glyph className="size-4" />
+                    </button>
+                    <button type="button" disabled={pending} onClick={() => run(a.id)} className={`${quiet} sm:hidden`}>
+                      <Glyph className="size-4" />
+                      {t(label)}
+                    </button>
+                  </Fragment>
+                ))}
               </span>
             </li>
           ))}

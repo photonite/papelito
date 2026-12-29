@@ -21,4 +21,4 @@ The system SHALL let a signed-in user choose their language on their Account pag
 
 #### Scenario: Language on the Account page
 - **WHEN** a signed-in user opens their Account page
-- **THEN** a Language part lists English, Español and العربية, each written in itself, with the current one marked, and the user menu no longer holds the choice
+- **THEN** a Language part offers a list of English, Español and العربية, each written in itself, with the current one chosen, and the user menu no longer holds the choice
