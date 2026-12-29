@@ -15,6 +15,11 @@ export function isCancel(error: unknown) {
   return e?.code === "ERROR_CEREMONY_ABORTED" || e?.name === "NotAllowedError" || e?.cause?.name === "NotAllowedError" || e?.cause?.name === "AbortError";
 }
 
+/** Whether the server turned a passkey down, as opposed to the browser failing before it got there. */
+export function isRefusal(error: unknown) {
+  return typeof (error as { status?: unknown } | null)?.status === "number";
+}
+
 /**
  * Proves it is the person, with a passkey, without signing out: a fresh passkey sign-in in the same browser.
  * A passkey of another account would quietly switch to that account, so that ends signed out.

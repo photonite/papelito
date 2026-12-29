@@ -1314,8 +1314,7 @@
     "submit": "Continue",
     "nameRequired": "Write your name.",
     "nameTooLong": "A name can be at most 60 characters.",
-    "nameFailed": "Couldn't save your name. Please try again.",
-    "save": "Save"
+    "nameFailed": "Couldn't save your name. Please try again."
   },
   "accountPage": {
     "metaTitle": "Account",
@@ -1323,7 +1322,6 @@
     "back": "Back to your boards",
     "nameHeading": "Name",
     "emailHeading": "Email",
-    "invitesOnly": "Invitations and notifications reach you only at <b>{email}</b>.",
     "change": "Change email",
     "newEmail": "New email",
     "send": "Send confirmation",
@@ -1357,6 +1355,16 @@
     "removeFailed": "Couldn't remove the passkey. Try again.",
     "confirmFailed": "That passkey didn't work. Try again.",
     "otherAccount": "That passkey belongs to another account, so you've been signed out.",
-    "unsupported": "This browser can't use passkeys."
+    "unsupported": "This browser can't use passkeys.",
+    "invitesHere": "Invitations and notifications reach you only at this address.",
+    "googleIntro": "Sign in with a Google account as well as by email.",
+    "nameIntro": "People on your boards and cards see it.",
+    "save": "Save"
+  },
+  "error": {
+    "title": "Something went wrong",
+    "body": "{app} couldn't load this page. Try again in a moment.",
+    "retry": "Try again",
+    "home": "Go to your boards"
   }
 }

@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from "vitest";
-import { confirmWithPasskey, deviceName, isCancel } from "./passkeys";
+import { confirmWithPasskey, deviceName, isCancel, isRefusal } from "./passkeys";
 
 describe("deviceName", () => {
   test.each([
@@ -42,4 +42,10 @@ describe("confirmWithPasskey", () => {
     expect(await confirmWithPasskey(a as never)).toBe("cancelled");
     expect(a.signOut).not.toHaveBeenCalled();
   });
+});
+
+test("only the server's answer counts as a refusal", () => {
+  expect(isRefusal({ status: 400, code: "webauthn_credential_not_found" })).toBe(true);
+  expect(isRefusal({ code: "ERROR_PASSTHROUGH_SEE_CAUSE_PROPERTY", cause: { name: "NotSupportedError" } })).toBe(false);
+  expect(isRefusal(null)).toBe(false);
 });

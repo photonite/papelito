@@ -4,6 +4,9 @@ import type { SVGProps } from "react";
 export const Owner = (props: SVGProps<SVGSVGElement>) => (
   <svg aria-hidden className="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M9.5 5a3 3 0 1 1 0 6 3 3 0 0 1 0-6M4 18.5c.3-3.2 2.3-5 5.5-5s5.2 1.8 5.5 5M15.5 5.3a3 3 0 0 1 0 5.4M17.5 14c1.5.8 2.3 2.3 2.5 4.5"/></svg>
 );
+export const Account = (props: SVGProps<SVGSVGElement>) => (
+  <svg aria-hidden className="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18M12 7.5a3 3 0 1 1 0 6 3 3 0 0 1 0-6M6.4 18.3c1-2.3 3-3.5 5.6-3.5s4.6 1.2 5.6 3.5"/></svg>
+);
 export const Target = (props: SVGProps<SVGSVGElement>) => (
   <svg aria-hidden className="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M14.4 5.3A8.3 8.3 0 1 0 18.7 9.6"/><path d="M12.3 9.4A4 4 0 1 0 14.6 11.7"/><path d="M10.8 13.2L17 7M17 7V4.3l2.7-2.7.6 2.1 2.1.6L19.7 7z"/></svg>
 );

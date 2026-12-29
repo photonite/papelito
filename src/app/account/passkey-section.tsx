@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
 import { createClient } from "@/lib/supabase/client";
 import { confirmWithPasskey, deviceName, isCancel } from "@/lib/passkeys";
+import { secondary, smallIconButton } from "@/components/ui/buttons";
+import { Icon } from "@/components/ui/icon";
 
 // The most passkeys Supabase lets one account hold.
 const MAX_PASSKEYS = 10;
@@ -12,7 +14,6 @@ export const REAUTH_URL = "/login?reauth=1&next=%2Faccount";
 
 type Passkey = { id: string; name: string; createdAt: string };
 
-const button = "min-h-11 self-start rounded-lg border border-current/40 px-4 font-medium hover:bg-current/5 disabled:opacity-60";
 
 export function PasskeySection({ passkeys }: { passkeys: Passkey[] }) {
   const t = useTranslations("accountPage");
@@ -55,29 +56,29 @@ export function PasskeySection({ passkeys }: { passkeys: Passkey[] }) {
 
   return (
     <>
-      <p>{t("passkeysIntro")}</p>
+      <p className="note-muted">{t("passkeysIntro")}</p>
       {passkeys.length ? (
         <ul className="flex flex-col divide-y divide-dashed divide-current/20">
           {passkeys.map((p) => (
-            <li key={p.id} className="flex items-center justify-between gap-3 py-2">
+            <li key={p.id} className="flex items-center justify-between gap-3 py-1.5">
               <div className="min-w-0">
                 <p className="font-medium break-words">{p.name}</p>
-                <p className="text-xs opacity-70">{t("addedOn", { date: format.dateTime(new Date(p.createdAt), { dateStyle: "medium" }) })}</p>
+                <p className="text-xs note-muted">{t("addedOn", { date: format.dateTime(new Date(p.createdAt), { dateStyle: "medium" }) })}</p>
               </div>
-              <button type="button" disabled={pending} onClick={() => remove(p.id)} className="min-h-11 px-2 underline disabled:opacity-60">
-                {t("remove")}
+              <button type="button" disabled={pending} onClick={() => remove(p.id)} aria-label={`${t("remove")}: ${p.name}`} data-tooltip={t("remove")} className={smallIconButton}>
+                <Icon e="🗑️" className="size-5" />
               </button>
             </li>
           ))}
         </ul>
       ) : (
-        <p className="opacity-70">{t("passkeysNone")}</p>
+        <p className="italic note-muted">{t("passkeysNone")}</p>
       )}
-      {passkeys.length === 1 && <p role="note">{t("backup")}</p>}
+      {passkeys.length === 1 && <p role="note" className="rounded-lg bg-foreground/[0.06] px-3 py-2">{t("backup")}</p>}
       {passkeys.length >= MAX_PASSKEYS ? (
-        <p>{t("limit")}</p>
+        <p className="note-muted">{t("limit")}</p>
       ) : (
-        <button type="button" disabled={pending} onClick={add} className={button}>{t("add")}</button>
+        <button type="button" disabled={pending} onClick={add} className={`${secondary} self-start`}>{t("add")}</button>
       )}
       {error && <p role="alert" className="text-danger">{t(error)}</p>}
     </>

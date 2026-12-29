@@ -9,7 +9,6 @@ import { signOut } from "@/app/actions";
 import { forgetDriveAccess } from "@/lib/google-drive/picker";
 import { Avatar } from "@/components/ui/avatar";
 import { clearFilters } from "@/components/board/filters";
-import { LanguageSwitch } from "./language-switch";
 import { ThemeSwitch } from "./theme-switch";
 import { Rich } from "@/components/ui/rich";
 import { ExportButton } from "@/components/transfer/export-panel";
@@ -53,14 +52,13 @@ export function AccountMenu({ name, email, avatar }: { name: string; email: stri
             <p className="text-xs break-all note-muted">{email}</p>
           </div>
         </div>
+        <div className="my-1 border-t border-dashed border-current/20" />
         <Link href="/account" data-testid="account-settings-row" className={menuRow} onClick={() => menu.current?.hidePopover()}>
-          <LineArt.Owner className="size-5" />
+          <LineArt.Account className="size-5" />
           {t("settings")}
         </Link>
         <div className="my-1 border-t border-dashed border-current/20" />
         <ThemeSwitch />
-        <div className="my-1 border-t border-dashed border-current/20" />
-        <LanguageSwitch />
         <div className="my-1 border-t border-dashed border-current/20" />
         {/* Everything at once: all boards and cards out, and a file of boards or cards back in. */}
         <ExportButton scope="all" id={null} panel="export-all" row from={{ menu: "account-menu", anchor: "--account-menu" }} />

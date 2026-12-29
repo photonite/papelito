@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { boxField } from "@/components/ui/form-field-styles";
 import { GoogleButton } from "./google-button";
 import { requestSignInEmail, verifySignInCode, type SignInError } from "./email-sign-in";
-import { isCancel } from "@/lib/passkeys";
+import { isCancel, isRefusal } from "@/lib/passkeys";
 
 // Loaded when used, as in the Google button, so the Supabase client stays out of the page's first load.
 const auth = async () => (await import("@/lib/supabase/client")).createClient().auth;
@@ -33,7 +33,8 @@ export function SignInOptions({ returnTo }: { returnTo?: string }) {
     setPasskeyFailed(false);
     const { error } = await (await auth()).signInWithPasskey(conditional ? { options: { mediation: "conditional" } } : undefined);
     if (!error) return signedIn();
-    if (!isCancel(error)) setPasskeyFailed(true);
+    // The autofill request waits quietly in the background: only a passkey the person picked and the server refused is worth saying.
+    if (conditional ? isRefusal(error) : !isCancel(error)) setPasskeyFailed(true);
   }
 
   // Offers saved passkeys in the email field's autofill, where the browser can.

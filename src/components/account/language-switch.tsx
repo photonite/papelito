@@ -53,8 +53,7 @@ export function LanguageSwitch() {
     });
   };
   return (
-    <div role="group" aria-label={t("label")} className="p-2">
-      <p className="mb-1 px-1 text-xs note-muted">{t("label")}</p>
+    <div role="group" aria-label={t("label")}>
       <div className="grid grid-cols-3 gap-1">
         {LOCALES.map((l) => (
           <button key={l} type="button" lang={l} aria-pressed={l === chosen} onClick={() => choose(l)} className="flex min-h-11 items-center justify-center rounded-lg px-1 text-sm hover:bg-foreground/[0.07] aria-pressed:bg-foreground/[0.12] aria-pressed:font-bold aria-pressed:ring-2 aria-pressed:ring-foreground/40">

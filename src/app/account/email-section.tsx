@@ -3,12 +3,11 @@
 import { useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
+import { primary, quiet, secondary } from "@/components/ui/buttons";
 import { boxField } from "@/components/ui/form-field-styles";
 import { createClient } from "@/lib/supabase/client";
 import { confirmWithPasskey } from "@/lib/passkeys";
 
-const primary = "min-h-11 rounded-lg bg-foreground px-4 font-medium text-background hover:opacity-90 disabled:opacity-60";
-const quiet = "min-h-11 px-2 underline disabled:opacity-60";
 const address = (chunks: React.ReactNode) => <bdi dir="ltr" className="font-semibold break-all">{chunks}</bdi>;
 
 export function EmailSection({ email, hasPasskey, justChanged }: { email: string; hasPasskey: boolean; justChanged: boolean }) {
@@ -63,11 +62,14 @@ export function EmailSection({ email, hasPasskey, justChanged }: { email: string
 
   return (
     <>
-      <p><bdi dir="ltr" className="font-medium break-all">{email}</bdi></p>
-      <p>{t.rich("invitesOnly", { email, b: address })}</p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <bdi dir="ltr" className="font-medium break-all">{email}</bdi>
+        {!open && !sentTo && <button type="button" onClick={() => setOpen(true)} className={secondary}>{t("change")}</button>}
+      </div>
+      <p className="note-muted">{t("invitesHere")}</p>
       {justChanged && <p role="status">{t.rich("changed", { email, b: address })}</p>}
       {sentTo ? (
-        <form onSubmit={verify} className="flex flex-col gap-2">
+        <form onSubmit={verify} className="flex flex-col gap-2 border-t border-dashed border-current/20 pt-3">
           <p role="status">{t.rich("sent", { email: sentTo, b: address })}</p>
           <label className="flex flex-col gap-1">
             {t("codeLabel")}
@@ -75,26 +77,24 @@ export function EmailSection({ email, hasPasskey, justChanged }: { email: string
               className={`${boxField} text-center text-2xl tracking-[0.4em]`} />
           </label>
           {alert}
-          <div className="flex gap-3">
+          <div className="flex flex-wrap gap-2">
             <button type="submit" disabled={pending} className={primary}>{t("codeSubmit")}</button>
             <button type="button" disabled={pending} onClick={() => { setSentTo(null); setCode(""); setError(null); }} className={quiet}>{t("cancel")}</button>
           </div>
         </form>
       ) : open ? (
-        <form onSubmit={send} className="flex flex-col gap-2">
+        <form onSubmit={send} className="flex flex-col gap-2 border-t border-dashed border-current/20 pt-3">
           <label className="flex flex-col gap-1">
             {t("newEmail")}
-            <input type="email" dir="ltr" value={next} onChange={(e) => setNext(e.target.value)} autoComplete="email" required autoFocus className={boxField} />
+            <input type="email" dir="ltr" value={next} onChange={(e) => setNext(e.target.value)} autoComplete="email" required autoFocus className={`${boxField} w-full`} />
           </label>
           {alert}
-          <div className="flex gap-3">
+          <div className="flex flex-wrap gap-2">
             <button type="submit" disabled={pending} className={primary}>{t("send")}</button>
             <button type="button" disabled={pending} onClick={() => { setOpen(false); setError(null); }} className={quiet}>{t("cancel")}</button>
           </div>
         </form>
-      ) : (
-        <button type="button" onClick={() => setOpen(true)} className={`${quiet} self-start`}>{t("change")}</button>
-      )}
+      ) : null}
     </>
   );
 }

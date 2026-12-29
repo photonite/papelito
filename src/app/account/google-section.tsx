@@ -4,13 +4,14 @@ import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { createClient } from "@/lib/supabase/client";
+import { secondary, smallIconButton } from "@/components/ui/buttons";
+import { LinkOffGlyph, RefreshGlyph } from "@/components/ui/glyphs";
 import { RETURN_COOKIE } from "@/lib/sharing/return-path";
 
-type Google = { id: string; email: string; createdAt: string };
+type Google = { id: string; email: string };
 
 // The Google account to let go of once the new one is connected: linking leaves the page, so it is kept across the trip.
 const SWITCH_KEY = "papelito-google-switch";
-const quiet = "min-h-11 px-2 underline disabled:opacity-60";
 
 async function unlink(id: string) {
   const auth = createClient().auth;
@@ -66,23 +67,24 @@ export function GoogleSection({ accounts, error: returned }: { accounts: Google[
       {accounts.length ? (
         <ul className="flex flex-col divide-y divide-dashed divide-current/20">
           {accounts.map((a) => (
-            <li key={a.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-              <bdi dir="ltr" className="font-medium break-all">{a.email}</bdi>
-              <span className="flex gap-2">
-                <button type="button" disabled={pending} onClick={() => connect(a.id)} className={quiet}>{t("googleSwitch")}</button>
-                <button type="button" disabled={pending} onClick={() => disconnect(a.id)} className={quiet}>{t("googleDisconnect")}</button>
+            <li key={a.id} className="flex items-center justify-between gap-2 py-1">
+              <bdi dir="ltr" className="min-w-0 font-medium break-all">{a.email}</bdi>
+              <span className="flex shrink-0">
+                <button type="button" disabled={pending} onClick={() => connect(a.id)} aria-label={t("googleSwitch")} data-tooltip={t("googleSwitch")} className={smallIconButton}>
+                  <RefreshGlyph className="size-4" />
+                </button>
+                <button type="button" disabled={pending} onClick={() => disconnect(a.id)} aria-label={t("googleDisconnect")} data-tooltip={t("googleDisconnect")} className={smallIconButton}>
+                  <LinkOffGlyph className="size-4" />
+                </button>
               </span>
             </li>
           ))}
         </ul>
       ) : (
-        <>
-          <p className="opacity-70">{t("googleNone")}</p>
-          <button type="button" disabled={pending} onClick={() => connect()}
-            className="min-h-11 self-start rounded-lg border border-current/40 px-4 font-medium hover:bg-current/5 disabled:opacity-60">
-            {t("googleConnect")}
-          </button>
-        </>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="note-muted">{t("googleIntro")}</p>
+          <button type="button" disabled={pending} onClick={() => connect()} className={secondary}>{t("googleConnect")}</button>
+        </div>
       )}
       {error && <p role="alert" className="text-danger">{t(error)}</p>}
     </>

@@ -47,7 +47,7 @@ Each account SHALL have exactly one account email. Invitations SHALL match a per
 - **THEN** she is in her account
 
 ### Requirement: Account page
-A signed-in person SHALL be able to open an Account page from the account menu. It SHALL show their name, their account email, their connected Google account if any, and their passkeys, and SHALL say that invitations reach them only at their account email.
+A signed-in person SHALL be able to open an Account page from the account menu. It SHALL show their name, their language, their account email, their connected Google account if any, and their passkeys, and SHALL say that invitations reach them only at their account email.
 
 #### Scenario: Opening the Account page
 - **WHEN** Alice opens the account menu and chooses Account

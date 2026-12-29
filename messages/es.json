@@ -1314,8 +1314,7 @@
     "submit": "Seguir",
     "nameRequired": "Escribí tu nombre.",
     "nameTooLong": "Un nombre puede tener como máximo 60 caracteres.",
-    "nameFailed": "No se pudo guardar tu nombre. Intentalo de nuevo.",
-    "save": "Guardar"
+    "nameFailed": "No se pudo guardar tu nombre. Intentalo de nuevo."
   },
   "accountPage": {
     "metaTitle": "Cuenta",
@@ -1323,7 +1322,6 @@
     "back": "Volver a tus tableros",
     "nameHeading": "Nombre",
     "emailHeading": "Mail",
-    "invitesOnly": "Las invitaciones y los avisos te llegan solo a <b>{email}</b>.",
     "change": "Cambiar mail",
     "newEmail": "Mail nuevo",
     "send": "Mandar confirmación",
@@ -1357,6 +1355,16 @@
     "removeFailed": "No pudimos quitar la llave de acceso. Probá de nuevo.",
     "confirmFailed": "Esa llave de acceso no funcionó. Probá de nuevo.",
     "otherAccount": "Esa llave de acceso es de otra cuenta, así que cerramos tu sesión.",
-    "unsupported": "Este navegador no puede usar llaves de acceso."
+    "unsupported": "Este navegador no puede usar llaves de acceso.",
+    "invitesHere": "Las invitaciones y los avisos te llegan solo a esta dirección.",
+    "googleIntro": "Entrá con una cuenta de Google además de por mail.",
+    "nameIntro": "Lo ven las personas de tus tableros y tarjetas.",
+    "save": "Guardar"
+  },
+  "error": {
+    "title": "Algo salió mal",
+    "body": "{app} no pudo cargar esta página. Probá de nuevo en un momento.",
+    "retry": "Probar de nuevo",
+    "home": "Ir a tus tableros"
   }
 }
