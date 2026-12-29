@@ -8,7 +8,7 @@ export function generateStaticParams() {
   return Array.from({ length: ANIMALS }, (_, n) => ({ file: `${n}.svg` }));
 }
 
-export async function GET(_request: Request, { params }: RouteContext<"/avatars/[file]">) {
+export async function GET(_request: Request, { params }: { params: Promise<{ file: string }> }) {
   const n = Number((await params).file.match(/^(\d{1,3})\.svg$/)?.[1] ?? NaN);
   if (!(n < ANIMALS)) return new Response(null, { status: 404 });
   return new Response(avatar(n, { variant: face }), {
