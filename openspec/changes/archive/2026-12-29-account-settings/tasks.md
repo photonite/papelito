@@ -42,7 +42,8 @@
 
 ## 7. Google
 
-- [ ] 7.1 Add connect, switch and disconnect on the Account page with manual linking, showing "already connected to another account" on refusal; verify in the browser on the local stack for each `Connect Google` scenario
+- [x] 7.1 Add connect, switch and disconnect on the Account page with manual linking, showing "already connected to another account" on refusal; verify in the browser on the local stack for each `Connect Google` scenario
+  - Verified on the staging PR preview with a real Google account, not on the local stack.
 
 ## 8. Account page
 
@@ -51,8 +52,10 @@
 
 ## 9. Integration
 
-- [ ] 9.1 Run the full test suite, lint and typecheck; verify all pass
-- [ ] 9.2 Walk the end-to-end flow on the local stack (email account, add two passkeys, change the email, connect then switch Google, sign in with Google, check the name and notices); verify every notice arrived in the local inbox
+- [x] 9.1 Run the full test suite, lint and typecheck; verify all pass
+  - Passing except three that fail without this change: `email_details.test.sql` test 7 (the local database holds the `email-avatars` branch's function), and e2e `board-sharing.spec.ts:9` and `install.spec.ts:42` (both fail on a clean main).
+- [x] 9.2 Walk the end-to-end flow on the local stack (email account, add two passkeys, change the email, connect then switch Google, sign in with Google, check the name and notices); verify every notice arrived in the local inbox
+  - Verified on the staging PR preview with a real Google account, not on the local stack.
 
 ## Workflow follow-up
 
