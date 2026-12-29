@@ -803,7 +803,8 @@
     "title": "الخصوصية",
     "metaTitle": "الخصوصية · {app}",
     "contactTitle": "أسئلة أو حذف بياناتك",
-    "contact": "لطرح سؤال، أو لحذف حسابك وبياناتك، راسل {email}."
+    "contact": "لطرح سؤال، أو لحذف حسابك وبياناتك، راسل {email}.",
+    "s5i2": "صور الحيوانات الرمزية من coquena-avatars لعلاء صالح (npmjs.com/package/coquena-avatars)، وتُشارك بموجب ترخيص CC BY 4.0."
   },
   "errors": {
     "titleRequired": "أدخل عنوانًا.",

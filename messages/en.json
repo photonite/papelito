@@ -803,7 +803,8 @@
     "title": "Privacy",
     "metaTitle": "Privacy · {app}",
     "contactTitle": "Questions or deleting your data",
-    "contact": "To ask a question, or to have your account and data deleted, write to {email}."
+    "contact": "To ask a question, or to have your account and data deleted, write to {email}.",
+    "s5i2": "The animal avatars come from coquena-avatars by Alaa Saleh (npmjs.com/package/coquena-avatars), shared under the CC BY 4.0 license."
   },
   "errors": {
     "titleRequired": "Enter a title.",

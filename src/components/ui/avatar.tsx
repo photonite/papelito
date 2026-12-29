@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { origamiSvg } from "@/lib/origami";
 
 const PHOTO = /^https:\/\/lh3\.googleusercontent\.com\//;
 const ORIGAMI = /^origami:(\d{1,3})$/;
@@ -19,13 +18,13 @@ export function Avatar({ name, url, size = 28 }: { name: string; url: string | n
   const stored = url?.match(ORIGAMI);
   // shortcut: a photo that fails to load gets an animal picked from its address, which can differ from the account's own; pass the stored number too if that shows up.
   // shortcut: callers without a stored picture (notifications matched by name, a note being created) get an animal picked from the name; pass the profile's value if that shows up.
-  const seed = stored ? Number(stored[1]) : seedOf(isPhoto ? url : name);
+  const seed = stored ? Number(stored[1]) % 256 : seedOf(isPhoto ? url : name) % 256;
   const style = { width: size, height: size };
 
   return (
-    // eslint-disable-next-line @next/next/no-img-element -- a photo loaded straight from Google, or an animal drawn in the page
+    // eslint-disable-next-line @next/next/no-img-element -- a photo loaded straight from Google, or an animal drawn at build time
     <img
-      src={photo ?? `data:image/svg+xml,${encodeURIComponent(origamiSvg(seed))}`}
+      src={photo ?? `/avatars/${seed}.svg`}
       alt=""
       referrerPolicy="no-referrer"
       data-testid={photo ? "avatar-photo" : "avatar-origami"}

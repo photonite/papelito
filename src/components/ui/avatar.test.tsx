@@ -1,5 +1,4 @@
 import { beforeEach, expect, test, vi } from "vitest";
-import { origamiSvg } from "@/lib/origami";
 
 const state = vi.hoisted(() => ({ failed: null as string | null }));
 vi.mock("react", async (original) => ({
@@ -11,7 +10,7 @@ import { Avatar } from "./avatar";
 
 beforeEach(() => { state.failed = null; });
 
-const animal = (seed: number) => `data:image/svg+xml,${encodeURIComponent(origamiSvg(seed))}`;
+const animal = (seed: number) => `/avatars/${seed}.svg`;
 
 test("shows the animal stored on the profile", () => {
   const avatar = Avatar({ name: "Mia", url: "origami:42" });
@@ -28,7 +27,7 @@ test("shows a Google photo, and an animal once it fails to load", () => {
   photo.props.onError();
   const fallback = Avatar({ name: "Mia Jones", url });
   expect(fallback.props["data-testid"]).toBe("avatar-origami");
-  expect(fallback.props.src).toMatch(/^data:image\/svg\+xml,/);
+  expect(fallback.props.src).toMatch(/^\/avatars\/\d{1,3}\.svg$/);
   expect(Avatar({ name: "Someone else", url }).props.src).toBe(fallback.props.src);
 });
 
