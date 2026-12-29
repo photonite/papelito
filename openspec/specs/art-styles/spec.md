@@ -82,5 +82,5 @@ Avatars without a photo SHALL be drawn in the origami style: an animal folded fr
 - **THEN** avatars keep their paper colors and stay clearly visible on the dark background
 
 #### Scenario: Demo board
-- **WHEN** a visitor opens the sign-in page
+- **WHEN** a visitor opens the landing page
 - **THEN** Lena, Sam and Ana on the demo board are origami animals, drawn as real accounts' animals are

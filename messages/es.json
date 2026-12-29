@@ -744,7 +744,6 @@
     "privacyNote": "Iniciás sesión con Google o con un código que te mandamos por mail. Si querés, {app} también puede buscar en tus contactos de Google mientras escribís una invitación, y solo cuando se lo pidas.",
     "continue": "Continuar con Google",
     "googleFailed": "No se pudo conectar con el inicio de sesión de Google. Intentalo de nuevo.",
-    "or": "o",
     "emailLabel": "Tu mail",
     "emailSubmit": "Mandame un código por mail",
     "codeSent": "Te mandamos un código a <b>{email}</b>. Escribilo acá, o usá el botón del mail.",
@@ -759,7 +758,10 @@
     "linkFailed": "Ese link para entrar ya venció o ya se usó. Pedí otro acá abajo.",
     "passkey": "Entrar con una llave de acceso",
     "passkeyFailed": "No reconocemos esa llave de acceso. Probá otra forma de entrar.",
-    "reauth": "Por seguridad, volvé a entrar para seguir."
+    "metaTitle": "Iniciar sesión · {app}",
+    "whatIs": "¿Qué es {app}?",
+    "continueEmail": "Continuar con mail",
+    "otherWays": "Otras formas de entrar"
   },
   "respond": {
     "rejectAsk": "¿Rechazar este papelito? No podrás aceptarlo desde este link.",
@@ -1205,19 +1207,21 @@
     "button": "Instalar {app}",
     "installed": "{app} ya está instalada en este dispositivo.",
     "android": "Android",
-    "android1": "Abrí {app} en Chrome.",
+    "android1": "Abrí {app} en tu navegador, como Chrome, Brave, Edge, Samsung Internet o Firefox.",
     "android2": "Abrí el menú del navegador (⋮) y elegí Instalar app o Agregar a la pantalla principal.",
     "android3": "Confirmá, y {app} aparece en tu pantalla de inicio.",
     "ios": "iPhone y iPad",
-    "ios1": "Abrí {app} en Safari.",
+    "ios1": "Abrí {app} en Safari. Desde iOS 16.4 también funcionan Chrome, Brave y otros navegadores.",
     "ios2": "Tocá Compartir (el cuadrado con una flecha) y después Agregar a inicio.",
     "ios3": "Tocá Agregar, y {app} aparece en tu pantalla de inicio.",
     "desktop": "Computadora",
-    "desktop1": "Abrí {app} en Chrome o Edge.",
+    "desktop1": "Abrí {app} en Chrome, Edge, Brave u otro navegador que instale apps.",
     "desktop2": "Elegí el ícono de instalar al final de la barra de direcciones, o Instalar {app} en el menú del navegador.",
+    "desktop3": "En Safari en una Mac, elegí Archivo y después Agregar al Dock.",
     "hintIos": "Poné {app} en tu pantalla de inicio para recibir notificaciones en este teléfono. <link>Cómo</link>",
     "hintIosReminder": "Poné {app} en tu pantalla de inicio para que este recordatorio te llegue como notificación. <link>Cómo</link>",
-    "hintIosInvite": "Poné {app} en tu pantalla de inicio para enterarte cuando te respondan. <link>Cómo</link>"
+    "hintIosInvite": "Poné {app} en tu pantalla de inicio para enterarte cuando te respondan. <link>Cómo</link>",
+    "otherDevices": "Otros dispositivos"
   },
   "notificationSettings": {
     "title": "Notificaciones",
@@ -1359,12 +1363,26 @@
     "invitesHere": "Las invitaciones y los avisos te llegan solo a esta dirección.",
     "googleIntro": "Entrá con una cuenta de Google además de por mail.",
     "nameIntro": "Lo ven las personas de tus tableros y tarjetas.",
-    "save": "Guardar"
+    "save": "Guardar",
+    "confirmIntro": "Para cuidar tu cuenta, primero confirmá que sos vos.",
+    "confirmPasskey": "Usar una llave de acceso",
+    "sendCode": "Mandame un código por mail",
+    "codeSentTo": "Mandamos un código a <b>{email}</b>.",
+    "sendNewCode": "Mandar otro código",
+    "codeTooSoon": "Esperá un minuto y pedí otro código.",
+    "codeSendFailed": "No pudimos mandar el código. Probá de nuevo.",
+    "confirmedAdd": "Listo. Ahora agregá tu llave de acceso."
   },
   "error": {
     "title": "Algo salió mal",
     "body": "{app} no pudo cargar esta página. Probá de nuevo en un momento.",
     "retry": "Probar de nuevo",
     "home": "Ir a tus tableros"
+  },
+  "landing": {
+    "getStarted": "Empezá"
+  },
+  "page": {
+    "back": "Volver"
   }
 }

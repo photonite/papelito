@@ -23,7 +23,11 @@ test("the install page is public, shareable and in the visitor's language", asyn
   expect(response?.status()).toBe(200);
   expect(page.url()).toBe(`${baseURL}/install`);
   await expect(page).toHaveTitle(/Install Papelito/);
-  for (const device of ["android", "ios", "desktop"]) await expect(page.getByTestId(`install-${device}`)).toBeVisible();
+  // A computer sees its own steps; the phones' are under Other devices.
+  await expect(page.getByTestId("install-desktop")).toBeVisible();
+  await expect(page.getByTestId("install-ios")).not.toBeVisible();
+  await page.getByText("Other devices").click();
+  for (const device of ["android", "ios"]) await expect(page.getByTestId(`install-${device}`)).toBeVisible();
   await expect(page.getByTestId("install-ios")).toContainText("Add to Home Screen");
   await expect(page.locator("footer")).toContainText("Privacy");
 
@@ -39,22 +43,33 @@ test("the install page is public, shareable and in the visitor's language", asyn
   await context.close();
 });
 
-test("the sign-in page and the footer link to the install page, except in the installed app", async ({ browser }) => {
+/** Whether the stylesheet hides an element in the installed app: a rule under `@media (display-mode: standalone)` that matches it and sets `display: none`. */
+const hiddenWhenInstalled = (page: Page, testId: string) =>
+  page.getByTestId(testId).evaluate((element) => {
+    const rules = (list: CSSRuleList): CSSRule[] => [...list].flatMap((r) => ("cssRules" in r ? [r, ...rules((r as CSSGroupingRule).cssRules)] : [r]));
+    const all = [...document.styleSheets].flatMap((sheet) => { try { return rules(sheet.cssRules); } catch { return []; } });
+    // The rule is either its own selector under the media query, or nested inside the class it belongs to.
+    return all.some((r) => r instanceof CSSMediaRule && r.conditionText.includes("display-mode: standalone")
+      && [...r.cssRules].some((inner) => {
+        const selector = inner instanceof CSSStyleRule ? inner.selectorText : r.parentRule instanceof CSSStyleRule ? r.parentRule.selectorText : null;
+        return !!selector && (inner as CSSStyleRule).style?.display === "none" && element.matches(selector);
+      }));
+  });
+
+test("the landing page and the footer link to the install page, except in the installed app", async ({ browser }) => {
   const context = await browser.newContext();
   const page = await context.newPage();
-  await page.goto("/login");
+  await page.goto("/");
   await page.getByTestId("landing-install").click();
   await expect(page).toHaveURL(/\/install$/);
   await page.goto("/privacy");
   await page.getByTestId("footer-install").click();
   await expect(page).toHaveURL(/\/install$/);
 
-  // As the installed app sees it.
-  const cdp = await context.newCDPSession(page);
-  await cdp.send("Emulation.setEmulatedMedia", { features: [{ name: "display-mode", value: "standalone" }] });
-  await page.goto("/login");
-  await expect(page.getByTestId("landing-install")).toBeHidden();
-  await expect(page.getByTestId("footer-install")).toBeHidden();
+  // As the installed app sees it. Chromium ignores emulating display-mode, so this reads the rule that hides them instead.
+  await page.goto("/");
+  expect(await hiddenWhenInstalled(page, "landing-install")).toBe(true);
+  expect(await hiddenWhenInstalled(page, "footer-install")).toBe(true);
   await context.close();
 });
 

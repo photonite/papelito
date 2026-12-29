@@ -34,10 +34,14 @@ The system SHALL let a visitor sign in with a Google account, by email, as defin
 - **THEN** it is ignored and the user lands on their todo list
 
 ### Requirement: Protected pages
-The system SHALL require a valid session for every page and operation that reads or changes todos. The only exceptions are the limited, read-only preview of a share URL defined by the `todo-sharing` capability, and the server-to-server email sender defined by the `notifications` capability, which requires a shared secret and returns no todo data to its caller.
+The system SHALL require a valid session for every page and operation that reads or changes todos. The only exceptions are the limited, read-only preview of a share URL defined by the `todo-sharing` capability, and the server-to-server email sender defined by the `notifications` capability, which requires a shared secret and returns no todo data to its caller. The site's root SHALL show the landing page to a signed-out visitor instead of the boards.
 
 #### Scenario: Signed-out visitor
-- **WHEN** a signed-out visitor opens the todo list
+- **WHEN** a signed-out visitor opens the site's root
+- **THEN** they see the landing page and no todo data is returned
+
+#### Scenario: Signed-out visitor on another page
+- **WHEN** a signed-out visitor opens a board or todo page
 - **THEN** they are sent to the sign-in page and no todo data is returned
 
 #### Scenario: Signed-out write

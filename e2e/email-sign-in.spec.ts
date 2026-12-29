@@ -25,6 +25,7 @@ async function mailTo(email: string) {
 }
 
 async function askForEmail(page: Page, email: string) {
+  await page.getByRole("button", { name: "Continue with email" }).click();
   await page.getByRole("textbox", { name: "Your email" }).fill(email);
   await page.getByRole("button", { name: "Email me a sign-in code" }).click();
   await expect(page.getByText(`We sent a code to ${email}`)).toBeVisible();

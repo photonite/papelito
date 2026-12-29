@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useTransition, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
+import { useState, type FormEvent } from "react";
+import { useTrackedRouter, useTrackedTransition } from "@/components/saving/fetch-activity";
 import { useLocale, useTranslations } from "next-intl";
 import { primary, quiet, secondary } from "@/components/ui/buttons";
 import { boxField } from "@/components/ui/form-field-styles";
@@ -13,13 +13,13 @@ const address = (chunks: React.ReactNode) => <bdi dir="ltr" className="font-semi
 export function EmailSection({ email, hasPasskey, justChanged }: { email: string; hasPasskey: boolean; justChanged: boolean }) {
   const t = useTranslations("accountPage");
   const locale = useLocale();
-  const router = useRouter();
+  const router = useTrackedRouter();
   const [open, setOpen] = useState(false);
   const [next, setNext] = useState("");
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [pending, start] = useTransition();
+  const [pending, start] = useTrackedTransition();
 
   function send(event: FormEvent) {
     event.preventDefault();

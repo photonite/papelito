@@ -744,7 +744,6 @@
     "privacyNote": "You sign in with Google or with a code we email you. If you want, {app} can also search your Google contacts while you type an invite, and only when you ask it to.",
     "continue": "Continue with Google",
     "googleFailed": "Couldn't reach Google sign-in. Please try again.",
-    "or": "or",
     "emailLabel": "Your email",
     "emailSubmit": "Email me a sign-in code",
     "codeSent": "We sent a code to <b>{email}</b>. Enter it here, or use the button in the email.",
@@ -759,7 +758,10 @@
     "linkFailed": "That sign-in link has expired or was already used. Ask for a new one below.",
     "passkey": "Sign in with a passkey",
     "passkeyFailed": "That passkey isn't recognized. Try another way to sign in.",
-    "reauth": "For your security, sign in again to continue."
+    "metaTitle": "Sign in · {app}",
+    "whatIs": "What is {app}?",
+    "continueEmail": "Continue with email",
+    "otherWays": "Other ways to sign in"
   },
   "respond": {
     "rejectAsk": "Reject this card? You won't be able to accept it from this link.",
@@ -1205,19 +1207,21 @@
     "button": "Install {app}",
     "installed": "{app} is installed on this device.",
     "android": "Android",
-    "android1": "Open {app} in Chrome.",
+    "android1": "Open {app} in your browser, such as Chrome, Brave, Edge, Samsung Internet or Firefox.",
     "android2": "Open the browser menu (⋮) and choose Install app or Add to home screen.",
     "android3": "Confirm, and {app} appears on your home screen.",
     "ios": "iPhone and iPad",
-    "ios1": "Open {app} in Safari.",
+    "ios1": "Open {app} in Safari. On iOS 16.4 or later, Chrome, Brave and other browsers work too.",
     "ios2": "Tap Share (the square with an arrow), then Add to Home Screen.",
     "ios3": "Tap Add, and {app} appears on your home screen.",
     "desktop": "Computer",
-    "desktop1": "Open {app} in Chrome or Edge.",
+    "desktop1": "Open {app} in Chrome, Edge, Brave or another browser that installs apps.",
     "desktop2": "Choose the install icon at the end of the address bar, or Install {app} in the browser menu.",
+    "desktop3": "In Safari on a Mac, choose File, then Add to Dock.",
     "hintIos": "Put {app} on your home screen to get notifications on this phone. <link>How</link>",
     "hintIosReminder": "Put {app} on your home screen to get this reminder as a notification. <link>How</link>",
-    "hintIosInvite": "Put {app} on your home screen to hear when people reply. <link>How</link>"
+    "hintIosInvite": "Put {app} on your home screen to hear when people reply. <link>How</link>",
+    "otherDevices": "Other devices"
   },
   "notificationSettings": {
     "title": "Notifications",
@@ -1359,12 +1363,26 @@
     "invitesHere": "Invitations and notifications reach you only at this address.",
     "googleIntro": "Sign in with a Google account as well as by email.",
     "nameIntro": "People on your boards and cards see it.",
-    "save": "Save"
+    "save": "Save",
+    "confirmIntro": "To keep your account safe, confirm it's you first.",
+    "confirmPasskey": "Use a passkey",
+    "sendCode": "Email me a code",
+    "codeSentTo": "We sent a code to <b>{email}</b>.",
+    "sendNewCode": "Send a new code",
+    "codeTooSoon": "Wait a minute, then ask for a new code.",
+    "codeSendFailed": "Couldn't send the code. Try again.",
+    "confirmedAdd": "Confirmed. Now add your passkey."
   },
   "error": {
     "title": "Something went wrong",
     "body": "{app} couldn't load this page. Try again in a moment.",
     "retry": "Try again",
     "home": "Go to your boards"
+  },
+  "landing": {
+    "getStarted": "Get started"
+  },
+  "page": {
+    "back": "Back"
   }
 }

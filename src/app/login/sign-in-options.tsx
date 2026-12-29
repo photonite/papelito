@@ -14,10 +14,11 @@ const primary = "w-full rounded-lg bg-foreground px-4 py-2.5 font-medium text-ba
 const secondary = "w-full rounded-lg border border-current/40 px-4 py-2.5 font-medium hover:bg-current/5 disabled:opacity-60";
 const quiet = "min-h-11 text-sm underline disabled:opacity-60";
 
-/** Google, a passkey, or an email with a link and a code. `returnTo` is where to land after any of them. */
+/** Google, a passkey, or an email with a link and a code, one step at a time so only one thing asks to be pressed. `returnTo` is where to land after any of them. */
 export function SignInOptions({ returnTo }: { returnTo?: string }) {
   const t = useTranslations("login");
   const locale = useLocale();
+  const [byEmail, setByEmail] = useState(false);
   const [email, setEmail] = useState("");
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [code, setCode] = useState("");
@@ -37,13 +38,13 @@ export function SignInOptions({ returnTo }: { returnTo?: string }) {
     if (conditional ? isRefusal(error) : !isCancel(error)) setPasskeyFailed(true);
   }
 
-  // Offers saved passkeys in the email field's autofill, where the browser can.
+  // Offers saved passkeys in the email field's autofill, where the browser can, once the field is shown.
   useEffect(() => {
-    if (typeof PublicKeyCredential === "undefined") return;
+    if (!byEmail || typeof PublicKeyCredential === "undefined") return;
     PublicKeyCredential.isConditionalMediationAvailable?.().then((ok) => { if (ok) void passkey(true); });
-    // Once, on arrival: a later call replaces the pending one.
+    // A later call replaces the pending one.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [byEmail]);
 
   function send(address: string, again = false) {
     setError(null);
@@ -100,13 +101,9 @@ export function SignInOptions({ returnTo }: { returnTo?: string }) {
     );
   }
 
-  return (
-    <div className="flex flex-col gap-3">
-      <GoogleButton returnTo={returnTo} />
-      <button type="button" onClick={() => void passkey()} className={secondary}>{t("passkey")}</button>
-      {passkeyFailed && <p role="alert" className="text-sm text-danger">{t("passkeyFailed")}</p>}
-      <p className="text-xs uppercase tracking-wide opacity-70">{t("or")}</p>
-      <form onSubmit={(event) => { event.preventDefault(); send(email); }} className="flex flex-col gap-2">
+  if (byEmail) {
+    return (
+      <form onSubmit={(event) => { event.preventDefault(); send(email); }} className="flex flex-col gap-3">
         <label className="flex flex-col gap-1 text-start text-sm">
           {t("emailLabel")}
           <input
@@ -116,12 +113,24 @@ export function SignInOptions({ returnTo }: { returnTo?: string }) {
             onChange={(event) => setEmail(event.target.value)}
             autoComplete="email webauthn"
             required
+            autoFocus
             className={boxField}
           />
         </label>
         {alert}
-        <button type="submit" disabled={pending} className={secondary}>{t("emailSubmit")}</button>
+        {passkeyFailed && <p role="alert" className="text-sm text-danger">{t("passkeyFailed")}</p>}
+        <button type="submit" disabled={pending} className={primary}>{t("emailSubmit")}</button>
+        <button type="button" disabled={pending} onClick={() => { setByEmail(false); setError(null); }} className={quiet}>{t("otherWays")}</button>
       </form>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-3">
+      <GoogleButton returnTo={returnTo} />
+      <button type="button" onClick={() => setByEmail(true)} className={secondary}>{t("continueEmail")}</button>
+      <button type="button" onClick={() => void passkey()} className={quiet}>{t("passkey")}</button>
+      {passkeyFailed && <p role="alert" className="text-sm text-danger">{t("passkeyFailed")}</p>}
     </div>
   );
 }

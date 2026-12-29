@@ -1,12 +1,12 @@
 "use client";
 
-import { Fragment, useEffect, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { Fragment, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { createClient } from "@/lib/supabase/client";
 import { quiet, secondary, smallIconButton } from "@/components/ui/buttons";
 import { LinkOffGlyph, RefreshGlyph } from "@/components/ui/glyphs";
 import { RETURN_COOKIE } from "@/lib/sharing/return-path";
+import { useTrackedRouter, useTrackedTransition } from "@/components/saving/fetch-activity";
 
 type Google = { id: string; email: string };
 
@@ -22,9 +22,17 @@ async function unlink(id: string) {
 
 export function GoogleSection({ accounts, error: returned }: { accounts: Google[]; error?: string }) {
   const t = useTranslations("accountPage");
-  const router = useRouter();
+  const router = useTrackedRouter();
   const [error, setError] = useState<string | null>(returned === "taken" ? "googleTaken" : returned ? "googleFailed" : null);
-  const [pending, start] = useTransition();
+  const [pending, start] = useTrackedTransition();
+  // A Google account being disconnected leaves the list at once and comes back if that fails.
+  const [gone, setGone] = useState<string | null>(null);
+  const [seen, setSeen] = useState(accounts);
+  if (seen !== accounts) {
+    setSeen(accounts);
+    setGone(null);
+  }
+  const shown = accounts.filter((a) => a.id !== gone);
 
   // Back from a switch: the new Google account is connected, so the old one goes.
   useEffect(() => {
@@ -36,7 +44,7 @@ export function GoogleSection({ accounts, error: returned }: { accounts: Google[
       if (!(await unlink(old))) return setError("googleDisconnectFailed");
       router.refresh();
     });
-  }, [accounts, returned, router]);
+  }, [accounts, returned, router, start]);
 
   function connect(replacing?: string) {
     setError(null);
@@ -56,17 +64,19 @@ export function GoogleSection({ accounts, error: returned }: { accounts: Google[
 
   function disconnect(id: string) {
     setError(null);
+    setGone(id);
     start(async () => {
-      if (!(await unlink(id))) return setError("googleDisconnectFailed");
-      router.refresh();
+      if (await unlink(id)) return router.refresh();
+      setGone(null);
+      setError("googleDisconnectFailed");
     });
   }
 
   return (
     <>
-      {accounts.length ? (
+      {shown.length ? (
         <ul className="flex flex-col divide-y divide-dashed divide-current/20">
-          {accounts.map((a) => (
+          {shown.map((a) => (
             <li key={a.id} className="flex flex-wrap items-center justify-between gap-x-2 py-1">
               <bdi dir="ltr" className="min-w-0 font-medium break-all">{a.email}</bdi>
               <span className="flex shrink-0 max-sm:-ms-3 max-sm:w-full max-sm:flex-wrap">

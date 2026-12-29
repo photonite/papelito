@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
+import { useTrackedTransition } from "@/components/saving/fetch-activity";
 import { useTranslations } from "next-intl";
 import { primary } from "@/components/ui/buttons";
 import { boxField } from "@/components/ui/form-field-styles";
@@ -12,7 +13,7 @@ export function NameSection({ initial }: { initial: string }) {
   const w = useTranslations("welcome");
   const [name, setName] = useState(initial);
   const [error, setError] = useState<string | null>(null);
-  const [pending, start] = useTransition();
+  const [pending, start] = useTrackedTransition();
 
   function submit(event: FormEvent) {
     event.preventDefault();
