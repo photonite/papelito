@@ -759,7 +759,8 @@
     "linkFailed": "That sign-in link has expired or was already used. Ask for a new one below.",
     "passkey": "Sign in with a passkey",
     "passkeyFailed": "That passkey isn't recognized. Try another way to sign in.",
-    "reauth": "For your security, sign in again to continue."
+    "metaTitle": "Sign in · {app}",
+    "whatIs": "What is {app}?"
   },
   "respond": {
     "rejectAsk": "Reject this card? You won't be able to accept it from this link.",
@@ -1359,12 +1360,24 @@
     "invitesHere": "Invitations and notifications reach you only at this address.",
     "googleIntro": "Sign in with a Google account as well as by email.",
     "nameIntro": "People on your boards and cards see it.",
-    "save": "Save"
+    "save": "Save",
+    "confirmIntro": "To keep your account safe, confirm it's you first.",
+    "confirmPasskey": "Use a passkey",
+    "sendCode": "Email me a code",
+    "codeSentTo": "We sent a code to <b>{email}</b>.",
+    "sendNewCode": "Send a new code",
+    "codeTooSoon": "Wait a minute, then ask for a new code.",
+    "codeSendFailed": "Couldn't send the code. Try again.",
+    "confirmedAdd": "Confirmed. Now add your passkey."
   },
   "error": {
     "title": "Something went wrong",
     "body": "{app} couldn't load this page. Try again in a moment.",
     "retry": "Try again",
     "home": "Go to your boards"
+  },
+  "landing": {
+    "signIn": "Sign in",
+    "getStarted": "Get started"
   }
 }

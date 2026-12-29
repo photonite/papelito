@@ -84,7 +84,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Para
         <GoogleSection accounts={googles} error={google} />
       </Part>
       <Part id="account-passkeys" icon="🔑" title={t("passkeysHeading")}>
-        <PasskeySection passkeys={(passkeys ?? []).map((p) => ({ id: p.id, name: p.friendly_name || "Passkey", createdAt: p.created_at }))} />
+        <PasskeySection email={user.email ?? ""} passkeys={(passkeys ?? []).map((p) => ({ id: p.id, name: p.friendly_name || "Passkey", createdAt: p.created_at }))} />
       </Part>
     </main>
   );

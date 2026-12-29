@@ -19,6 +19,7 @@ import { Toast } from "@/components/ui/toast";
 import { ago, groupByDay } from "@/lib/notifications/group";
 import { useTrackedAction } from "@/components/saving/use-tracked-action";
 import * as HeaderArt from "@/components/art/header";
+import * as LineArt from "@/components/art/line";
 import { NotificationSettings } from "./notification-settings";
 import { releaseForeignSubscription, showUnreadOnIcon } from "@/lib/push-client";
 
@@ -289,7 +290,7 @@ export function NotificationsBell({
             <div className="flex items-center justify-between">
               <p className="px-2 font-hand text-xl">{t("bell")}</p>
               <button type="button" data-testid="notification-settings-open" aria-label={s("open")} data-tooltip={s("open")} onClick={() => setView("settings")} className={iconButton}>
-                <Icon e="⚙️" className="size-6" />
+                <LineArt.Settings className="size-5" />
               </button>
             </div>
             {(error || tracked.error) && <p role="alert" className="px-2 py-1 text-danger">{tracked.error || c("tryAgain")}</p>}

@@ -34,3 +34,30 @@ export async function confirmWithPasskey(auth: Auth): Promise<"ok" | "cancelled"
   }
   return "ok";
 }
+
+/**
+ * Sends a sign-in code to the account's own email, to prove a recent sign-in without leaving the page.
+ * The email's button also signs in, back on the Account page.
+ */
+export async function sendConfirmCode(auth: Auth, email: string, { origin, locale }: { origin: string; locale: string }): Promise<"sent" | "tooSoon" | "failed"> {
+  const confirm = new URL("/auth/confirm", origin);
+  confirm.search = new URLSearchParams({ next: "/account", lang: locale }).toString();
+  const { error } = await auth.signInWithOtp({ email, options: { emailRedirectTo: confirm.href, shouldCreateUser: false } });
+  if (!error) return "sent";
+  return (error as { status?: number }).status === 429 ? "tooSoon" : "failed";
+}
+
+/** Signs in again with that code: a new session for the same person, which counts as a sign-in just now. */
+export async function confirmWithCode(auth: Auth, email: string, code: string): Promise<"ok" | "wrong" | "otherAccount"> {
+  const token = code.replace(/\s/g, "");
+  if (!/^\d{6}$/.test(token)) return "wrong";
+  const before = (await auth.getUser()).data.user?.id;
+  const { data, error } = await auth.verifyOtp({ email, token, type: "email" });
+  if (error) return "wrong";
+  // Only if the account email moved to someone else in between.
+  if (!before || data.user?.id !== before) {
+    await auth.signOut();
+    return "otherAccount";
+  }
+  return "ok";
+}

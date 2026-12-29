@@ -25,9 +25,20 @@ export async function proxy(request: NextRequest) {
   const { data } = await supabase.auth.getClaims();
   const user = data?.claims?.sub ? data.claims : null;
 
+  // The landing page has one address: the root, where a signed-out visitor is shown it in place of the boards.
+  if (request.method === "GET" && request.nextUrl.pathname === "/landing") {
+    const redirect = NextResponse.redirect(new URL("/", request.url));
+    response.cookies.getAll().forEach((c) => redirect.cookies.set(c));
+    return redirect;
+  }
+  if (!user && request.method === "GET" && request.nextUrl.pathname === "/") {
+    const rewrite = NextResponse.rewrite(new URL("/landing", request.url), { request });
+    response.cookies.getAll().forEach((c) => rewrite.cookies.set(c));
+    return rewrite;
+  }
+
   // Someone already signed in has no use for the login page: send them on.
-  // Except when asked to sign in again, as the Account page does before adding a passkey.
-  if (user && request.method === "GET" && request.nextUrl.pathname === "/login" && request.nextUrl.searchParams.get("reauth") !== "1") {
+  if (user && request.method === "GET" && request.nextUrl.pathname === "/login") {
     const url = request.nextUrl.clone();
     const next = safeReturnPath(request.nextUrl.searchParams.get("next") ?? undefined);
     const [path, query = ""] = next.split("?");

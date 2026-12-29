@@ -759,7 +759,8 @@
     "linkFailed": "Ese link para entrar ya venció o ya se usó. Pedí otro acá abajo.",
     "passkey": "Entrar con una llave de acceso",
     "passkeyFailed": "No reconocemos esa llave de acceso. Probá otra forma de entrar.",
-    "reauth": "Por seguridad, volvé a entrar para seguir."
+    "metaTitle": "Iniciar sesión · {app}",
+    "whatIs": "¿Qué es {app}?"
   },
   "respond": {
     "rejectAsk": "¿Rechazar este papelito? No podrás aceptarlo desde este link.",
@@ -1359,12 +1360,24 @@
     "invitesHere": "Las invitaciones y los avisos te llegan solo a esta dirección.",
     "googleIntro": "Entrá con una cuenta de Google además de por mail.",
     "nameIntro": "Lo ven las personas de tus tableros y tarjetas.",
-    "save": "Guardar"
+    "save": "Guardar",
+    "confirmIntro": "Para cuidar tu cuenta, primero confirmá que sos vos.",
+    "confirmPasskey": "Usar una llave de acceso",
+    "sendCode": "Mandame un código por mail",
+    "codeSentTo": "Mandamos un código a <b>{email}</b>.",
+    "sendNewCode": "Mandar otro código",
+    "codeTooSoon": "Esperá un minuto y pedí otro código.",
+    "codeSendFailed": "No pudimos mandar el código. Probá de nuevo.",
+    "confirmedAdd": "Listo. Ahora agregá tu llave de acceso."
   },
   "error": {
     "title": "Algo salió mal",
     "body": "{app} no pudo cargar esta página. Probá de nuevo en un momento.",
     "retry": "Probar de nuevo",
     "home": "Ir a tus tableros"
+  },
+  "landing": {
+    "signIn": "Iniciar sesión",
+    "getStarted": "Empezá"
   }
 }
