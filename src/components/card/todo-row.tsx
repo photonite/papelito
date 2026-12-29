@@ -263,6 +263,7 @@ export function TodoNote({ todo: rawTodo, subtasks, comments, parentTitle, userI
                   </span>
                 ))}
                 {others.length > faces && <span className="flex size-6.5 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--note),black_12%)] text-[11px] font-medium ring-2 ring-(--note)">+{others.length - faces}</span>}
+                <span className="sr-only">{[...(theirOwner ? [t("ownerTip", { name: todo.owner.name })] : []), ...others.map((p) => p.name)].join(", ")}</span>
               </span>
             )}
             {statusIcon && todo.status && <Mark icon={statusIcon} label={status(todo.status)} />}

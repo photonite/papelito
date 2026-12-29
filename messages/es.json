@@ -803,7 +803,8 @@
     "title": "Privacidad",
     "metaTitle": "Privacidad · {app}",
     "contactTitle": "Preguntas o eliminar tus datos",
-    "contact": "Para hacer una pregunta, o para que se eliminen tu cuenta y tus datos, escribe a {email}."
+    "contact": "Para hacer una pregunta, o para que se eliminen tu cuenta y tus datos, escribe a {email}.",
+    "s5i2": "Los avatares de animales son de coquena-avatars, de Alaa Saleh (npmjs.com/package/coquena-avatars), y se comparten bajo la licencia CC BY 4.0."
   },
   "errors": {
     "titleRequired": "Escribí un título.",

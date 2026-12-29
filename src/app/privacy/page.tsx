@@ -12,7 +12,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 const CONTACT = "hola@mipapelito.com";
 
-const SECTIONS = [6, 9, 3, 5, 1, 3];
+const SECTIONS = [6, 9, 3, 5, 2, 3];
 
 export default async function PrivacyPage() {
   const t = await getTranslations("privacy");

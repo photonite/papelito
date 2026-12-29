@@ -180,11 +180,13 @@ test("shares an existing board, joins by link, and manages members", async ({ br
     await expect(visitor.getByTestId("todo").filter({ hasText: "Existing shared card" })).toBeVisible();
     await member.getByRole("button", { name: "Join board" }).click();
     await expect(member.getByTestId("todo").filter({ hasText: "Existing shared card" })).toBeVisible();
+    // The faces on a note are pictures only; the names are there for screen readers.
+    await expect(member.getByTestId("todo").filter({ hasText: "Existing shared card" }).getByTestId("note-footer")).toContainText("Board Owner");
     const memberPeople = member.getByTestId("board-people");
     await expect(memberPeople.locator('[data-tooltip="Board Owner (Owner)"]')).toBeVisible();
     await expect(memberPeople.locator('[data-tooltip="Board Member"]')).toHaveCount(0);
-    await expect(memberPeople.getByTestId("board-owner").getByTestId("avatar-initials")).toBeVisible();
-    await expect(memberPeople.getByRole("button", { name: "You", exact: true }).getByTestId("avatar-initials")).toBeVisible();
+    await expect(memberPeople.getByRole("button", { name: "Board Owner (Owner)", exact: true }).getByTestId("avatar-origami")).toBeVisible();
+    await expect(memberPeople.getByRole("button", { name: "You", exact: true }).getByTestId("avatar-origami")).toBeVisible();
     await expect(ownerPeople.locator('[data-tooltip="Board Member"]')).toBeVisible();
     // On a phone the tags make way for the notes: the people are a row of the header's "more" menu, and the name says it is shared.
     await member.setViewportSize({ width: 390, height: 844 });
