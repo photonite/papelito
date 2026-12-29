@@ -30,3 +30,9 @@ schema: spec-driven
 #     archive:
 #       guidance:
 #         - Summarize the archive outcome before finishing
+
+rules:
+  design:
+    - For every operation a person starts, say what they see while it waits. Show the result at once (optimistic) wherever the outcome is predictable, marked as saving until the server confirms and put back with an error if it fails. Otherwise show the app's loading note, by running the wait through the tracked router or transition in src/components/saving/fetch-activity.tsx. Never leave a wait with only disabled buttons.
+  tasks:
+    - Include a task for each new operation's waiting state (optimistic result or loading note), checked in the browser with the reload slowed down.

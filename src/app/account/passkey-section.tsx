@@ -1,13 +1,14 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { createClient } from "@/lib/supabase/client";
 import { confirmWithCode, confirmWithPasskey, deviceName, isCancel, sendConfirmCode } from "@/lib/passkeys";
 import { primary, quiet, secondary, smallIconButton } from "@/components/ui/buttons";
 import { boxField } from "@/components/ui/form-field-styles";
 import { Icon } from "@/components/ui/icon";
+import { SyncGlitter } from "@/components/card/pending-notes";
+import { useTrackPending, useTrackedRouter, useTrackedTransition } from "@/components/saving/fetch-activity";
 
 // The most passkeys Supabase lets one account hold.
 const MAX_PASSKEYS = 10;
@@ -22,9 +23,24 @@ export function PasskeySection({ passkeys, email }: { passkeys: Passkey[]; email
   const t = useTranslations("accountPage");
   const format = useFormatter();
   const locale = useLocale();
-  const router = useRouter();
+  const ops = useTranslations("formOperations");
+  const router = useTrackedRouter();
   const [error, setError] = useState<string | null>(null);
-  const [pending, start] = useTransition();
+  // Browser passkey dialogs run in an untracked transition, so the loading note never shows behind them; code checks are tracked.
+  const [inDialog, start] = useTransition();
+  const [checking, check] = useTrackedTransition();
+  const pending = inDialog || checking;
+  // Shown before the reload catches up: a passkey just added, and one just removed.
+  const [added, setAdded] = useState<Passkey | null>(null);
+  const [removed, setRemoved] = useState<string | null>(null);
+  const [seen, setSeen] = useState(passkeys);
+  if (seen !== passkeys) {
+    setSeen(passkeys);
+    setAdded(null);
+    setRemoved(null);
+  }
+  useTrackPending(!!added || !!removed);
+  const shown = [...passkeys.filter((p) => p.id !== removed), ...(added && !passkeys.some((p) => p.id === added.id) ? [added] : [])];
   const [confirm, setConfirm] = useState<Pending | null>(null);
   const [codeSent, setCodeSent] = useState(false);
   const [code, setCode] = useState("");
@@ -40,6 +56,7 @@ export function PasskeySection({ passkeys, email }: { passkeys: Passkey[]; email
   async function removeNow(id: string) {
     const { data } = await createClient().rpc("remove_passkey", { p_passkey: id });
     if (data !== true) return setError("removeFailed");
+    setRemoved(id);
     router.refresh();
   }
 
@@ -61,7 +78,9 @@ export function PasskeySection({ passkeys, email }: { passkeys: Passkey[]; email
       if (!allowed) return setConfirm({ then: "add", passkey: passkeys.length > 0 });
       const { data, error } = await supabase.auth.registerPasskey();
       if (error) return isCancel(error) ? undefined : setError("addFailed");
-      await supabase.auth.passkey.update({ passkeyId: data.id, friendlyName: deviceName(navigator.userAgent) });
+      const name = deviceName(navigator.userAgent);
+      setAdded({ id: data.id, name, createdAt: new Date().toISOString() });
+      await supabase.auth.passkey.update({ passkeyId: data.id, friendlyName: name });
       router.refresh();
     });
   }
@@ -70,7 +89,10 @@ export function PasskeySection({ passkeys, email }: { passkeys: Passkey[]; email
     setError(null);
     start(async () => {
       const supabase = createClient();
-      if ((await supabase.rpc("remove_passkey", { p_passkey: id })).data === true) return router.refresh();
+      if ((await supabase.rpc("remove_passkey", { p_passkey: id })).data === true) {
+        setRemoved(id);
+        return router.refresh();
+      }
       // An only passkey may be lost, so a fresh sign-in of any kind is enough for it: an email code.
       if (passkeys.length === 1) return setConfirm({ then: { remove: id }, passkey: false });
       const proof = await confirmWithPasskey(supabase.auth);
@@ -92,7 +114,7 @@ export function PasskeySection({ passkeys, email }: { passkeys: Passkey[]; email
 
   function sendCode() {
     setError(null);
-    start(async () => {
+    check(async () => {
       const sent = await sendConfirmCode(createClient().auth, email, { origin: window.location.origin, locale });
       if (sent === "sent") return setCodeSent(true);
       setError(sent === "tooSoon" ? "codeTooSoon" : "codeSendFailed");
@@ -102,7 +124,7 @@ export function PasskeySection({ passkeys, email }: { passkeys: Passkey[]; email
   function verify(event: React.FormEvent, then: Pending["then"]) {
     event.preventDefault();
     setError(null);
-    start(async () => {
+    check(async () => {
       const proof = await confirmWithCode(createClient().auth, email, code);
       if (proof === "otherAccount") return router.replace("/login");
       if (proof === "wrong") return setError("codeWrong");
@@ -115,15 +137,16 @@ export function PasskeySection({ passkeys, email }: { passkeys: Passkey[]; email
   return (
     <>
       <p className="note-muted">{t("passkeysIntro")}</p>
-      {passkeys.length ? (
+      {shown.length ? (
         <ul className="flex flex-col divide-y divide-dashed divide-current/20">
-          {passkeys.map((p) => (
-            <li key={p.id} className="flex items-center justify-between gap-3 py-1.5">
+          {shown.map((p) => (
+            <li key={p.id} aria-busy={p === added || undefined} className="relative flex items-center justify-between gap-3 py-1.5">
+              {p === added && <><SyncGlitter /><span className="sr-only">{ops("pending")}</span></>}
               <div className="min-w-0">
                 <p className="font-medium break-words">{p.name}</p>
                 <p className="text-xs note-muted">{t("addedOn", { date: format.dateTime(new Date(p.createdAt), { dateStyle: "medium" }) })}</p>
               </div>
-              <button type="button" disabled={pending || !!confirm} onClick={() => remove(p.id)} aria-label={`${t("remove")}: ${p.name}`} data-tooltip={t("remove")} className={smallIconButton}>
+              <button type="button" disabled={pending || !!confirm || !!added || !!removed} onClick={() => remove(p.id)} aria-label={`${t("remove")}: ${p.name}`} data-tooltip={t("remove")} className={smallIconButton}>
                 <Icon e="🗑️" className="size-5" />
               </button>
             </li>
@@ -132,7 +155,7 @@ export function PasskeySection({ passkeys, email }: { passkeys: Passkey[]; email
       ) : (
         <p className="italic note-muted">{t("passkeysNone")}</p>
       )}
-      {passkeys.length === 1 && <p role="note" className="rounded-lg bg-foreground/[0.06] px-3 py-2">{t("backup")}</p>}
+      {shown.length === 1 && <p role="note" className="rounded-lg bg-foreground/[0.06] px-3 py-2">{t("backup")}</p>}
       {confirm ? (
         <div data-testid="passkey-confirm" className="flex flex-col gap-2 border-t border-dashed border-current/20 pt-3">
           <p>{t("confirmIntro")}</p>
@@ -168,7 +191,7 @@ export function PasskeySection({ passkeys, email }: { passkeys: Passkey[]; email
           {passkeys.length >= MAX_PASSKEYS ? (
             <p className="note-muted">{t("limit")}</p>
           ) : (
-            <button type="button" disabled={pending} onClick={add} className={`${confirmed ? primary : secondary} self-start`}>{t("add")}</button>
+            <button type="button" disabled={pending || !!added} onClick={add} className={`${confirmed ? primary : secondary} self-start`}>{t("add")}</button>
           )}
           {alert}
         </>
