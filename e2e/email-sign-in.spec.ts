@@ -46,7 +46,7 @@ test.describe("signing in by email from an invitation", () => {
   test.beforeAll(async () => {
     const hook = await fetch(HOOK, { method: "POST" }).catch(() => null);
     test.skip(hook?.status !== 401, "Needs the app on port 3000, where Supabase's Send Email hook points: keep `npm run dev` running and use `npm run test:e2e:full`.");
-    sql(`insert into auth.users (id, email, email_confirmed_at, raw_user_meta_data) values ('${owner}', 'owner-${owner}@example.test', now(), '{"full_name":"Olga Owner"}')`);
+    sql(`insert into auth.users (id, email, email_confirmed_at, raw_user_meta_data) values ('${owner}', 'owner-${owner}@example.test', now(), '{"papelito_name":"Olga Owner"}')`);
   });
 
   test.afterAll(async () => {

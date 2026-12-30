@@ -28,5 +28,5 @@ None.
 - New shared picker component; `src/app/account/` gains a Picture part; `src/app/welcome/` gains the avatar and its "Change" button; `saveName` also saves the avatar.
 - `src/proxy.ts` and `src/lib/user-name.ts`: the welcome step depends on `papelito_name` instead of any name.
 - `e2e/`: about 26 test files create users with `full_name` and would land on the welcome screen; they set `papelito_name` instead.
-- `messages/{en,es,ar}.json`: text for the picker; animal names, if the picker shows them.
-- Open question: the unmerged `email-avatars` branch moves the photo-or-animal rules into `src/lib/avatar.ts` and draws animals for emails. The new form has to work there too; merging that branch first keeps it to one place.
+- `messages/{en,es,ar}.json`: text for the picker and the 86 animal names, which label each choice for screen readers.
+- Emails are not part of this change: the unmerged `email-avatars` branch is set aside, and comment emails keep showing authors as they do today.

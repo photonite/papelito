@@ -16,7 +16,7 @@ async function withLocalUser(browser: Browser, baseURL: string | undefined, opti
     throw new Error("A local Supabase URL and keys are required.");
   }
   const email = `channels-${randomUUID().slice(0, 8)}@example.test`;
-  const created = await admin().auth.admin.createUser({ email, email_confirm: true, user_metadata: { full_name: "Lena" } });
+  const created = await admin().auth.admin.createUser({ email, email_confirm: true, user_metadata: { papelito_name: "Lena" } });
   if (created.error || !created.data.user) throw new Error("Could not create a local test user.");
   const userId = created.data.user.id;
   const context = await browser.newContext(options);

@@ -1,29 +1,48 @@
 "use client";
 
-import { useState, useTransition, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
+import { AvatarPicker } from "@/components/account/avatar-picker";
+import { useTrackedTransition } from "@/components/saving/fetch-activity";
+import { Avatar } from "@/components/ui/avatar";
+import { quiet } from "@/components/ui/buttons";
 import { boxField } from "@/components/ui/form-field-styles";
+import { choiceValue, currentChoice, type Choice, type Origami } from "@/lib/avatars";
 import { NAME_MAX } from "@/lib/user-name";
 import { saveName } from "./actions";
 
-export function NameForm({ next }: { next?: string }) {
+type Props = { next?: string; initial: string; url: string | null; photo: string | null; start: Origami };
+
+/** The name to keep (Google's filled in) and the current avatar, which is saved only if the person changes it. */
+export function NameForm({ next, initial, url, photo, start }: Props) {
   const t = useTranslations("welcome");
-  const [name, setName] = useState("");
+  const ta = useTranslations("avatar");
+  const [name, setName] = useState(initial);
+  const [chosen, setChosen] = useState<Choice | null>(null);
+  const [picking, setPicking] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [pending, start] = useTransition();
+  const [pending, startSave] = useTrackedTransition();
+  const shown = chosen === null ? url : chosen === "photo" ? photo : `origami:${chosen.animal}:${chosen.color}`;
 
   function submit(event: FormEvent) {
     event.preventDefault();
     setError(null);
-    start(async () => {
+    startSave(async () => {
       // On success the action redirects, so a result means it failed.
-      const result = await saveName(name, next);
+      const result = await saveName(name, next, chosen === null ? undefined : choiceValue(chosen));
       if (result?.error) setError(result.error);
     });
   }
 
   return (
-    <form onSubmit={submit} className="flex w-full max-w-xs flex-col gap-3">
+    <form onSubmit={submit} className="flex w-full max-w-sm flex-col gap-3">
+      <div className="flex flex-col items-center gap-1">
+        <Avatar name={name} url={shown} size={72} />
+        <button type="button" aria-expanded={picking} onClick={() => setPicking(!picking)} className={quiet} data-testid="welcome-change-avatar">
+          {picking ? ta("done") : ta("change")}
+        </button>
+      </div>
+      {picking && <AvatarPicker value={chosen ?? currentChoice(url, !!photo)} start={start} photo={photo} onChange={setChosen} />}
       <label className="flex flex-col gap-1 text-start text-sm">
         {t("label")}
         <input value={name} onChange={(event) => setName(event.target.value)} maxLength={NAME_MAX} autoComplete="name" required autoFocus className={boxField} />

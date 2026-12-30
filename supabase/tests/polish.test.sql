@@ -92,7 +92,7 @@ select is((select avatar_url from public.profiles where id = pg_temp.uid('b3')),
 update auth.users set raw_user_meta_data = '{"full_name":"Mia","avatar_url":"https://lh3.googleusercontent.com/a/mia"}' where id = pg_temp.uid('b3');
 update auth.users set raw_user_meta_data = '{"full_name":"Mia"}' where id = pg_temp.uid('b3');
 select is((select avatar_url from public.profiles where id = pg_temp.uid('b3')), 'origami:179', 'losing a photo gives back the same animal');
-select ok((select bool_and(avatar_url ~ '^https://lh3\.googleusercontent\.com/' or (avatar_url ~ '^origami:[0-9]{1,3}$' and substr(avatar_url, 9)::int < 256)) from public.profiles), 'every profile has a Google photo or an animal in range');
+select ok((select bool_and(avatar_url ~ '^https://lh3\.googleusercontent\.com/' or (avatar_url ~ '^origami:[0-9]{1,3}$' and substr(avatar_url, 9)::int < 256) or avatar_url ~ '^origami:[a-z]+(-[a-z]+)*:[a-z]+$') from public.profiles), 'every profile has a Google photo, an animal in range or a chosen animal');
 select throws_ok($$ update public.profiles set avatar_url = 'https://tracker.test/x' where id = pg_temp.uid('b3') $$, '23514', null, 'the column refuses another host');
 select throws_ok($$ update public.profiles set avatar_url = 'origami:fox' where id = pg_temp.uid('b3') $$, '23514', null, 'the column refuses an animal that is not a number');
 select pg_temp.act_as('b4');

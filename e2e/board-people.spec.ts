@@ -24,7 +24,7 @@ test("everyone on a shared board is shown on its cards and can be assigned, unti
 
   async function person(name: string): Promise<{ id: string; page: Page }> {
     const email = `people-${run}-${name.toLowerCase()}@example.test`;
-    const created = await admin.auth.admin.createUser({ email, email_confirm: true, user_metadata: { full_name: name } });
+    const created = await admin.auth.admin.createUser({ email, email_confirm: true, user_metadata: { papelito_name: name } });
     if (created.error || !created.data.user) throw new Error("Could not create a local test user.");
     ids.push(created.data.user.id);
     const cookies = await localSessionCookies(url!, publicKey!, created.data.user.id, email);

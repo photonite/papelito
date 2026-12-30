@@ -3,18 +3,19 @@ import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { directionOf } from "@/i18n/locales";
 import { requireUser } from "@/lib/auth";
-import { Avatar } from "@/components/ui/avatar";
 import { LanguageSwitch } from "@/components/account/language-switch";
 import { iconButton } from "@/components/ui/buttons";
 import { BackGlyph } from "@/components/ui/glyphs";
-import { Icon, type IconName } from "@/components/ui/icon";
 import { Footer } from "@/components/ui/footer";
 import { Mark } from "@/components/ui/wordmark";
 import { APP_NAME } from "@/lib/brand";
+import { googlePhoto, ownOrigami } from "@/lib/avatars";
 import { EmailSection } from "./email-section";
 import { GoogleSection } from "./google-section";
 import { NameSection } from "./name-section";
 import { PasskeySection } from "./passkey-section";
+import { Part } from "./part";
+import { PictureSection } from "./picture-section";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("accountPage");
@@ -23,20 +24,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 type Params = Promise<{ changed?: string; google?: string }>;
 
-/** One part of the page, on its own note: an icon, a handwritten heading, then what it holds. */
-function Part({ id, icon, title, children }: { id: string; icon: IconName; title: string; children: React.ReactNode }) {
-  return (
-    <section aria-labelledby={id} className="note paper flex flex-col gap-3 p-5 text-sm leading-6">
-      <h2 id={id} className="flex items-center gap-2 font-hand text-xl">
-        <Icon e={icon} className="size-6" />
-        {title}
-      </h2>
-      {children}
-    </section>
-  );
-}
-
-/** Who the person is and how they sign in: their name, language, account email, Google and passkeys. */
+/** Who the person is and how they sign in: their picture, name, language, account email, Google and passkeys. */
 export default async function AccountPage({ searchParams }: { searchParams: Params }) {
   const { supabase, user: me } = await requireUser();
   const t = await getTranslations("accountPage");
@@ -71,17 +59,16 @@ export default async function AccountPage({ searchParams }: { searchParams: Para
         <h1 className="font-hand text-3xl">{t("title")}</h1>
       </header>
 
-      <div className="flex items-center gap-4 px-1">
-        <Avatar name={shown} url={profile?.avatar_url ?? null} size={64} />
+      <PictureSection name={shown} url={profile?.avatar_url ?? null} photo={googlePhoto(meta)} start={ownOrigami(user.id)} after={
+        <Part id="account-name" icon="👤" title={t("nameHeading")}>
+          <NameSection initial={name} />
+        </Part>
+      }>
         <div className="min-w-0">
           <p className="font-hand text-2xl leading-7 break-words">{shown}</p>
           <bdi dir="ltr" className="block text-sm break-all opacity-70">{user.email}</bdi>
         </div>
-      </div>
-
-      <Part id="account-name" icon="👤" title={t("nameHeading")}>
-        <NameSection initial={name} />
-      </Part>
+      </PictureSection>
       <Part id="account-language" icon="🌐" title={tl("label")}>
         <LanguageSwitch />
       </Part>

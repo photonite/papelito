@@ -5,6 +5,7 @@ import es from "../../messages/es.json";
 import ar from "../../messages/ar.json";
 import { LOCALES, type Locale } from "./locales";
 import { messagesFor } from "./messages";
+import { ANIMALS, COLORS } from "@/lib/avatars";
 
 type Tree = { [key: string]: string | Tree };
 const files: Record<Locale, Tree> = { en, es, ar };
@@ -47,4 +48,9 @@ describe.each(LOCALES.filter((l) => l !== "en"))("%s", (locale) => {
 test("a language that lacks a message falls back to English", () => {
   const partial = messagesFor("es") as Tree;
   expect(flat(partial)["theme.dark"]).toBe("oscuro");
+});
+
+test("every animal and color a person can choose has a name", () => {
+  expect(Object.keys(en.animals).sort()).toEqual([...ANIMALS].sort());
+  expect(Object.keys(en.avatar.colors).sort()).toEqual([...COLORS].sort());
 });

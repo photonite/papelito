@@ -18,7 +18,7 @@ const localTest = test.extend<{ testContext: { page: Page; admin: SupabaseClient
     if (!baseURL) throw new Error("Playwright's baseURL is required.");
     const admin = createClient(url, secret, { auth: { autoRefreshToken: false, persistSession: false } });
     const email = `inline-edit-${randomUUID()}@example.test`;
-    const created = await admin.auth.admin.createUser({ email, email_confirm: true, user_metadata: { full_name: "Tess" } });
+    const created = await admin.auth.admin.createUser({ email, email_confirm: true, user_metadata: { papelito_name: "Tess" } });
     if (created.error || !created.data.user) throw new Error("Could not create a local test user.");
     const userId = created.data.user.id;
     const context = await browser.newContext();
