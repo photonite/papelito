@@ -19,7 +19,7 @@ test("a slow refresh after a change shows the loading note without dimming activ
   if (!baseURL) throw new Error("Playwright's baseURL is required.");
   const admin = createClient(url, secret, { auth: { autoRefreshToken: false, persistSession: false } });
   const email = `load-${randomUUID().slice(0, 8)}-lena@example.test`;
-  const created = await admin.auth.admin.createUser({ email, email_confirm: true, user_metadata: { full_name: "Lena" } });
+  const created = await admin.auth.admin.createUser({ email, email_confirm: true, user_metadata: { papelito_name: "Lena" } });
   if (created.error || !created.data.user) throw new Error("Could not create a local test user.");
   const userId = created.data.user.id;
   const context = await browser.newContext();
@@ -65,7 +65,7 @@ test("switching boards shows the loading note while the board is slow", async ({
   if (!baseURL) throw new Error("Playwright's baseURL is required.");
   const admin = createClient(url, secret, { auth: { autoRefreshToken: false, persistSession: false } });
   const email = `load-${randomUUID().slice(0, 8)}-lena@example.test`;
-  const created = await admin.auth.admin.createUser({ email, email_confirm: true, user_metadata: { full_name: "Lena" } });
+  const created = await admin.auth.admin.createUser({ email, email_confirm: true, user_metadata: { papelito_name: "Lena" } });
   if (created.error || !created.data.user) throw new Error("Could not create a local test user.");
   const userId = created.data.user.id;
   const context = await browser.newContext();
@@ -107,7 +107,7 @@ test("pinning a note shows the saving note while the save is slow, and the note 
   if (!baseURL) throw new Error("Playwright's baseURL is required.");
   const admin = createClient(url, secret, { auth: { autoRefreshToken: false, persistSession: false } });
   const email = `load-${randomUUID().slice(0, 8)}-lena@example.test`;
-  const created = await admin.auth.admin.createUser({ email, email_confirm: true, user_metadata: { full_name: "Lena" } });
+  const created = await admin.auth.admin.createUser({ email, email_confirm: true, user_metadata: { papelito_name: "Lena" } });
   if (created.error || !created.data.user) throw new Error("Could not create a local test user.");
   const userId = created.data.user.id;
   const context = await browser.newContext();
@@ -150,7 +150,7 @@ test("an opened note shows its card with the right colour before the page arrive
   if (!baseURL) throw new Error("Playwright's baseURL is required.");
   const admin = createClient(url, secret, { auth: { autoRefreshToken: false, persistSession: false } });
   const email = `load-${randomUUID().slice(0, 8)}-lena@example.test`;
-  const created = await admin.auth.admin.createUser({ email, email_confirm: true, user_metadata: { full_name: "Lena" } });
+  const created = await admin.auth.admin.createUser({ email, email_confirm: true, user_metadata: { papelito_name: "Lena" } });
   if (created.error || !created.data.user) throw new Error("Could not create a local test user.");
   const userId = created.data.user.id;
   const context = await browser.newContext();

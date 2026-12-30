@@ -49,7 +49,7 @@ test("tracked saves verify bearer tokens and never refresh cookies", async ({ re
     const email = `save-${randomUUID()}@example.test`;
     const otherEmail = `owner-${randomUUID()}@example.test`;
     for (const address of [email, otherEmail]) {
-      const { data, error } = await admin.auth.admin.createUser({ email: address, email_confirm: true, user_metadata: { full_name: "Tess" } });
+      const { data, error } = await admin.auth.admin.createUser({ email: address, email_confirm: true, user_metadata: { papelito_name: "Tess" } });
       if (error || !data.user) throw error ?? new Error("Could not create a local test user.");
       ids.push(data.user.id);
     }

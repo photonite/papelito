@@ -49,7 +49,7 @@ export async function proxy(request: NextRequest) {
     return redirect;
   }
 
-  // Someone who signed in by email and has no name yet is asked for one first, then goes on.
+  // Someone who hasn't saved a name yet (Google's is only offered) is asked for one first, then goes on.
   const { pathname } = request.nextUrl;
   if (user && request.method === "GET" && !hasName(user.user_metadata) && !NAMELESS_OK.test(pathname)) {
     const url = request.nextUrl.clone();

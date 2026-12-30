@@ -26,7 +26,7 @@ test("cards are selected on the board and moved, added, taken off and deleted to
   const run = randomUUID().slice(0, 8);
   const person = async (name: string) => {
     const email = `batch-${run}-${name.toLowerCase()}@example.test`;
-    const made = await admin.auth.admin.createUser({ email, email_confirm: true, user_metadata: { full_name: name } });
+    const made = await admin.auth.admin.createUser({ email, email_confirm: true, user_metadata: { papelito_name: name } });
     if (made.error || !made.data.user) throw new Error("Could not create a local test user.");
     return { id: made.data.user.id, email };
   };

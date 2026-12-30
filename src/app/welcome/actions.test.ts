@@ -5,7 +5,7 @@ vi.mock("@/lib/auth", () => ({ requireUser: async () => ({ supabase: { auth: { u
 vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
 
 import { saveName } from "./actions";
-import { hasName } from "@/lib/user-name";
+import { googleName, hasName } from "@/lib/user-name";
 
 const share = `/s/${"a".repeat(43)}`;
 
@@ -21,6 +21,18 @@ describe("saveName", () => {
     expect(mocks.updateUser).toHaveBeenCalledWith({ data: { papelito_name: "Mia" } });
     expect(mocks.refreshSession).toHaveBeenCalled();
     expect(mocks.redirect).toHaveBeenCalledWith(share);
+  });
+
+  test("an untouched avatar records no choice; a changed one is saved with the name", async () => {
+    await saveName("Mia");
+    expect(mocks.updateUser).toHaveBeenLastCalledWith({ data: { papelito_name: "Mia" } });
+    await saveName("Mia", undefined, "puma:red");
+    expect(mocks.updateUser).toHaveBeenLastCalledWith({ data: { papelito_name: "Mia", papelito_avatar: "puma:red" } });
+  });
+
+  test("refuses an avatar it can't draw, and writes nothing", async () => {
+    expect(await saveName("Mia", undefined, "dragon:red")).toEqual({ error: "nameFailed" });
+    expect(mocks.updateUser).not.toHaveBeenCalled();
   });
 
   test("refuses a blank name", async () => {
@@ -47,13 +59,19 @@ describe("saveName", () => {
 });
 
 describe("hasName", () => {
-  test("a Google name or a saved one counts; nothing or spaces don't", () => {
+  test("only a saved name counts; Google's, nothing or spaces don't", () => {
     expect(hasName({ papelito_name: "Ali" })).toBe(true);
-    expect(hasName({ papelito_name: " ", full_name: "Alice" })).toBe(true);
-    expect(hasName({ full_name: "Alice" })).toBe(true);
-    expect(hasName({ name: "Alice" })).toBe(true);
-    expect(hasName({ full_name: "  " })).toBe(false);
+    expect(hasName({ papelito_name: " ", full_name: "Alice" })).toBe(false);
+    expect(hasName({ full_name: "Alice" })).toBe(false);
+    expect(hasName({ name: "Alice" })).toBe(false);
     expect(hasName({})).toBe(false);
     expect(hasName(undefined)).toBe(false);
+  });
+
+  test("Google's name is offered to keep", () => {
+    expect(googleName({ full_name: " Alice Jones ", name: "Al" })).toBe("Alice Jones");
+    expect(googleName({ full_name: " ", name: "Al" })).toBe("Al");
+    expect(googleName({})).toBe("");
+    expect(googleName({ full_name: "a".repeat(80) })).toHaveLength(60);
   });
 });

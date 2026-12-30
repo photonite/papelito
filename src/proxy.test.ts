@@ -30,8 +30,10 @@ describe("the name step", () => {
     expect((await open("/")).headers.get("location")).toBe("https://example.test/welcome");
   });
 
-  test("someone with a name from Google goes straight on", async () => {
+  test("a Google account without a saved name is asked once, and goes straight on after saving", async () => {
     mocks.claims = { sub: "u1", user_metadata: { full_name: "Alice" } };
+    expect((await open("/")).headers.get("location")).toBe("https://example.test/welcome");
+    mocks.claims = { sub: "u1", user_metadata: { full_name: "Alice", papelito_name: "Ali" } };
     expect((await open(share)).headers.get("location")).toBeNull();
   });
 

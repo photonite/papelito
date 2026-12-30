@@ -15,7 +15,7 @@ export function localAccessToken(url: string, userId: string, email: string, exp
   const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString("base64url");
   const now = Math.floor(Date.now() / 1000);
   // Real tokens carry the account's metadata; a name here keeps the proxy from asking for one (see the name step).
-  const payload = `${encode({ alg: "HS256", typ: "JWT" })}.${encode({ aud: "authenticated", role: "authenticated", sub: userId, email, user_metadata: { full_name: "E2E" }, iat: now + Math.min(expiresIn - 1, 0), exp: now + expiresIn })}`;
+  const payload = `${encode({ alg: "HS256", typ: "JWT" })}.${encode({ aud: "authenticated", role: "authenticated", sub: userId, email, user_metadata: { papelito_name: "E2E" }, iat: now + Math.min(expiresIn - 1, 0), exp: now + expiresIn })}`;
   return `${payload}.${createHmac("sha256", jwtSecret).update(payload).digest("base64url")}`;
 }
 

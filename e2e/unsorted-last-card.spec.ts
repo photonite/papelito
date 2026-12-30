@@ -16,7 +16,7 @@ test("putting the last card of Unsorted on a board leaves it open over Unsorted,
   const admin = createClient(url, secret, { auth: { autoRefreshToken: false, persistSession: false } });
   const run = randomUUID().slice(0, 8);
   const email = `last-${run}@example.test`;
-  const created = await admin.auth.admin.createUser({ email, email_confirm: true, user_metadata: { full_name: "Sam" } });
+  const created = await admin.auth.admin.createUser({ email, email_confirm: true, user_metadata: { papelito_name: "Sam" } });
   if (created.error || !created.data.user) throw new Error("Could not create a local test user.");
   const sam = created.data.user.id;
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });

@@ -19,6 +19,19 @@ test("shows the animal stored on the profile", () => {
   expect(avatar.props.alt).toBe("");
 });
 
+test("shows the animal the person chose, and a numbered one if it fails to load", () => {
+  const url = "origami:puma:red";
+  const chosen = Avatar({ name: "Mia", url });
+  expect(chosen.props.src).toBe("/avatars/puma.red.svg");
+  expect(chosen.props["data-testid"]).toBe("avatar-origami");
+  chosen.props.onError();
+  expect(Avatar({ name: "Mia", url }).props.src).toMatch(/^\/avatars\/\d{1,3}\.svg$/);
+});
+
+test("an unknown animal is never requested", () => {
+  expect(Avatar({ name: "Mia", url: "origami:dragon:red" }).props.src).toBe(Avatar({ name: "Mia", url: null }).props.src);
+});
+
 test("shows a Google photo, and an animal once it fails to load", () => {
   const url = "https://lh3.googleusercontent.com/photo";
   const photo = Avatar({ name: "Mia Jones", url });

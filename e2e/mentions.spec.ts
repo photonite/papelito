@@ -24,7 +24,7 @@ test("people and cards are mentioned by picking them, and the owner's mention of
 
   async function person(name: string): Promise<{ id: string; email: string; page: Page }> {
     const email = `mentions-${run}-${name.toLowerCase()}@example.test`;
-    const created = await admin.auth.admin.createUser({ email, email_confirm: true, user_metadata: { full_name: name } });
+    const created = await admin.auth.admin.createUser({ email, email_confirm: true, user_metadata: { papelito_name: name } });
     if (created.error || !created.data.user) throw new Error("Could not create a local test user.");
     ids.push(created.data.user.id);
     const cookies = await localSessionCookies(url!, publicKey!, created.data.user.id, email);
@@ -124,7 +124,7 @@ test("people and cards are mentioned by picking them, and the owner's mention of
     // Sam sees the pending invite only as "invited person", and its person's name once they join, without a reload.
     const samLast = screen.getByTestId("comment").last().getByTestId("mention");
     await expect(samLast).toHaveText("@invited person");
-    const joined = await admin.auth.admin.createUser({ email: dana, email_confirm: true, user_metadata: { full_name: "Dana" } });
+    const joined = await admin.auth.admin.createUser({ email: dana, email_confirm: true, user_metadata: { papelito_name: "Dana" } });
     if (joined.error || !joined.data.user) throw new Error("Could not create Dana.");
     ids.push(joined.data.user.id);
     ok(await admin.from("todo_invites").update({ accepted_by: joined.data.user.id, accepted_at: new Date().toISOString() }).eq("id", second.id));
