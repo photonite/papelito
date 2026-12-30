@@ -53,13 +53,13 @@ test("only the server's answer counts as a refusal", () => {
 describe("email code confirmation", () => {
   const where = { origin: "https://app.test", locale: "es" };
 
-  test("sends to the account email, never creates an account, and comes back to the Account page", async () => {
+  test("sends to the account email, never creates an account, and asks for the code alone", async () => {
     const auth = { signInWithOtp: vi.fn().mockResolvedValue({ error: null }) };
     expect(await sendConfirmCode(auth as never, "mia@example.test", where)).toBe("sent");
     const [{ email, options }] = auth.signInWithOtp.mock.calls[0];
     expect(email).toBe("mia@example.test");
     expect(options.shouldCreateUser).toBe(false);
-    expect(options.emailRedirectTo).toBe("https://app.test/auth/confirm?next=%2Faccount&lang=es");
+    expect(options.emailRedirectTo).toBe("https://app.test/auth/confirm?confirm=1&lang=es");
   });
 
   test("asking again too soon is told apart from a failure", async () => {

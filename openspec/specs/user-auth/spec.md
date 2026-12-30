@@ -98,7 +98,7 @@ The system SHALL let a visitor sign in by typing an email address and then eithe
 - **THEN** the visitor sees that the email was not sent and can try again
 
 ### Requirement: Name at first sign-in
-A signed-in person whose account has no name SHALL be asked once what to call them before any other page opens, and SHALL then continue to the page they were going to. Accounts with a name from Google SHALL NOT be asked.
+A signed-in person who hasn't chosen a name in Papelito SHALL be asked once what to call them before any other page opens, and SHALL then continue to the page they were going to. This SHALL include Google accounts, whose Google name SHALL be filled in to begin with. The same screen SHALL show their avatar and let them change it. A name chosen in Papelito SHALL NOT be replaced by the name on their Google account.
 
 #### Scenario: New email account
 - **WHEN** Mia signs in by email for the first time from a board invite
@@ -109,8 +109,16 @@ A signed-in person whose account has no name SHALL be asked once what to call th
 - **THEN** she is asked for her name again before any other page
 
 #### Scenario: Google account
-- **WHEN** a visitor signs in with Google for the first time
-- **THEN** they are not asked for a name
+- **WHEN** a visitor signs in with Google for the first time as "Alice Smith"
+- **THEN** they are asked what to call them with "Alice Smith" filled in, and after saving they continue to the page they were going to
+
+#### Scenario: Existing Google account
+- **WHEN** Alice, who signed in with Google before this screen existed, opens Papelito
+- **THEN** she is asked once what to call her, and never again after she saves
+
+#### Scenario: Google rename
+- **WHEN** Alice saved "Ali" in Papelito and later renames herself in Google and signs in again
+- **THEN** others still see her as "Ali"
 
 ### Requirement: Name limits
 A person's name SHALL be trimmed, SHALL NOT be blank and SHALL be at most 60 characters, whatever the sign-in method and however it is set.

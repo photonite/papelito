@@ -37,11 +37,11 @@ export async function confirmWithPasskey(auth: Auth): Promise<"ok" | "cancelled"
 
 /**
  * Sends a sign-in code to the account's own email, to prove a recent sign-in without leaving the page.
- * The email's button also signs in, back on the Account page.
+ * `confirm` makes that email carry the code alone, without a sign-in button.
  */
 export async function sendConfirmCode(auth: Auth, email: string, { origin, locale }: { origin: string; locale: string }): Promise<"sent" | "tooSoon" | "failed"> {
   const confirm = new URL("/auth/confirm", origin);
-  confirm.search = new URLSearchParams({ next: "/account", lang: locale }).toString();
+  confirm.search = new URLSearchParams({ confirm: "1", lang: locale }).toString();
   const { error } = await auth.signInWithOtp({ email, options: { emailRedirectTo: confirm.href, shouldCreateUser: false } });
   if (!error) return "sent";
   return (error as { status?: number }).status === 429 ? "tooSoon" : "failed";
