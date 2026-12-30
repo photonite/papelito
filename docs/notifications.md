@@ -31,13 +31,13 @@ The email contains your name and the link, nothing about the todo. Each user can
 
 ## Sign-in emails
 
-Signing in by email sends one email with a button and a 6-digit code. Papelito writes and sends it, in the visitor's language: Supabase calls `POST /api/auth/send-email` (its Send Email hook) with the code, and the app sends it through `SMTP_URL`. Locally this is set up in `supabase/config.jsonc` and needs `SEND_EMAIL_HOOK_SECRET` in `.env.local` and the app on port 3000; the emails land in the test inbox. The button opens `/auth/confirm`, which works in any browser; the code works where it was asked for.
+Signing in by email sends one email with a button and a 6-digit code. Papelito writes and sends it, in the visitor's language: Supabase calls `POST /api/auth/send-email` (its Send Email hook) with the code, and the app sends it through `SMTP_URL`. Locally this is set up in `supabase/config.jsonc` and needs `SEND_EMAIL_HOOK_SECRET` in `.env.local` and the app on port 3000; the emails land in the test inbox. The button opens `/auth/confirm`, which works in any browser; the code works where it was asked for. Confirming a passkey change on the Account page sends the code alone, because a link would open the browser instead of the installed app.
 
 On the hosted Supabase project, once:
 
 1. Authentication → Providers: turn on **Email**, with "Confirm email" on. The email says the code and link last 1 hour, so keep "Email OTP expiration" at 3600 seconds.
 2. Authentication → Hooks: add a **Send Email** hook of type HTTPS, at `<production domain>/api/auth/send-email`. Generate its secret there and set it as `SEND_EMAIL_HOOK_SECRET` on your host.
-3. Authentication → URL Configuration: add `<production domain>/auth/confirm**` to the redirect URLs.
+3. Authentication → URL Configuration: add `<production domain>/auth/confirm**` to the redirect URLs. Without it Supabase drops the address the app asked for: links lead to the boards, emails lose the visitor's language, and confirmation codes arrive as ordinary sign-in emails.
 
 If sign-in says the email wasn't sent, the hook's answer is in Supabase's auth logs: 401 means the secrets differ, 500 means `SMTP_URL`, `MAIL_FROM` or `APP_URL` is missing or the provider refused the email.
 

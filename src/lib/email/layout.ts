@@ -48,7 +48,8 @@ export type EmailContent = {
   /** Paragraphs between the note and the buttons. */
   body?: string[];
   steps?: string[];
-  main: Action;
+  /** Left out by an email whose code only works where it was asked for. */
+  main?: Action;
   secondary?: Action;
   footer: string;
   /** A link under the footer that stops emails like this one. */
@@ -104,7 +105,7 @@ ${(c.body ?? []).map((p) => `<p style="margin:20px 0 0;font-size:15px;line-heigh
 ${c.steps ? `<table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="margin-top:14px;table-layout:fixed;"><tr>${c.steps
     .map((s, i) => `<td valign="top" align="center" style="padding:0 4px;"><div style="width:32px;height:32px;margin:0 auto;border-radius:16px;background:${Object.values(notes)[i]};border:2px solid ${ink};font-size:14px;font-weight:600;line-height:32px;">${i + 1}</div><div style="margin-top:6px;font-size:13px;line-height:18px;">${e(s)}</div></td>`)
     .join("")}</tr></table>` : ""}
-<div style="margin-top:24px;">${button(c.main)}</div>
+${c.main ? `<div style="margin-top:24px;">${button(c.main)}</div>` : ""}
 ${c.secondary ? `<div style="margin-top:14px;"><a href="${e(c.secondary.url)}" style="color:${ink};font-size:14px;text-decoration:underline;">${e(c.secondary.label)}</a></div>` : ""}
 <div style="margin-top:28px;font-size:12px;line-height:18px;color:${muted};">${e(c.footer)}${c.unsubscribe ? `<br><a href="${e(c.unsubscribe.url)}" style="color:${muted};text-decoration:underline;">${e(c.unsubscribe.label)}</a>` : ""}</div>
 </td></tr></table></td></tr></table></body></html>`;
@@ -127,7 +128,7 @@ ${c.secondary ? `<div style="margin-top:14px;"><a href="${e(c.secondary.url)}" s
     ),
     ...(c.body ?? []),
     ...(c.steps ? [c.steps.map((s, i) => `${i + 1}. ${s}`).join("\n")] : []),
-    [c.main, ...(c.secondary ? [c.secondary] : [])].map((a) => `${a.label}: ${a.url}`).join("\n"),
+    ...(c.main ? [[c.main, ...(c.secondary ? [c.secondary] : [])].map((a) => `${a.label}: ${a.url}`).join("\n")] : []),
     c.unsubscribe ? `${c.footer}\n${c.unsubscribe.label}: ${c.unsubscribe.url}` : c.footer,
   ].join("\n\n") + "\n";
 

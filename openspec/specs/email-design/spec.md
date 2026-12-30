@@ -6,7 +6,7 @@ Defines how the emails Papelito sends look and degrade, so that they read as par
 ## Requirements
 
 ### Requirement: Emails look like the todo
-Every email about a todo SHALL present its todo as a sticky note with its title. Notification emails SHALL use the todo's color; the invitation SHALL use the default color. The sign-in email and the email-change confirmation SHALL present their code on a sticky note in the default color. The layout SHALL be readable on a 320px-wide screen without horizontal scrolling and MUST NOT depend on web fonts, scripts or external stylesheets.
+Every email about a todo SHALL present its todo as a sticky note with its title. Notification emails SHALL use the todo's color; the invitation SHALL use the default color. The sign-in email, the confirmation code email and the email-change confirmation SHALL present their code on a sticky note in the default color. The layout SHALL be readable on a 320px-wide screen without horizontal scrolling and MUST NOT depend on web fonts, scripts or external stylesheets.
 
 #### Scenario: A blue todo
 - **WHEN** an email about a blue todo is delivered
@@ -67,6 +67,13 @@ The sign-in email SHALL carry both a sign-in button and its 6-digit code, say ho
 #### Scenario: Plain text
 - **WHEN** a sign-in email is read as plain text
 - **THEN** it shows the code and the sign-in link
+
+### Requirement: Confirmation code email
+The email that confirms it is the person before adding or removing a passkey SHALL carry a 6-digit code and no sign-in button or link, since a link opens in a browser and cannot confirm the installed app. It SHALL say to enter the code on the Account page, how long it stays valid, and that it can be ignored by someone who did not ask for it. It SHALL be written in the language the person was using when they asked for it.
+
+#### Scenario: Asked for in the installed app
+- **WHEN** Alice, in the installed app, asks for a code to add a passkey
+- **THEN** the email shows the code without a link, and entering it in the app confirms it is her
 
 ### Requirement: Email-change confirmation email
 The email sent to a new address SHALL carry a confirm button and its 6-digit code, name the account's current email, say how long they stay valid, and say that it can be ignored by someone who did not ask for it. It SHALL be written in the language the person was using when they asked for the change.

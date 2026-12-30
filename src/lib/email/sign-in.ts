@@ -17,3 +17,12 @@ export function renderSignInEmail(code: string, url: string, locale: Locale = DE
     }),
   };
 }
+
+/** Sent to someone already signed in, to prove it is them. No link: it would open the browser, whose sign-in the installed app cannot see. */
+export function renderConfirmEmail(code: string, locale: Locale = DEFAULT_LOCALE) {
+  const t = translatorFor(locale, "email");
+  return {
+    subject: t("confirmCodeSubject", { code }),
+    ...renderLayout({ headline: t("confirmCodeHeading"), code, body: [t("confirmCodeBody")], footer: t("confirmCodeIgnore"), locale }),
+  };
+}

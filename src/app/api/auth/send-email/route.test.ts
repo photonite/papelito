@@ -107,6 +107,16 @@ describe("POST /api/auth/send-email", () => {
     expect(mail.text).toContain(`https://papelito.test/auth/confirm?token_hash=pkce_abc&type=email&next=${encodeURIComponent(share)}`);
   });
 
+  test("a code asked for on the Account page comes without a link", async () => {
+    expect((await call(payload("http://localhost:3000/auth/confirm?confirm=1&lang=es"))).status).toBe(200);
+    const mail = sendMail.mock.calls[0][0];
+    expect(mail.to).toBe("sam@work.test");
+    expect(mail.text).toContain("\n123456\n");
+    expect(mail.text).toContain("Escribí este código en la página de tu cuenta");
+    expect(mail.text + mail.html).not.toContain("/auth/confirm");
+    expect(mail.html).not.toContain("<a ");
+  });
+
   test("refuses a wrong signature and sends nothing", async () => {
     const res = await call(payload(), { secret: Buffer.from("another-secret-entirely-00000000").toString("base64") });
     expect(res.status).toBe(401);

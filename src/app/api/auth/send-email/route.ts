@@ -1,6 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { createTransport } from "@/lib/mail";
-import { renderSignInEmail } from "@/lib/email/sign-in";
+import { renderConfirmEmail, renderSignInEmail } from "@/lib/email/sign-in";
 import { renderEmailChangeEmail, renderEmailChangedNotice, renderGoogleConnectedNotice } from "@/lib/email/account";
 import { localesOf, systemClient } from "@/lib/notifications/send";
 import { DEFAULT_LOCALE, isLocale } from "@/i18n/locales";
@@ -48,7 +48,7 @@ export async function POST(request: Request) {
     const { user, email_data: data } = JSON.parse(body) as Payload;
     const action = data?.email_action_type ?? "";
     if (!user?.email || !data) return failure(400, "Missing email data");
-    // Only `next` and `lang` are taken from the redirect; links themselves are built from configuration.
+    // Only `next`, `lang` and `confirm` are taken from the redirect; links themselves are built from configuration.
     const asked = new URL(data.redirect_to || APP_URL).searchParams;
     const account = new URL("/account", APP_URL).href;
     const supabase = systemClient();
@@ -57,9 +57,14 @@ export async function POST(request: Request) {
 
     if (SIGN_IN_ACTIONS.has(action)) {
       if (!data.token || !data.token_hash) return failure(400, "Missing email data");
+      const locale = await localeFor(asked.get("lang"), undefined, null);
+      if (asked.has("confirm")) {
+        await send(user.email, renderConfirmEmail(data.token, locale));
+        return Response.json({});
+      }
       const url = new URL("/auth/confirm", APP_URL);
       url.search = new URLSearchParams({ token_hash: data.token_hash, type: "email", next: safeReturnPath(asked.get("next") ?? undefined) }).toString();
-      await send(user.email, renderSignInEmail(data.token, url.href, await localeFor(asked.get("lang"), undefined, null)));
+      await send(user.email, renderSignInEmail(data.token, url.href, locale));
     } else if (action === "email_change") {
       if (!data.token || !data.token_hash || !user.id || !user.new_email) return failure(400, "Missing email data");
       if (!supabase) return failure(500, "Email is not configured");
