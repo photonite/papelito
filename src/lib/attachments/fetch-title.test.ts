@@ -1,3 +1,4 @@
+import zlib from "node:zlib";
 import { describe, expect, test, vi } from "vitest";
 import {
   decodeHtmlEntities,
@@ -96,6 +97,59 @@ describe("extractPageTitle", () => {
 
   test("decodes entities safely without breaking unknown ones", () => {
     expect(decodeHtmlEntities("&lt;script&gt;&unknown;")).toBe("<script>&unknown;");
+  });
+
+  test("prefers the page <title> when og:title is only the website name or a site-wide homepage title", () => {
+    expect(extractPageTitle(`<html><head>
+      <meta property="og:site_name" content="Acme">
+      <meta property="og:title" content="Acme">
+      <title>Pricing — Acme</title>
+    </head></html>`, new URL("https://acme.com/pricing"))).toBe("Pricing — Acme");
+
+    expect(extractPageTitle(`<html><head>
+      <meta property="og:title" content="Some Site">
+      <title>Floor Plan | Some Site</title>
+    </head></html>`)).toBe("Floor Plan | Some Site");
+
+    expect(extractPageTitle(`<html><head>
+      <meta property="og:site_name" content="Acme">
+      <meta property="og:title" content="Acme — The Best Platform for Teams">
+      <title>Getting Started | Acme</title>
+    </head></html>`, new URL("https://acme.com/docs/start"))).toBe("Getting Started | Acme");
+
+    expect(extractPageTitle(`<html><head>
+      <meta property="og:title" content="The #1 Platform for Teams">
+      <title>API Reference | Acme</title>
+    </head></html>`, new URL("https://acme.com/docs/api"))).toBe("API Reference | Acme");
+  });
+
+  test("uses og:title or twitter:title when <title> is only the site name", () => {
+    expect(extractPageTitle(`<html><head>
+      <title>Spotify</title>
+      <meta property="og:site_name" content="Spotify">
+      <meta property="og:title" content="Never Gonna Give You Up">
+    </head></html>`, new URL("https://open.spotify.com/track/123"))).toBe("Never Gonna Give You Up");
+
+    expect(extractPageTitle(`<html><head>
+      <title>Acme</title>
+      <meta name="twitter:title" content="Q3 Roadmap">
+    </head></html>`, new URL("https://www.acme.com/roadmap"))).toBe("Q3 Roadmap");
+  });
+
+  test("picks later page-specific overrides, ignores SVG/script tags, and handles subpage h1 fallback", () => {
+    expect(extractPageTitle(`<html><head>
+      <script>const decoy = "</head><title>Wrong</title>";</script>
+      <meta property="og:site_name" content="Papelito">
+      <meta property="og:title" content="Papelito">
+      <meta property="og:title" content="Privacy">
+      <title>Privacy · Papelito</title>
+    </head><body><svg><title>Logo</title></svg></body></html>`, new URL("https://papelito.app/privacy")))
+      .toBe("Privacy");
+
+    expect(extractPageTitle(`<html><head><title>Acme</title></head><body>
+      <header><svg><title>Brand Mark</title></svg><h1>Acme</h1></header>
+      <main><h1>Getting Started Guide</h1></main>
+    </body></html>`, new URL("https://acme.com/docs/start"))).toBe("Getting Started Guide");
   });
 });
 
@@ -261,6 +315,46 @@ describe("fetchPageTitle", () => {
       status: "empty",
       icon: `data:image/x-icon;base64,${icoBytes.toString("base64")}`,
     });
+  });
+
+  test("reads streamed page titles past </head> when the head only has the site title or no title", async () => {
+    const request: RequestFn = vi.fn(async ({ url }) => {
+      if (url.pathname === "/privacy") {
+        return {
+          statusCode: 200,
+          headers: { "content-type": "text/html; charset=utf-8" },
+          body: (async function* () {
+            yield Buffer.from("<html><head><title>Example</title></head><body><header>Nav</header>");
+            yield Buffer.from('<div hidden id="S:0"><title>Privacy Policy · Example</title></div></body></html>');
+          })(),
+          abort: vi.fn(),
+        };
+      }
+      return { statusCode: 404, headers: {}, body: (async function* () {})(), abort: vi.fn() };
+    });
+
+    expect(await fetchPageTitle("https://example.com/privacy", { lookup: publicLookup, request }))
+      .toEqual({ status: "ok", title: "Privacy Policy · Example" });
+  });
+
+  test("decompresses gzip HTML responses safely", async () => {
+    const zipped = zlib.gzipSync(
+      Buffer.from("<html><head><title>Compressed Guide — Example</title></head><body>Hello</body></html>"),
+    );
+    const request: RequestFn = vi.fn(async ({ url }) => {
+      if (url.pathname === "/zipped") {
+        return {
+          statusCode: 200,
+          headers: { "content-type": "text/html; charset=utf-8", "content-encoding": "gzip" },
+          body: (async function* () { yield zipped; })(),
+          abort: vi.fn(),
+        };
+      }
+      return { statusCode: 404, headers: {}, body: (async function* () {})(), abort: vi.fn() };
+    });
+
+    expect(await fetchPageTitle("https://example.com/zipped", { lookup: publicLookup, request }))
+      .toEqual({ status: "ok", title: "Compressed Guide — Example" });
   });
 });
 

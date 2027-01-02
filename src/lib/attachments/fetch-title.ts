@@ -2,10 +2,13 @@ import dns from "node:dns/promises";
 import http from "node:http";
 import https from "node:https";
 import { isIPv4, isIPv6 } from "node:net";
+import { Readable } from "node:stream";
+import zlib from "node:zlib";
 
 const MAX_TITLE_LENGTH = 200;
-const DEFAULT_TIMEOUT_MS = 3_000;
-const DEFAULT_MAX_BYTES = 64 * 1024;
+const DEFAULT_TIMEOUT_MS = 4_000;
+const DEFAULT_MAX_BYTES = 1024 * 1024;
+const POST_HEAD_BODY_BUDGET = 64 * 1024;
 const DEFAULT_MAX_REDIRECTS = 5;
 const DEFAULT_ICON_TIMEOUT_MS = 2_000;
 const DEFAULT_ICON_MAX_BYTES = 32 * 1024;
@@ -188,41 +191,192 @@ function normalizeTitle(raw: string): string | null {
   return trimmed || null;
 }
 
-function extractOgTitle(head: string): string | null {
-  const metaPattern = /<meta\b[^>]*>/gi;
-  for (const match of head.matchAll(metaPattern)) {
-    const tag = match[0];
-    const attrs = new Map<string, string>();
-    for (const attr of tag.matchAll(/([a-zA-Z_:][-a-zA-Z0-9_:.]*)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/g)) {
-      const key = attr[1].toLowerCase();
-      const value = attr[2] ?? attr[3] ?? attr[4] ?? "";
-      attrs.set(key, value);
+function stripIgnoredHtml(html: string): string {
+  return html
+    .replace(/<!--[\s\S]*?-->/g, "")
+    .replace(/<script\b[^>]*>[\s\S]*?(?:<\/script\s*>|$)/gi, "")
+    .replace(/<style\b[^>]*>[\s\S]*?(?:<\/style\s*>|$)/gi, "")
+    .replace(/<svg\b[^>]*>[\s\S]*?(?:<\/svg\s*>|$)/gi, "")
+    .replace(/<template\b[^>]*>[\s\S]*?(?:<\/template\s*>|$)/gi, "")
+    .replace(/<noscript\b[^>]*>[\s\S]*?(?:<\/noscript\s*>|$)/gi, "");
+}
+
+function parseTagAttrs(tag: string): Map<string, string> {
+  const attrs = new Map<string, string>();
+  for (const attr of tag.matchAll(/([a-zA-Z_:][-a-zA-Z0-9_:.]*)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/g)) {
+    attrs.set(attr[1].toLowerCase(), attr[2] ?? attr[3] ?? attr[4] ?? "");
+  }
+  return attrs;
+}
+
+function toCompareKey(value: string): string {
+  return value
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^\p{L}\p{N}]+/gu, "");
+}
+
+function domainStem(hostname: string): string | null {
+  const labels = hostname
+    .toLowerCase()
+    .replace(/\.$/, "")
+    .replace(/^(?:www|m|mobile)\./, "")
+    .split(".")
+    .filter(Boolean);
+  if (labels.length < 2) return labels[0] ?? null;
+  const last = labels[labels.length - 1];
+  const secondLast = labels[labels.length - 2];
+  // Handle common two-part public suffixes like .co.uk, .com.au, .org.uk.
+  if (labels.length >= 3 && last.length === 2 && /^(?:co|com|org|net|gov|edu|ac)$/.test(secondLast)) {
+    return labels[labels.length - 3];
+  }
+  return secondLast;
+}
+
+function buildSiteNameKeys(siteNames: string[], url?: URL): Set<string> {
+  const keys = new Set<string>();
+  for (const name of siteNames) {
+    const key = toCompareKey(name);
+    if (key) keys.add(key);
+  }
+  if (url) {
+    const host = url.hostname.toLowerCase().replace(/\.$/, "");
+    const hostKey = toCompareKey(host);
+    if (hostKey) keys.add(hostKey);
+    const bareHost = host.replace(/^(?:www|m|mobile)\./, "");
+    const bareKey = toCompareKey(bareHost);
+    if (bareKey) keys.add(bareKey);
+    const stem = domainStem(host);
+    if (stem && stem.length >= 2) {
+      const stemKey = toCompareKey(stem);
+      if (stemKey) keys.add(stemKey);
     }
+  }
+  return keys;
+}
+
+function isSiteNameOnly(candidate: string, siteKeys: Set<string>): boolean {
+  const key = toCompareKey(candidate);
+  return Boolean(key) && siteKeys.has(key);
+}
+
+const TITLE_SEPARATOR_PATTERN = /\s+(?:\||—|–|-|·|•|»|\/)\s+|:\s+/;
+const LEADING_SEPARATOR_PATTERN = /^(?:\s*(?:\||—|–|-|·|•|»|:|\/)\s+)/;
+const TRAILING_SEPARATOR_PATTERN = /(?:\s+(?:\||—|–|-|·|•|»|\/)\s*|\s*:\s*)$/;
+
+function startsWithSiteName(candidate: string, siteKeys: Set<string>): boolean {
+  if (!siteKeys.size) return false;
+  const parts = candidate.split(TITLE_SEPARATOR_PATTERN);
+  return parts.length > 1 && isSiteNameOnly(parts[0], siteKeys);
+}
+
+function isCleanSubsetOfHtmlTitle(meta: string, htmlTitle: string, siteKeys: Set<string>): boolean {
+  const metaNorm = meta.toLowerCase();
+  const htmlNorm = htmlTitle.toLowerCase();
+  if (metaNorm === htmlNorm) return true;
+  if (isSiteNameOnly(meta, siteKeys)) return false;
+
+  if (htmlNorm.startsWith(metaNorm)) {
+    const remainder = htmlTitle.slice(meta.length);
+    if (LEADING_SEPARATOR_PATTERN.test(remainder)) return true;
+  }
+  if (htmlNorm.endsWith(metaNorm)) {
+    const prefix = htmlTitle.slice(0, htmlTitle.length - meta.length);
+    if (TRAILING_SEPARATOR_PATTERN.test(prefix)) {
+      const leading = prefix.replace(TRAILING_SEPARATOR_PATTERN, "").trim();
+      if (leading && isSiteNameOnly(leading, siteKeys)) return true;
+    }
+  }
+  return false;
+}
+
+function pickLastSpecific(candidates: string[], siteKeys: Set<string>): string | null {
+  for (let i = candidates.length - 1; i >= 0; i--) {
+    if (!isSiteNameOnly(candidates[i], siteKeys)) return candidates[i];
+  }
+  return candidates.length ? candidates[candidates.length - 1] : null;
+}
+
+function extractTitleCandidates(cleaned: string, url?: URL): {
+  title: string | null;
+  siteKeys: Set<string>;
+} {
+  const siteNames: string[] = [];
+  const ogTitles: string[] = [];
+  const twitterTitles: string[] = [];
+  const metaTitles: string[] = [];
+  const htmlTitles: string[] = [];
+
+  for (const match of cleaned.matchAll(/<meta\b(?:"[^"]*"|'[^']*'|[^>"'])*>/gi)) {
+    const attrs = parseTagAttrs(match[0]);
     const prop = (attrs.get("property") ?? attrs.get("name") ?? "").toLowerCase();
-    if (prop === "og:title") {
-      const content = attrs.get("content");
-      if (content) {
-        const clean = normalizeTitle(content);
-        if (clean) return clean;
+    const content = attrs.get("content");
+    if (!content) continue;
+    const clean = normalizeTitle(content);
+    if (!clean) continue;
+
+    if (prop === "og:site_name" || prop === "application-name") siteNames.push(clean);
+    else if (prop === "og:title") ogTitles.push(clean);
+    else if (prop === "twitter:title") twitterTitles.push(clean);
+    else if (prop === "title") metaTitles.push(clean);
+  }
+
+  for (const match of cleaned.matchAll(/<title\b[^>]*>([\s\S]*?)<\/title\s*>/gi)) {
+    const clean = normalizeTitle(match[1]);
+    if (clean) htmlTitles.push(clean);
+  }
+
+  const siteKeys = buildSiteNameKeys(siteNames, url);
+  const htmlTitle = pickLastSpecific(htmlTitles, siteKeys);
+  const ogTitle = pickLastSpecific(ogTitles, siteKeys);
+  const twitterTitle = pickLastSpecific(twitterTitles, siteKeys);
+  const metaTitle = pickLastSpecific(metaTitles, siteKeys);
+
+  const metaOrdered = [ogTitle, twitterTitle, metaTitle].filter((v): v is string => Boolean(v));
+  const metaBest = metaOrdered.find((v) => !isSiteNameOnly(v, siteKeys)) ?? metaOrdered[0] ?? null;
+
+  const isSubpage = Boolean(url && url.pathname !== "/" && url.pathname !== "");
+
+  let chosen: string | null = null;
+  if (!htmlTitle) {
+    chosen = metaBest;
+  } else if (!metaBest) {
+    chosen = htmlTitle;
+  } else if (isSiteNameOnly(htmlTitle, siteKeys) && !isSiteNameOnly(metaBest, siteKeys)) {
+    chosen = metaBest;
+  } else if (isSiteNameOnly(metaBest, siteKeys) && !isSiteNameOnly(htmlTitle, siteKeys)) {
+    chosen = htmlTitle;
+  } else if (isCleanSubsetOfHtmlTitle(metaBest, htmlTitle, siteKeys)) {
+    chosen = metaBest;
+  } else if (isSubpage && startsWithSiteName(htmlTitle, siteKeys) && !startsWithSiteName(metaBest, siteKeys)) {
+    chosen = metaBest;
+  } else if (startsWithSiteName(metaBest, siteKeys) && !startsWithSiteName(htmlTitle, siteKeys)) {
+    chosen = htmlTitle;
+  } else {
+    chosen = htmlTitle;
+  }
+
+  // If a subpage only declared the website's own name as its title, fall back to a non-site <h1> heading when present.
+  if (chosen && isSubpage && isSiteNameOnly(chosen, siteKeys)) {
+    for (const match of cleaned.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1\s*>/gi)) {
+      const heading = normalizeTitle(match[1].replace(/<[^>]+>/g, " "));
+      if (heading && heading.length >= 2 && !isSiteNameOnly(heading, siteKeys)) {
+        return { title: heading, siteKeys };
       }
     }
   }
-  return null;
+
+  return { title: chosen, siteKeys };
 }
 
-/** Extracts a plain-text title from an HTML document's head (preferring og:title, falling back to <title>). */
-export function extractPageTitle(html: string): string | null {
-  // Strip HTML comments so commented-out meta/title tags are ignored.
-  const withoutComments = html.replace(/<!--[\s\S]*?-->/g, "");
-  const headEnd = withoutComments.search(/<\/head\s*>/i);
-  const region = headEnd !== -1 ? withoutComments.slice(0, headEnd) : withoutComments;
-
-  const og = extractOgTitle(region);
-  if (og) return og;
-
-  const titleMatch = region.match(/<title\b[^>]*>([\s\S]*?)<\/title\s*>/i);
-  if (!titleMatch) return null;
-  return normalizeTitle(titleMatch[1]);
+/**
+ * Extracts a plain-text page title from an HTML document.
+ * Prefers the page-specific title over site-wide default og:title tags, supports React/Next.js streamed titles,
+ * and falls back cleanly when <title> is only the site's name.
+ */
+export function extractPageTitle(html: string, url?: URL): string | null {
+  return extractTitleCandidates(stripIgnoredHtml(html), url).title;
 }
 
 function parseIconSize(raw: string | undefined): number {
@@ -237,17 +391,13 @@ function parseIconSize(raw: string | undefined): number {
  * Skips SVG icon links so only compact raster icons are fetched.
  */
 export function extractIconUrls(html: string, baseUrl: URL): string[] {
-  const withoutComments = html.replace(/<!--[\s\S]*?-->/g, "");
-  const headEnd = withoutComments.search(/<\/head\s*>/i);
-  const region = headEnd !== -1 ? withoutComments.slice(0, headEnd) : withoutComments;
+  const cleaned = stripIgnoredHtml(html);
+  const headEnd = cleaned.search(/<\/head\s*>/i);
+  const region = headEnd !== -1 ? cleaned.slice(0, headEnd) : cleaned;
 
   const found: { url: string; priority: number }[] = [];
-  for (const match of region.matchAll(/<link\b[^>]*>/gi)) {
-    const tag = match[0];
-    const attrs = new Map<string, string>();
-    for (const attr of tag.matchAll(/([a-zA-Z_:][-a-zA-Z0-9_:.]*)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/g)) {
-      attrs.set(attr[1].toLowerCase(), attr[2] ?? attr[3] ?? attr[4] ?? "");
-    }
+  for (const match of region.matchAll(/<link\b(?:"[^"]*"|'[^']*'|[^>"'])*>/gi)) {
+    const attrs = parseTagAttrs(match[0]);
     const relTokens = (attrs.get("rel") ?? "").toLowerCase().split(/\s+/).filter(Boolean);
     const isStandardIcon = relTokens.includes("icon");
     const isAppleTouch = relTokens.includes("apple-touch-icon") || relTokens.includes("apple-touch-icon-precomposed");
@@ -395,7 +545,7 @@ const defaultRequest: RequestFn = ({ url, resolved, timeoutMs, signal, accept })
           "user-agent": "Papelito/1.0 (+https://papelito.app)",
           accept: accept ?? "text/html, application/xhtml+xml;q=0.9",
           "accept-language": "en, *;q=0.5",
-          "accept-encoding": "identity",
+          "accept-encoding": accept ? "identity" : "gzip, deflate, br",
           connection: "close",
         },
         signal,
@@ -515,24 +665,69 @@ export async function fetchPageTitle(
         return { status: "permanent" };
       }
 
+      const encoding = headerValue(response.headers, "content-encoding").trim().toLowerCase();
+      let stream: AsyncIterable<Buffer | Uint8Array> = response.body;
+      let decompressor: zlib.Gunzip | zlib.Inflate | zlib.BrotliDecompress | null = null;
+      if (encoding === "gzip" || encoding === "x-gzip") {
+        decompressor = zlib.createGunzip();
+      } else if (encoding === "deflate") {
+        decompressor = zlib.createInflate();
+      } else if (encoding === "br") {
+        decompressor = zlib.createBrotliDecompress();
+      }
+      if (decompressor) {
+        const source = Readable.from(response.body);
+        source.on("error", () => {});
+        decompressor.on("error", () => {});
+        source.pipe(decompressor);
+        stream = decompressor;
+      }
+
+      const stopReading = () => {
+        if (decompressor) decompressor.destroy();
+        response.abort();
+      };
+
       const chunks: Buffer[] = [];
       let total = 0;
+      let bodyDeadlineBytes: number | null = null;
       try {
-        for await (const rawChunk of response.body) {
+        for await (const rawChunk of stream) {
           const chunk = Buffer.isBuffer(rawChunk) ? rawChunk : Buffer.from(rawChunk);
-          const room = maxBytes - total;
+          const cap = bodyDeadlineBytes !== null ? Math.min(maxBytes, bodyDeadlineBytes) : maxBytes;
+          const room = cap - total;
           if (room <= 0) {
-            response.abort();
+            stopReading();
             break;
           }
           const slice = chunk.length > room ? chunk.subarray(0, room) : chunk;
           chunks.push(slice);
           total += slice.length;
-          // Stop reading as soon as </head> arrives so large pages never waste time or memory.
-          const preview = Buffer.concat(chunks).toString("latin1");
-          if (/<\/head\s*>/i.test(preview) || total >= maxBytes) {
-            response.abort();
+
+          if (total >= cap) {
+            stopReading();
             break;
+          }
+
+          const preview = Buffer.concat(chunks).toString("latin1");
+          if (bodyDeadlineBytes === null && /<\/head\s*>/i.test(preview)) {
+            const cleaned = stripIgnoredHtml(preview);
+            if (/<\/head\s*>/i.test(cleaned)) {
+              const { title: previewTitle, siteKeys } = extractTitleCandidates(cleaned, currentUrl);
+              if (previewTitle && !isSiteNameOnly(previewTitle, siteKeys)) {
+                stopReading();
+                break;
+              }
+              // Head had no page-specific title (e.g. React/Next.js streaming metadata): read a bounded slice of body.
+              bodyDeadlineBytes = total + POST_HEAD_BODY_BUDGET;
+            }
+          } else if (bodyDeadlineBytes !== null) {
+            const cleaned = stripIgnoredHtml(preview);
+            const { title: previewTitle, siteKeys } = extractTitleCandidates(cleaned, currentUrl);
+            if ((previewTitle && !isSiteNameOnly(previewTitle, siteKeys)) || /<\/body\s*>/i.test(cleaned)) {
+              stopReading();
+              break;
+            }
           }
         }
       } catch {
@@ -541,7 +736,7 @@ export async function fetchPageTitle(
       }
 
       const html = decodeHtmlBytes(Buffer.concat(chunks), contentType);
-      const title = extractPageTitle(html);
+      const title = extractPageTitle(html, currentUrl);
       const iconCandidates = extractIconUrls(html, currentUrl);
       const icon = await fetchSiteIcon(iconCandidates, {
         lookup,
