@@ -74,5 +74,90 @@ select throws_ok($$ select public.add_attachment(pg_temp.id('wedding'), 'one mor
 delete from public.todos where title = 'wedding';
 select pg_temp.act_system();
 select is((select count(*)::int from public.todo_attachments where name like 'f%'), 0, 'deleting the todo deletes its attachments');
+
+-- Automatic page title fetching queue and completion.
+select pg_temp.act_as('a1');
+insert into public.todos (owner_id, title) values (pg_temp.uid('a1'), 'reading');
+select lives_ok(
+  $$ select public.add_attachment(pg_temp.id('reading'), 'example.test', 'https://example.test/article', true) $$,
+  'pasted web link attaches with title fetch queued'
+);
+select lives_ok(
+  $$ select public.add_attachment(pg_temp.id('reading'), 'Budget 2027', 'https://docs.google.com/spreadsheets/d/123', true) $$,
+  'Google Drive link stays marked done even if fetch flag is passed'
+);
+select throws_ok(
+  $$ select * from public.claim_pending_attachment_titles(5) $$,
+  '42501', null, 'signed-in users cannot claim pending attachment titles'
+);
+select throws_ok(
+  $$ select public.complete_attachment_title(pg_temp.att('example.test'), 'Hacked', 'done') $$,
+  '42501', null, 'signed-in users cannot complete attachment titles'
+);
+
+select pg_temp.act_system();
+select is(
+  (select title_status from public.todo_attachments where name = 'example.test'),
+  'pending',
+  'pasted web link starts pending'
+);
+select is(
+  (select title_status from public.todo_attachments where name = 'Budget 2027'),
+  'done',
+  'Google Drive link is not queued for fetching'
+);
+select is(
+  (select count(*)::int from public.claim_pending_attachment_titles(5, pg_temp.att('example.test'))),
+  1,
+  'worker claims the pending web link'
+);
+select is(
+  (select count(*)::int from public.claim_pending_attachment_titles(5, pg_temp.att('example.test'))),
+  0,
+  'a locked attachment is not claimed twice'
+);
+delete from public.notifications;
+select ok(
+  public.complete_attachment_title(pg_temp.att('example.test'), 'Great Article', 'done', 'data:image/png;base64,iVBORw0KGgo='),
+  'worker updates attachment name and icon and reports a change'
+);
+select is(
+  (select name || ':' || title_status || ':' || coalesce(icon, '') from public.todo_attachments where todo_id = pg_temp.id('reading') and url = 'https://example.test/article'),
+  'Great Article:done:data:image/png;base64,iVBORw0KGgo=',
+  'stored attachment name, status, and site icon are updated'
+);
+select ok(
+  not public.complete_attachment_title(pg_temp.att('Great Article'), 'Great Article', 'done', 'data:image/svg+xml;base64,PHN2Zz4='),
+  'unsafe SVG icon data URI is ignored'
+);
+select is(
+  (select next from public.todo_activity where todo_id = pg_temp.id('reading') and kind = 'attached' and previous = pg_temp.att('Great Article')::text),
+  'Great Article',
+  'matching attach activity entry updates to the fetched title'
+);
+select is(
+  (select count(*)::int from public.notifications),
+  0,
+  'updating the title and icon creates no new notification'
+);
+
+-- Delete mid-fetch must never restore a scrubbed activity name.
+select pg_temp.act_as('a1');
+select public.add_attachment(pg_temp.id('reading'), 'gone.test', 'https://gone.test/page', true);
+select pg_temp.act_system();
+create temp table pg_temp.gone_id as select pg_temp.att('gone.test') as id;
+select pg_temp.act_as('a1');
+select ok(public.remove_attachment((select id from pg_temp.gone_id)), 'attachment deleted before worker finishes');
+select pg_temp.act_system();
+select ok(
+  not public.complete_attachment_title((select id from pg_temp.gone_id), 'Secret Page', 'done'),
+  'completing a deleted attachment is a no-op'
+);
+select is(
+  (select next from public.todo_activity where todo_id = pg_temp.id('reading') and kind = 'attached' and previous = (select id::text from pg_temp.gone_id)),
+  null,
+  'scrubbed activity name stays null'
+);
+
 select * from finish();
 rollback;

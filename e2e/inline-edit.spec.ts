@@ -342,9 +342,8 @@ localTest("a card just created can be shared, given an attachment and a subtask 
   await screen.getByRole("button", { name: "Attach", exact: true }).click();
   const box = screen.getByTestId("attach-box");
   await box.getByRole("textbox", { name: "Link" }).fill("https://example.test/guide");
-  await box.getByRole("textbox", { name: "Name" }).fill("Guide");
   await box.getByRole("button", { name: "Attach link" }).click();
-  await expect(screen.getByTestId("attachments").getByRole("link", { name: "Guide" })).toHaveAttribute("href", "https://example.test/guide");
+  await expect(screen.getByTestId("attachments").getByRole("link", { name: "example.test" })).toHaveAttribute("href", "https://example.test/guide");
   await screen.getByRole("button", { name: "Subtask", exact: true }).click();
   await screen.getByRole("textbox", { name: "New subtask" }).fill("Book flights");
   await screen.getByRole("button", { name: "Add subtask" }).click();

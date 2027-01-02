@@ -208,13 +208,14 @@ test("tracked saves verify bearer tokens and never refresh cookies", async ({ re
     expect(commentDelete.headers()["set-cookie"]).toBeUndefined();
 
     const attachment = await request.post(`/api/form-saves/todos/${todo.id}/attachments`, {
-      headers, multipart: { name: "Example", address: "https://example.test/" },
+      headers, multipart: { address: "https://example.test/" },
     });
     expect(await attachment.json()).toEqual({});
     expect(attachment.headers()["set-cookie"]).toBeUndefined();
-    const attachments = await admin.from("todo_attachments").select("id").eq("todo_id", todo.id);
+    const attachments = await admin.from("todo_attachments").select("id, name, title_status").eq("todo_id", todo.id);
     if (attachments.error) throw attachments.error;
     expect(attachments.data).toHaveLength(1);
+    expect(attachments.data[0]).toMatchObject({ name: "example.test", title_status: "pending" });
     const attachmentDelete = await request.post(`/api/form-saves/attachments/${attachments.data[0].id}/delete`, {
       headers, multipart: { confirm: "yes" },
     });

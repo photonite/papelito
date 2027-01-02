@@ -22,7 +22,7 @@ export type Seed = {
   people: Person[];
   assignees: string[];
   subtasks: { title: string; kind: Kind; status: Status | null; count: Todo["subtasks"]; due: string | null; assignees: Person[]; manages: boolean }[];
-  attachments: { name: string; url: string }[];
+  attachments: { name: string; url: string; icon?: string | null }[];
   /** A card that was only just written: nothing else of it is on its way to be shown as loading. */
   fresh?: boolean;
 };
@@ -52,7 +52,7 @@ export function seedOf(todo: Todo, subtasks: Todo[], userId: string, parent: See
     people: todo.people,
     assignees: todo.assignees.map((p) => p.id),
     subtasks: subtasks.map((t) => ({ title: t.title, kind: t.kind, status: t.status, count: t.subtasks, due: t.due_date, assignees: t.assignees, manages: t.manages })),
-    attachments: todo.attachments.map((a) => ({ name: a.name, url: a.url })),
+    attachments: todo.attachments.map((a) => ({ name: a.name, url: a.url, icon: a.icon })),
   };
 }
 

@@ -139,8 +139,20 @@ export async function deleteTodo(id: string) {
 }
 
 /** Errors are returned rather than thrown, so the input can keep what was typed. */
-export async function addAttachment(todoId: string, name: string, address: string): Promise<{ error?: string }> {
-  return addAttachmentMutation(todoId, name, address, await requireUser(), await getTranslations("errors"));
+export async function addAttachment(todoId: string, name: string, address: string, fromDrive = false): Promise<{ error?: string }> {
+  const result = await addAttachmentMutation(todoId, name, address, await requireUser(), await getTranslations("errors"), { fromDrive });
+  if (result.error) return { error: result.error };
+  if (result.attachmentId && result.fetchTitle) {
+    const attachmentId = result.attachmentId;
+    const { after } = await import("next/server");
+    const { processAttachmentTitle } = await import("@/lib/attachments/worker");
+    try {
+      after(() => processAttachmentTitle(attachmentId));
+    } catch {
+      // Outside a Next.js request context (e.g., direct unit tests).
+    }
+  }
+  return {};
 }
 
 export async function removeAttachment(id: string) {

@@ -3,7 +3,7 @@
 export function register() {
   if (process.env.NEXT_RUNTIME !== "nodejs" || process.env.NODE_ENV !== "development") return;
   const secret = process.env.NOTIFICATIONS_SECRET;
-  if (!secret || !process.env.SMTP_URL) return;
+  if (!secret || (!process.env.SMTP_URL && !process.env.SUPABASE_SECRET_KEY)) return;
 
   const timer = setInterval(() => {
     const url = `http://127.0.0.1:${process.env.PORT ?? 3000}/api/notifications/send`;

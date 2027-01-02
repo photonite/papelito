@@ -26,7 +26,6 @@ import { Icon, type IconName } from "@/components/ui/icon";
 import { RESET_TODO } from "./close-todo";
 import { useTodoComposerSave } from "./use-todo-composer-save";
 import { useTrackedAction } from "@/components/saving/use-tracked-action";
-import { useOperations } from "@/components/saving/operation-provider";
 import { usePendingDetails, type PendingDetail } from "@/components/saving/pending-details";
 import { SyncGlitter } from "./pending-notes";
 
@@ -285,7 +284,6 @@ const commentOf = (detail: PendingDetail) => Number(detail.scope.split(":").at(-
 function Composer({ todoId, hidden, latestComment, onPosted }: { todoId: string; hidden: boolean; latestComment: number; onPosted: () => void }) {
   const t = useTranslations("timeline");
   const operationsText = useTranslations("formOperations");
-  const operations = useOperations();
   const [text, setText] = useState("");
   // What is in the field now, read when a save fails: words typed since are never replaced.
   const written = useRef("");
@@ -318,8 +316,6 @@ function Composer({ todoId, hidden, latestComment, onPosted }: { todoId: string;
       input.current?.focus();
     },
   });
-  const attachmentPending = operations.some((operation) => operation.scope === `todo:${todoId}:attachment`
-    && (operation.status === "pending" || operation.status === "unknown"));
   useUnsaved(() => !isBlank(text));
   // The card shows what was sent at once, so the field is cleared for the next one.
   const send = () => {
@@ -338,13 +334,13 @@ function Composer({ todoId, hidden, latestComment, onPosted }: { todoId: string;
 
   const toggles = (
     <>
-        <button type="button" disabled={attachmentPending} className={`${iconButton} ${adding === "todo" ? "before:bg-foreground/10" : "opacity-80"}`} aria-label={t("subtask")} aria-pressed={adding === "todo"} data-tooltip={adding === "todo" ? t("writeInstead") : t("addSubtaskTip")} onClick={() => { setAdding(adding === "todo" ? null : "todo"); setAttaching(false); composer.clearError(); input.current?.focus(); }}>
+        <button type="button" className={`${iconButton} ${adding === "todo" ? "before:bg-foreground/10" : "opacity-80"}`} aria-label={t("subtask")} aria-pressed={adding === "todo"} data-tooltip={adding === "todo" ? t("writeInstead") : t("addSubtaskTip")} onClick={() => { setAdding(adding === "todo" ? null : "todo"); setAttaching(false); composer.clearError(); input.current?.focus(); }}>
           <Icon e="☑️" />
         </button>
-        <button type="button" disabled={attachmentPending} className={`${iconButton} -ms-4 ${adding === "note" ? "before:bg-foreground/10" : "opacity-80"}`} aria-label={t("subnote")} aria-pressed={adding === "note"} data-tooltip={adding === "note" ? t("writeInstead") : t("addSubnoteTip")} data-testid="add-subnote" onClick={() => { setAdding(adding === "note" ? null : "note"); setAttaching(false); composer.clearError(); input.current?.focus(); }}>
+        <button type="button" className={`${iconButton} -ms-4 ${adding === "note" ? "before:bg-foreground/10" : "opacity-80"}`} aria-label={t("subnote")} aria-pressed={adding === "note"} data-tooltip={adding === "note" ? t("writeInstead") : t("addSubnoteTip")} data-testid="add-subnote" onClick={() => { setAdding(adding === "note" ? null : "note"); setAttaching(false); composer.clearError(); input.current?.focus(); }}>
           <Icon e="📝" className="text-[15px]" />
         </button>
-        <button type="button" disabled={attachmentPending} className={`${iconButton} -ms-4 ${attaching ? "before:bg-foreground/10" : "opacity-80"}`} aria-label={t("attach")} aria-expanded={attaching} data-tooltip={t("attachTip")} onClick={() => { setAttaching(!attaching); setAdding(null); composer.clearError(); }}>
+        <button type="button" className={`${iconButton} -ms-4 ${attaching ? "before:bg-foreground/10" : "opacity-80"}`} aria-label={t("attach")} aria-expanded={attaching} data-tooltip={t("attachTip")} onClick={() => { setAttaching(!attaching); setAdding(null); composer.clearError(); }}>
           <Icon e="📎" className="text-[15px]" />
         </button>
     </>

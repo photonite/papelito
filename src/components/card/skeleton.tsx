@@ -205,7 +205,7 @@ export function TodoSkeleton({ id }: { id?: string } = {}) {
           {seen.attachments.map((a, i) => (
             <li key={i} className="flex items-center gap-1 text-sm">
               <span className="slip flex min-h-10 min-w-0 flex-1 items-center gap-2 rounded-lg px-3 py-1">
-                <AttachmentMark url={a.url} />
+                <AttachmentMark url={a.url} icon={a.icon} />
                 <span dir="auto" className="min-w-0 break-words"><Rich text={a.name} /></span>
               </span>
             </li>

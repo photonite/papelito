@@ -1,4 +1,5 @@
 import { createHash, timingSafeEqual } from "node:crypto";
+import { processPendingAttachmentTitles } from "@/lib/attachments/worker";
 import { sendDueEmails } from "@/lib/notifications/send";
 import { sendDuePushes } from "@/lib/notifications/push";
 import { sendDueReminders } from "@/lib/notifications/reminders";
@@ -19,10 +20,11 @@ export async function POST(request: Request) {
     // Reminders first, so one is pushed on the tick it fires. Then pushes: one that reaches a device moves its email an hour later.
     // A failure in reminders must not hold back pushes and emails.
     const reminders = await sendDueReminders().catch((e) => { console.error(e); return { reminded: 0 }; });
-    // Security notices are independent of the rest, so their failure holds nothing back either.
+    // Security notices and attachment title backfill are independent of the rest, so their failure holds nothing back either.
     const security = await sendSecurityNotices().catch((e) => { console.error(e); return { notices: 0 }; });
+    const attachmentTitles = await processPendingAttachmentTitles().catch((e) => { console.error(e); return { attachmentTitles: 0 }; });
     const pushes = await sendDuePushes();
-    return Response.json({ ...(await sendDueEmails()), ...pushes, ...reminders, ...security });
+    return Response.json({ ...(await sendDueEmails()), ...pushes, ...reminders, ...security, ...attachmentTitles });
   } catch (e) {
     console.error(e);
     return new Response(null, { status: 500 });

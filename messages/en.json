@@ -687,8 +687,6 @@
     "fromDrive": "From Drive",
     "chooseDrive": "Choose from Drive",
     "attachLink": "Attach link",
-    "name": "Name",
-    "nameIt": "Name it (optional)",
     "note": "Attaching doesn't share the file. Everyone on this card will see its name."
   },
   "assign": {
@@ -799,7 +797,7 @@
     "s1i1": "From your Google account when you sign in with Google: your name, email address and the address of your profile photo. When you sign in by email: the address you type and the name you give.",
     "s1i2": "What you write: todo titles, descriptions, comments, due dates, and each note's color and paper.",
     "s1i3": "What happens on a todo: its status, who is on it, who it is assigned to, its subtasks, what you have pinned, and notifications for you.",
-    "s1i4": "What you attach to a todo: the name and the web address. {app} does not copy, open or store the file itself.",
+    "s1i4": "What you attach to a todo: the name, site icon and web address. For web links, {app} fetches the public page header and site icon without your credentials; it does not copy or store the page or file itself.",
     "s1i5": "Invitations you create, including the email address you invite. Invite links are stored only as a one-way hash.",
     "s1i6": "When you send an invitation email, a record that you sent one, so we can limit how many are sent per day.",
     "s2": "What other people can see",

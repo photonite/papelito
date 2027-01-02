@@ -645,14 +645,37 @@ describe("setAssigned", () => {
 });
 
 describe("attachments", () => {
-  test("keeps the given name", async () => {
+  test("saves pasted web links with the host and queues title fetching", async () => {
+    rpc.mockResolvedValue({ data: "att-1", error: null });
     expect(await addAttachment("t1", " Floor plan ", "https://figma.com/file/abc")).toEqual({});
-    expect(rpc).toHaveBeenCalledWith("add_attachment", { p_todo_id: "t1", p_name: "Floor plan", p_url: "https://figma.com/file/abc" });
+    expect(rpc).toHaveBeenCalledWith("add_attachment", {
+      p_todo_id: "t1",
+      p_name: "figma.com",
+      p_url: "https://figma.com/file/abc",
+      p_fetch_title: true,
+    });
   });
 
-  test("names it after the host when no name is given", async () => {
-    await addAttachment("t1", "  ", "https://figma.com/file/abc");
-    expect(rpc).toHaveBeenCalledWith("add_attachment", expect.objectContaining({ p_name: "figma.com" }));
+  test("preserves Google Drive names when picked from Drive and skips title fetching", async () => {
+    rpc.mockResolvedValue({ data: "att-2", error: null });
+    expect(await addAttachment("t1", " Q4 Plan ", "https://docs.google.com/document/d/abc/edit", true)).toEqual({});
+    expect(rpc).toHaveBeenCalledWith("add_attachment", {
+      p_todo_id: "t1",
+      p_name: "Q4 Plan",
+      p_url: "https://docs.google.com/document/d/abc/edit",
+      p_fetch_title: false,
+    });
+  });
+
+  test("names a pasted Drive link after its host without queuing a fetch", async () => {
+    rpc.mockResolvedValue({ data: "att-3", error: null });
+    await addAttachment("t1", "Ignored", "https://docs.google.com/document/d/abc/edit");
+    expect(rpc).toHaveBeenCalledWith("add_attachment", {
+      p_todo_id: "t1",
+      p_name: "docs.google.com",
+      p_url: "https://docs.google.com/document/d/abc/edit",
+      p_fetch_title: false,
+    });
   });
 
   test.each(["javascript:alert(1)", "file:///etc/passwd", "not a link", ""])("refuses %j without calling the database", async (url) => {

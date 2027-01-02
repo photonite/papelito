@@ -687,8 +687,6 @@
     "fromDrive": "Desde Drive",
     "chooseDrive": "Elegir de Drive",
     "attachLink": "Adjuntar link",
-    "name": "Nombre",
-    "nameIt": "Ponele nombre (opcional)",
     "note": "Adjuntar no comparte el archivo. Todos en este papelito verán su nombre."
   },
   "assign": {
@@ -799,7 +797,7 @@
     "s1i1": "De tu cuenta de Google, si iniciás sesión con Google: tu nombre, tu mail y la dirección de tu foto de perfil. Si iniciás sesión por mail: la dirección que escribís y el nombre que das.",
     "s1i2": "Lo que escribís: títulos, descripciones, comentarios y fechas límite de las tareas, y el color y el papel de cada papelito.",
     "s1i3": "Lo que ocurre en una tarea: su estado, quién participa, a quién está asignada, sus subtareas, lo que fijaste y tus notificaciones.",
-    "s1i4": "Lo que adjuntás a una tarea: el nombre y la dirección web. {app} no copia, abre ni guarda el archivo en sí.",
+    "s1i4": "Lo que adjuntás a una tarea: el nombre, el ícono del sitio y la dirección web. Para links web, {app} lee el encabezado y el ícono de la página pública sin tus credenciales; no copia ni guarda la página ni el archivo en sí.",
     "s1i5": "Las invitaciones que creás, incluida la dirección de mail que invitás. Los links de invitación se guardan solo como un hash irreversible.",
     "s1i6": "Cuando enviás un mail de invitación, un registro de que lo enviaste, para poder limitar cuántos se envían al día.",
     "s2": "Qué pueden ver los demás",

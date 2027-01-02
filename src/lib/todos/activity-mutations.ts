@@ -4,7 +4,7 @@ import type { Translate } from "@/i18n/translate";
 import type { requireUser } from "@/lib/auth";
 import { isUncertainMutationStatus } from "@/lib/form-operations/mutation-outcome";
 import { isKind } from "./kinds";
-import { COMMENT_MAX, isBlank } from "./timeline";
+import { COMMENT_MAX, googleFile, isBlank } from "./timeline";
 import { MENTION_MAX, mentionsIn, shownLength } from "@/lib/mentions";
 import { inviteMentioned, takeBack, type MentionInvite } from "./mention-invites";
 import type { OccurrenceState } from "./repeat";
@@ -122,7 +122,14 @@ export async function deleteCommentMutation(id: number, { supabase }: Actor, t: 
   return {};
 }
 
-export async function addAttachmentMutation(todoId: string, name: string, address: string, { supabase }: Actor, t: Translate): Promise<{ error?: string; uncertain?: boolean }> {
+export async function addAttachmentMutation(
+  todoId: string,
+  name: string,
+  address: string,
+  { supabase }: Actor,
+  t: Translate,
+  options: { fromDrive?: boolean } = {},
+): Promise<{ error?: string; uncertain?: boolean; attachmentId?: string; fetchTitle?: boolean }> {
   let url: URL;
   try {
     url = new URL(address.trim());
@@ -130,11 +137,19 @@ export async function addAttachmentMutation(todoId: string, name: string, addres
     return { error: t("enterAWebAddressLikeHttpsExample") };
   }
   if (!["http:", "https:"].includes(url.protocol) || url.href.length > 2048) return { error: t("enterAWebAddressLikeHttpsExample") };
-  const label = [...(name.trim() || url.hostname)].slice(0, 200).join("");
-  const { error, status } = await supabase.rpc("add_attachment", { p_todo_id: todoId, p_name: label, p_url: url.href });
+  const isDriveUrl = googleFile(url) !== null;
+  const keepDriveName = Boolean(options.fromDrive && isDriveUrl && name.trim());
+  const label = [...(keepDriveName ? name.trim() : url.hostname)].slice(0, 200).join("");
+  const fetchTitle = !isDriveUrl;
+  const { data, error, status } = await supabase.rpc("add_attachment", {
+    p_todo_id: todoId,
+    p_name: label,
+    p_url: url.href,
+    p_fetch_title: fetchTitle,
+  });
   if (error) return { error: error.code === "54000" ? t("aTodoCanHaveAttachmentsRemoveOne") : t("couldnTAttachThatPleaseTryAgain"), ...(isUncertainMutationStatus(status) && { uncertain: true }) };
   revalidatePath("/", "layout");
-  return {};
+  return { ...(typeof data === "string" && { attachmentId: data }), fetchTitle };
 }
 
 export async function removeAttachmentMutation(id: string, { supabase }: Actor) {

@@ -14,15 +14,16 @@ export function AttachmentRecovery({ draft, onClose, onSaved }: {
   const t = useTranslations("attach");
   const operationsText = useTranslations("formOperations");
   const [url, setUrl] = useState(draft.url);
-  const [name, setName] = useState(draft.name);
   const active = useRef(true);
   useLayoutEffect(() => {
     active.current = true;
     return () => { active.current = false; };
   }, []);
   const attachment = useAttachmentSave({
-    todoId: draft.todo, captureActive: () => () => active.current,
-    onSaved: onClose, onOperationSaved: onSaved,
+    todoId: draft.todo,
+    captureActive: () => () => active.current,
+    onSaved: onClose,
+    onOperationSaved: onSaved,
   });
   function close() {
     active.current = false;
@@ -32,13 +33,13 @@ export function AttachmentRecovery({ draft, onClose, onSaved }: {
     <Sheet title={t("attachLink")} onClose={close}>
       <form className="flex flex-col gap-3" onSubmit={(event) => {
         event.preventDefault();
-        if (url.trim()) attachment.save([{ name, url }]);
+        if (url.trim()) {
+          const fromDrive = draft.source === "drive";
+          attachment.save([{ name: fromDrive ? draft.name : "", url: url.trim(), fromDrive }]);
+        }
       }}>
         <label className="flex flex-col gap-1">{t("link")}
           <input autoFocus value={url} readOnly={attachment.pending} onChange={(event) => { setUrl(event.target.value); attachment.clearError(); }} className={boxField} />
-        </label>
-        <label className="flex flex-col gap-1">{t("name")}
-          <input value={name} readOnly={attachment.pending} onChange={(event) => { setName(event.target.value); attachment.clearError(); }} maxLength={200} className={boxField} />
         </label>
         {attachment.pending && <p role="status">{operationsText(attachment.uncertain ? "unknown" : "pending")}</p>}
         {attachment.error && <p role="alert" className="text-danger">{attachment.error}</p>}

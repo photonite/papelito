@@ -23,13 +23,17 @@ export function OperationProvider({ children }: { children: React.ReactNode }) {
     // Loaded here, not imported, so the Supabase client stays out of every page's first load.
     void import("@/lib/supabase/client").then(({ createClient }) => {
       if (cancelled) return;
-      const { data: { subscription } } = createClient().auth.onAuthStateChange((_event, session) => {
-        setToken(session?.user && session.expires_at
-          ? { accountId: session.user.id, accessToken: session.access_token, expiresAt: session.expires_at * 1000 }
-          : null);
-        owner.setAccount(session?.user?.id ?? null);
-      });
-      unsubscribe = () => subscription.unsubscribe();
+      try {
+        const { data: { subscription } } = createClient().auth.onAuthStateChange((_event, session) => {
+          setToken(session?.user && session.expires_at
+            ? { accountId: session.user.id, accessToken: session.access_token, expiresAt: session.expires_at * 1000 }
+            : null);
+          owner.setAccount(session?.user?.id ?? null);
+        });
+        unsubscribe = () => subscription.unsubscribe();
+      } catch {
+        // Supabase env vars are not configured in this preview environment.
+      }
     });
     return () => {
       cancelled = true;

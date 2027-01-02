@@ -261,14 +261,14 @@ isOneToOne: false
                   ]
                 },"todo_attachments": {
                   Row: {
-                    "added_by": string | null,"created_at": string,"id": string,"name": string,"todo_id": string,"url": string
+                    "added_by": string | null,"created_at": string,"icon": string | null,"id": string,"name": string,"title_attempts": number,"title_locked_at": string | null,"title_status": string,"todo_id": string,"url": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "added_by"?: string | null,"created_at"?: string,"id"?: string,"name": string,"todo_id": string,"url": string
+                    "added_by"?: string | null,"created_at"?: string,"icon"?: string | null,"id"?: string,"name": string,"title_attempts"?: number,"title_locked_at"?: string | null,"title_status"?: string,"todo_id": string,"url": string
                   }
                   Update: {
-                    "added_by"?: string | null,"created_at"?: string,"id"?: string,"name"?: string,"todo_id"?: string,"url"?: string
+                    "added_by"?: string | null,"created_at"?: string,"icon"?: string | null,"id"?: string,"name"?: string,"title_attempts"?: number,"title_locked_at"?: string | null,"title_status"?: string,"todo_id"?: string,"url"?: string
                   }
                   Relationships: [
                     {
@@ -578,7 +578,15 @@ isOneToOne: false
 { Args: { "p_token": string }; Returns: boolean
                            },
 "add_attachment":
-{ Args: { "p_name": string,"p_todo_id": string,"p_url": string }; Returns: string
+{ Args: { "p_fetch_title"?: boolean,"p_name": string,"p_todo_id": string,"p_url": string }; Returns: string
+                           },
+"claim_pending_attachment_titles":
+{ Args: { "p_id"?: string,"p_limit"?: number }; Returns: {
+              "attempts": number,"id": string,"name": string,"url": string
+            }[]
+                           },
+"complete_attachment_title":
+{ Args: { "p_icon"?: string | null,"p_id": string,"p_status": string,"p_title": string | null }; Returns: boolean
                            },
 "add_comment":
 { Args: { "p_body": string,"p_todo_id": string }; Returns: number

@@ -15,6 +15,9 @@ vi.mock("web-push", () => ({
   },
 }));
 
+const fetchPageTitle = vi.fn();
+vi.mock("@/lib/attachments/fetch-title", () => ({ fetchPageTitle: (...args: unknown[]) => fetchPageTitle(...args) }));
+
 import { POST } from "./route";
 
 const row = (id: number, user: string, extra = {}) => ({ id, user_id: user, category: "progress", kind: "done_by_recipient", actor_name: "Sam", todo_id: `todo-${id}`, todo_title: "flights", email: `${user}@b.test`, ...extra });
@@ -39,8 +42,11 @@ beforeEach(() => {
   pushes = [];
   notices = [];
   rpc.mockImplementation(async (fn: string) =>
-    fn === "claim_due_emails" ? { data: emails, error: null } : fn === "claim_due_pushes" ? { data: pushes, error: null }
-      : fn === "claim_security_notices" ? { data: notices, error: null } : { error: null },
+    fn === "claim_due_emails" ? { data: emails, error: null }
+      : fn === "claim_due_pushes" ? { data: pushes, error: null }
+      : fn === "claim_security_notices" ? { data: notices, error: null }
+      : fn === "claim_pending_attachment_titles" ? { data: [], error: null }
+      : { error: null },
   );
 });
 afterEach(() => {
@@ -62,21 +68,21 @@ describe("authorization", () => {
 
 test("sends what it claims and responds with counts only", async () => {
   const response = await call("Bearer s3cret");
-  expect(await response.json()).toEqual({ sent: 1, failed: 0, pushed: 0, pushFailed: 0, reminded: 0, notices: 0 });
+  expect(await response.json()).toEqual({ sent: 1, failed: 0, pushed: 0, pushFailed: 0, reminded: 0, notices: 0, attachmentTitles: 0 });
   expect(sendMail).toHaveBeenCalledWith(expect.objectContaining({ to: "a@b.test" }));
   expect(rpc).toHaveBeenCalledWith("mark_email_sent", { p_id: 7 });
 });
 
 test("an SMTP failure leaves the row retryable", async () => {
   sendMail.mockRejectedValue(new Error("connection refused"));
-  expect(await (await call("Bearer s3cret")).json()).toEqual({ sent: 0, failed: 1, pushed: 0, pushFailed: 0, reminded: 0, notices: 0 });
+  expect(await (await call("Bearer s3cret")).json()).toEqual({ sent: 0, failed: 1, pushed: 0, pushFailed: 0, reminded: 0, notices: 0, attachmentTitles: 0 });
   expect(rpc).toHaveBeenCalledWith("mark_email_failed", { p_id: 7 });
   expect(rpc).not.toHaveBeenCalledWith("mark_email_sent", expect.anything());
 });
 
 test("with SMTP_URL unset nothing is claimed or sent", async () => {
   vi.stubEnv("SMTP_URL", "");
-  expect(await (await call("Bearer s3cret")).json()).toEqual({ sent: 0, failed: 0, pushed: 0, pushFailed: 0, reminded: 0, notices: 0 });
+  expect(await (await call("Bearer s3cret")).json()).toEqual({ sent: 0, failed: 0, pushed: 0, pushFailed: 0, reminded: 0, notices: 0, attachmentTitles: 0 });
   expect(rpc).not.toHaveBeenCalledWith("claim_due_emails");
   expect(sendMail).not.toHaveBeenCalled();
 });
@@ -227,9 +233,34 @@ describe("reminders", () => {
 test("sends a queued passkey notice to the account email, in its language", async () => {
   emails = [];
   notices = [{ id: 1, kind: "passkey_added", passkey_name: "Chrome on Mac", created_at: "2027-01-05T10:30:00Z", email: "alice@b.test", locale: "es" }];
-  expect(await (await call("Bearer s3cret")).json()).toEqual({ sent: 0, failed: 0, pushed: 0, pushFailed: 0, reminded: 0, notices: 1 });
+  expect(await (await call("Bearer s3cret")).json()).toEqual({ sent: 0, failed: 0, pushed: 0, pushFailed: 0, reminded: 0, notices: 1, attachmentTitles: 0 });
   const mail = sendMail.mock.calls[0][0];
   expect(mail.to).toBe("alice@b.test");
   expect(mail.subject).toBe("Se agregó una llave de acceso a tu cuenta de Papelito");
   expect(mail.text).toContain("Chrome on Mac");
+});
+
+test("drains pending attachment titles and isolates title-worker failures from notifications", async () => {
+  fetchPageTitle.mockResolvedValue({ status: "ok", title: "Fetched Title" });
+  rpc.mockImplementation(async (fn: string) =>
+    fn === "claim_due_emails" ? { data: emails, error: null }
+      : fn === "claim_due_pushes" ? { data: [], error: null }
+      : fn === "claim_security_notices" ? { data: [], error: null }
+      : fn === "claim_pending_attachment_titles" ? { data: [{ id: "att-1", url: "https://example.test/page", attempts: 1 }], error: null }
+      : { data: true, error: null },
+  );
+  const res = await call("Bearer s3cret");
+  expect(await res.json()).toMatchObject({ sent: 1, attachmentTitles: 1 });
+  expect(rpc).toHaveBeenCalledWith("complete_attachment_title", { p_id: "att-1", p_title: "Fetched Title", p_status: "done" });
+
+  rpc.mockImplementation(async (fn: string) =>
+    fn === "claim_due_emails" ? { data: emails, error: null }
+      : fn === "claim_due_pushes" ? { data: [], error: null }
+      : fn === "claim_security_notices" ? { data: [], error: null }
+      : fn === "claim_pending_attachment_titles" ? { data: null, error: { message: "boom" } }
+      : { error: null },
+  );
+  const resilient = await call("Bearer s3cret");
+  expect(resilient.status).toBe(200);
+  expect(await resilient.json()).toMatchObject({ sent: 1, attachmentTitles: 0 });
 });

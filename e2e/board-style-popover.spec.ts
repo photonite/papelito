@@ -380,7 +380,7 @@ for (const item of [
   });
 }
 
-localTest("recovers both fields of a failed attachment after leaving", async ({ testContext: { page } }) => {
+localTest("recovers a failed attachment link after leaving", async ({ testContext: { page } }) => {
   await awayBoards(page);
   let release!: () => void;
   const gate = new Promise<void>((resolve) => { release = resolve; });
@@ -402,24 +402,22 @@ localTest("recovers both fields of a failed attachment after leaving", async ({ 
     await screen.getByRole("button", { name: "Attach", exact: true }).click();
     const box = screen.getByTestId("attach-box");
     await box.getByRole("textbox", { name: "Link" }).fill("https://example.test/reference");
-    await box.getByRole("textbox", { name: "Name" }).fill("Reference name");
     await box.getByRole("button", { name: "Attach link" }).click();
     await expect.poll(() => requests).toBe(1);
-    await expect(box.getByRole("textbox", { name: "Link" })).toHaveAttribute("readonly");
-    await expect(box.getByRole("button", { name: "Subtask" })).toBeDisabled();
+    await expect(screen.getByTestId("attachments").locator("[data-pending]")).toContainText("example.test");
+    await expect(box.getByRole("textbox", { name: "Link" })).toHaveValue("");
     await page.mouse.click(5, 5);
     await expect(page).toHaveURL("/");
     release();
     const status = page.getByRole("complementary", { name: "Save activity" });
-    await status.getByRole("button", { name: "Recover draft for Attach link: Reference name" }).click();
+    await status.getByRole("button", { name: "Recover draft for Attach link: example.test" }).click();
     const recovery = page.getByRole("dialog", { name: "Attach link" });
     await expect(recovery.getByRole("textbox", { name: "Link" })).toHaveValue("https://example.test/reference");
-    await expect(recovery.getByRole("textbox", { name: "Name" })).toHaveValue("Reference name");
     expect(requests).toBe(1);
     await recovery.getByRole("button", { name: "Attach link" }).click();
     await expect(recovery).toBeHidden();
     await page.getByTestId("todo").filter({ hasText: "Attachment parent" }).getByTestId("note-link").click();
-    await expect(page.getByTestId("attachments").getByRole("link", { name: "Reference name" })).toHaveAttribute("href", "https://example.test/reference");
+    await expect(page.getByTestId("attachments").getByRole("link", { name: "example.test" })).toHaveAttribute("href", "https://example.test/reference");
     expect(requests).toBe(2);
   } finally {
     release();

@@ -10,20 +10,23 @@ const NAMELESS_OK = /^\/(welcome|privacy|auth\/|api\/|manifest\.webmanifest)/;
 // Refreshes the session cookies. Authorization happens in requireUser() and in RLS.
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
-  const supabase = createServerClient(supabaseUrl, supabaseKey, {
-    cookies: {
-      getAll: () => request.cookies.getAll(),
-      setAll: (toSet, headers) => {
-        toSet.forEach(({ name, value }) => request.cookies.set(name, value));
-        response = NextResponse.next({ request });
-        toSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
-        Object.entries(headers ?? {}).forEach(([k, v]) => response.headers.set(k, v));
+  let user: Record<string, unknown> | null = null;
+  if (supabaseUrl && supabaseKey) {
+    const supabase = createServerClient(supabaseUrl, supabaseKey, {
+      cookies: {
+        getAll: () => request.cookies.getAll(),
+        setAll: (toSet, headers) => {
+          toSet.forEach(({ name, value }) => request.cookies.set(name, value));
+          response = NextResponse.next({ request });
+          toSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
+          Object.entries(headers ?? {}).forEach(([k, v]) => response.headers.set(k, v));
+        },
       },
-    },
-  });
-  // Verified against the project's published keys; refreshes the session cookies first when the token is about to expire.
-  const { data } = await supabase.auth.getClaims();
-  const user = data?.claims?.sub ? data.claims : null;
+    });
+    // Verified against the project's published keys; refreshes the session cookies first when the token is about to expire.
+    const { data } = await supabase.auth.getClaims();
+    user = data?.claims?.sub ? data.claims : null;
+  }
 
   // The landing page has one address: the root, where a signed-out visitor is shown it in place of the boards.
   if (request.method === "GET" && request.nextUrl.pathname === "/landing") {

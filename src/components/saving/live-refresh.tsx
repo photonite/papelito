@@ -142,7 +142,12 @@ export function LiveRefresh() {
     // Loaded here, not imported, so the Supabase client stays out of the page's first load.
     void import("@/lib/supabase/client").then(({ createClient }) => {
       if (cancelled) return;
-      const supabase = createClient();
+      let supabase: ReturnType<typeof createClient>;
+      try {
+        supabase = createClient();
+      } catch {
+        return;
+      }
       const channel = supabase
         .channel(`todo-list-${crypto.randomUUID()}`)
         .on("postgres_changes", { event: "*", schema: "public", table: "todos" }, refresh)
