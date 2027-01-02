@@ -143,18 +143,22 @@ select is(
 
 -- Delete mid-fetch must never restore a scrubbed activity name.
 select pg_temp.act_as('a1');
-select public.add_attachment(pg_temp.id('reading'), 'gone.test', 'https://gone.test/page', true);
-select pg_temp.act_system();
-create temp table pg_temp.gone_id as select pg_temp.att('gone.test') as id;
-select pg_temp.act_as('a1');
-select ok(public.remove_attachment((select id from pg_temp.gone_id)), 'attachment deleted before worker finishes');
+select set_config(
+  'test.gone_id',
+  public.add_attachment(pg_temp.id('reading'), 'gone.test', 'https://gone.test/page', true)::text,
+  true
+);
+select ok(
+  public.remove_attachment(current_setting('test.gone_id')::uuid),
+  'attachment deleted before worker finishes'
+);
 select pg_temp.act_system();
 select ok(
-  not public.complete_attachment_title((select id from pg_temp.gone_id), 'Secret Page', 'done'),
+  not public.complete_attachment_title(current_setting('test.gone_id')::uuid, 'Secret Page', 'done'),
   'completing a deleted attachment is a no-op'
 );
 select is(
-  (select next from public.todo_activity where todo_id = pg_temp.id('reading') and kind = 'attached' and previous = (select id::text from pg_temp.gone_id)),
+  (select next from public.todo_activity where todo_id = pg_temp.id('reading') and kind = 'attached' and previous = current_setting('test.gone_id')),
   null,
   'scrubbed activity name stays null'
 );
