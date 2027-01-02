@@ -379,6 +379,101 @@ export function extractPageTitle(html: string, url?: URL): string | null {
   return extractTitleCandidates(stripIgnoredHtml(html), url).title;
 }
 
+const AUTH_GATE_PATH_PATTERN =
+  /(?:^|\/)(?:login|log-in|signin|sign-in|authwall|account-verification|verify|verification|checkpoint|challenge|captcha|robot-check|bot-check)(?:\/|$)/i;
+
+const CHALLENGE_TITLE_PATTERN =
+  /^(?:just a moment\.{0,3}|attention required!?.*|access denied|access to this page has been denied|verify you are human|are you a robot\??|robot or human\??|human verification|security check|checking your browser\.{0,3}|one more step|please wait\.{0,3}|ddos-guard|pardon our interruption|log ?in|sign ?in)$/i;
+
+const IGNORED_SLUG_SEGMENTS = new Set([
+  "p", "dp", "gp", "s", "v", "r", "u", "t", "b", "m", "gz", "web", "app",
+  "en", "es", "ar", "br", "mx", "us", "uk", "fr", "de", "it", "pt",
+  "item", "items", "product", "products", "article", "articles", "post", "posts",
+  "page", "pages", "doc", "docs", "wiki", "watch", "place", "places", "maps",
+  "questions", "comments", "status", "rooms", "listing", "listings",
+  "detail", "details", "view", "show", "index", "home",
+]);
+
+const UUID_SEGMENT_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function isAuthOrChallengeRedirect(originalUrl: URL, nextUrl: URL): boolean {
+  return AUTH_GATE_PATH_PATTERN.test(nextUrl.pathname) && !AUTH_GATE_PATH_PATTERN.test(originalUrl.pathname);
+}
+
+function isChallengeTitle(title: string): boolean {
+  return CHALLENGE_TITLE_PATTERN.test(title.trim());
+}
+
+/**
+ * Derives a readable page title from a descriptive URL path slug (e.g. product or article slugs)
+ * when the site diverts server-side fetches to an auth/verification wall or returns only its bare website name.
+ */
+export function extractTitleFromUrlSlug(url: URL): string | null {
+  const rawSegments = url.pathname.split("/").filter(Boolean);
+  for (let i = rawSegments.length - 1; i >= 0; i--) {
+    const rawSegment = rawSegments[i];
+    if (!rawSegment || rawSegment.startsWith("@")) continue;
+
+    let decoded: string;
+    try {
+      decoded = decodeURIComponent(rawSegment);
+    } catch {
+      decoded = rawSegment;
+    }
+    const withoutExt = decoded.replace(/\.(?:html?|php|aspx?|jsp)$/i, "").trim();
+    if (!withoutExt || UUID_SEGMENT_PATTERN.test(withoutExt)) continue;
+    if (IGNORED_SLUG_SEGMENTS.has(withoutExt.toLowerCase())) continue;
+
+    // Strip trailing marketplace-style code markers like "-_JM" before tokenizing.
+    const cleanedSegment = withoutExt.replace(/[-_]+_[A-Z]{1,3}$/, "");
+    const usePlusAsSpace = cleanedSegment.includes("+") && !cleanedSegment.includes("-");
+    const tokens = (usePlusAsSpace ? cleanedSegment.replace(/\+/g, " ") : cleanedSegment)
+      .split(/[-_\s]+/)
+      .filter(Boolean);
+
+    // Drop leading listing/article IDs (e.g. "MLA", "735450144", or "11227809").
+    while (tokens.length > 0) {
+      const first = tokens[0];
+      const second = tokens[1];
+      if (/^[A-Z]{2,4}$/.test(first) && second && /^\d{4,}$/.test(second)) {
+        tokens.splice(0, 2);
+        continue;
+      }
+      if (/^[A-Z]{2,4}\d{4,}$/.test(first) || /^\d{3,}$/.test(first)) {
+        tokens.shift();
+        continue;
+      }
+      break;
+    }
+
+    // Drop trailing opaque IDs, SKUs, or hex hashes (e.g. "7ca2f9a7c7d0", "00263850", "JM").
+    while (tokens.length > 0) {
+      const last = tokens[tokens.length - 1];
+      if (
+        /^\d{5,}$/.test(last)
+        || (/^[0-9a-f]{7,}$/i.test(last) && /\d/.test(last) && /[a-f]/i.test(last))
+        || (/^[A-Z]{1,3}$/.test(last) && tokens.length > 2 && tokens.slice(0, -1).some((tok) => /[a-z]/.test(tok)))
+      ) {
+        tokens.pop();
+        continue;
+      }
+      break;
+    }
+
+    const alphaWords = tokens.filter((tok) => /\p{L}{2,}/u.test(tok));
+    if (alphaWords.length < 2) continue;
+
+    const joined = tokens.join(" ").trim();
+    if (joined.length < 4) continue;
+
+    const hasUppercase = /\p{Lu}/u.test(joined);
+    const formatted = hasUppercase ? joined : `${joined[0].toLocaleUpperCase()}${joined.slice(1)}`;
+    const normalized = normalizeTitle(formatted);
+    if (normalized) return normalized;
+  }
+  return null;
+}
+
 function parseIconSize(raw: string | undefined): number {
   if (!raw) return 32;
   const match = raw.match(/(\d+)\s*x\s*(\d+)/i);
@@ -599,6 +694,8 @@ export async function fetchPageTitle(
     return { status: "permanent" };
   }
 
+  const originalUrl = currentUrl;
+  let hitAuthGate = false;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   const deadline = Date.now() + timeoutMs;
@@ -642,7 +739,11 @@ export async function fetchPageTitle(
         response.abort();
         if (!location || hop === maxRedirects) return { status: "permanent" };
         try {
-          currentUrl = new URL(location, currentUrl);
+          const nextUrl = new URL(location, currentUrl);
+          if (isAuthOrChallengeRedirect(originalUrl, nextUrl)) {
+            hitAuthGate = true;
+          }
+          currentUrl = nextUrl;
         } catch {
           return { status: "permanent" };
         }
@@ -736,13 +837,31 @@ export async function fetchPageTitle(
       }
 
       const html = decodeHtmlBytes(Buffer.concat(chunks), contentType);
-      const title = extractPageTitle(html, currentUrl);
+      const cleaned = stripIgnoredHtml(html);
       const iconCandidates = extractIconUrls(html, currentUrl);
       const icon = await fetchSiteIcon(iconCandidates, {
         lookup,
         request,
         timeoutMs: Math.min(DEFAULT_ICON_TIMEOUT_MS, Math.max(500, deadline - Date.now())),
       });
+
+      let title: string | null;
+      if (hitAuthGate) {
+        // Diverted to an auth/verification wall: ignore the gate page's title and try the original URL's slug.
+        title = extractTitleFromUrlSlug(originalUrl);
+      } else {
+        const extracted = extractTitleCandidates(cleaned, currentUrl);
+        const siteKeys = new Set([...extracted.siteKeys, ...buildSiteNameKeys([], originalUrl)]);
+        const isSubpage = originalUrl.pathname !== "/" && originalUrl.pathname !== "";
+        if (extracted.title && isChallengeTitle(extracted.title)) {
+          title = extractTitleFromUrlSlug(originalUrl);
+        } else if (extracted.title && isSubpage && isSiteNameOnly(extracted.title, siteKeys)) {
+          title = extractTitleFromUrlSlug(originalUrl) ?? extracted.title;
+        } else {
+          title = extracted.title;
+        }
+      }
+
       if (title) return icon ? { status: "ok", title, icon } : { status: "ok", title };
       return icon ? { status: "empty", icon } : { status: "empty" };
     }

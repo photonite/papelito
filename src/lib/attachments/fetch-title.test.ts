@@ -5,6 +5,7 @@ import {
   detectSafeImageMime,
   extractIconUrls,
   extractPageTitle,
+  extractTitleFromUrlSlug,
   fetchPageTitle,
   fetchSiteIcon,
   isPublicIp,
@@ -355,6 +356,81 @@ describe("fetchPageTitle", () => {
 
     expect(await fetchPageTitle("https://example.com/zipped", { lookup: publicLookup, request }))
       .toEqual({ status: "ok", title: "Compressed Guide — Example" });
+  });
+
+  test("ignores auth/verification redirect titles, preserves the site icon, and falls back to a descriptive URL slug", async () => {
+    const pngBytes = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x01]);
+    const request: RequestFn = vi.fn(async ({ url }) => {
+      if (url.hostname === "articulo.mercadolibre.com.ar") {
+        return {
+          statusCode: 302,
+          headers: { location: "https://www.mercadolibre.com.ar/gz/account-verification?go=https%3A%2F%2Farticulo.mercadolibre.com.ar%2F" },
+          body: (async function* () {})(),
+          abort: vi.fn(),
+        };
+      }
+      if (url.pathname === "/gz/account-verification") {
+        const res = htmlResponse('<html><head><link rel="icon" href="/icon.png"><title>Mercado Libre</title></head></html>');
+        return { statusCode: res.statusCode, headers: res.headers, body: res.body(), abort: res.abort };
+      }
+      if (url.pathname === "/icon.png") {
+        return {
+          statusCode: 200,
+          headers: { "content-type": "image/png" },
+          body: (async function* () { yield pngBytes; })(),
+          abort: vi.fn(),
+        };
+      }
+      return { statusCode: 404, headers: {}, body: (async function* () {})(), abort: vi.fn() };
+    });
+
+    const result = await fetchPageTitle(
+      "https://articulo.mercadolibre.com.ar/MLA-735450144-base-box-cama-6-cajones-2-12-plazas-colchon-200x200-mts-_JM?matt_tool=1",
+      { lookup: publicLookup, request },
+    );
+    expect(result).toEqual({
+      status: "ok",
+      title: "Base box cama 6 cajones 2 12 plazas colchon 200x200 mts",
+      icon: `data:image/png;base64,${pngBytes.toString("base64")}`,
+    });
+
+    // When the gated URL has no descriptive slug, keep host (empty) instead of saving "Sign in".
+    const opaqueRequest: RequestFn = vi.fn(async ({ url }) => {
+      if (url.pathname === "/p/C9xYz123/") {
+        return {
+          statusCode: 302,
+          headers: { location: "https://example.com/accounts/login/?next=%2Fp%2FC9xYz123%2F" },
+          body: (async function* () {})(),
+          abort: vi.fn(),
+        };
+      }
+      if (url.pathname === "/accounts/login/") {
+        const res = htmlResponse("<html><head><title>Sign in</title></head></html>");
+        return { statusCode: res.statusCode, headers: res.headers, body: res.body(), abort: res.abort };
+      }
+      return { statusCode: 404, headers: {}, body: (async function* () {})(), abort: vi.fn() };
+    });
+    expect(await fetchPageTitle("https://example.com/p/C9xYz123/", { lookup: publicLookup, request: opaqueRequest }))
+      .toEqual({ status: "empty" });
+  });
+
+  test("falls back to descriptive URL slug on bot-challenge titles and site-name-only subpages", async () => {
+    const mapsRequest: RequestFn = vi.fn(async ({ url }) => {
+      if (url.pathname.startsWith("/maps/")) {
+        const res = htmlResponse('<html><head><meta property="og:site_name" content="Google Maps"><title>Google Maps</title></head></html>');
+        return { statusCode: res.statusCode, headers: res.headers, body: res.body(), abort: res.abort };
+      }
+      return { statusCode: 404, headers: {}, body: (async function* () {})(), abort: vi.fn() };
+    });
+    expect(await fetchPageTitle("https://www.google.com/maps/place/Eiffel+Tower", { lookup: publicLookup, request: mapsRequest }))
+      .toEqual({ status: "ok", title: "Eiffel Tower" });
+
+    expect(extractTitleFromUrlSlug(new URL("https://www.mercadolibre.com.ar/colchon-cannon-exclusive-2-plazas/p/MLA19876543")))
+      .toBe("Colchon cannon exclusive 2 plazas");
+    expect(extractTitleFromUrlSlug(new URL("https://medium.com/@dan_abramov/smart-and-dumb-components-7ca2f9a7c7d0")))
+      .toBe("Smart and dumb components");
+    expect(extractTitleFromUrlSlug(new URL("https://example.com/items/550e8400-e29b-41d4-a716-446655440000")))
+      .toBeNull();
   });
 });
 
